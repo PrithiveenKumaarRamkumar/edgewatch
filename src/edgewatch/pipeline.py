@@ -238,13 +238,14 @@ class Pipeline:
         return self.offsets
 
     def _motion_for(self, ev: Event) -> dict | None:
+        """The descent's measurements (with its time, t_event) that this event's decision may use."""
         if ev.type == "descent":
-            return ev.details
+            return {**ev.details, "t_event": ev.t}
         d = self._last_descent
         if d is None or ev.t < d.t:
             return None
         if self.incidents.current is not None or ev.t - d.t <= self.motion_max_age_s:
-            return d.details
+            return {**d.details, "t_event": d.t}
         return None
 
     def _pin_ready_jobs(self) -> None:
@@ -457,13 +458,14 @@ class Pipeline:
         sem = self.semantic
         src = None
         if sem is not None:
-            src = "openjev" if sem._jev_ok else ("vlm-direct" if sem.fallback == "vlm_direct" and sem.handle else "none")
+            src = sem.decider_kind if sem._jev_ok else ("vlm-direct" if sem.fallback == "vlm_direct" and sem.handle else "none")
         return {"now_wall": time.time(), "t": round(self.now_t, 2), "source": self.source_name, "finished": self.finished,
                 "frames": self.frames_seen, "dropped": getattr(self.camera, "dropped", 0), "buffered": len(self.buffer),
                 "fps": round(self.fps.rate(), 1),
                 "det_ms": round(self._det_p50(), 1), "detector": f"{self.detector.name}:{getattr(self.detector, 'model_name', '')}",
                 "vlm": sem.vlm_name if sem else None, "vlm_busy": self._busy, "busy_since": self._busy_since,
                 "jobs": len(self._jobs), "decision_source": src, "current_job": self._current_type,
+                "decider": sem.decider_name if sem else None,
                 "tracks": [tr.to_dict() for tr in self.latest_tracks], "analysis": self.last_description,
                 "decision": self.last_decision,
                 "incident": inc.to_dict() if inc else None, "events": list(self.recent_events),

@@ -279,6 +279,34 @@ deciders:
     model_dir: models/onnx/d1-2B-ONNX
     precision: q8
     files: ["*.py", "*.json", "*.jinja", "LICENSE", "onnx/decoder_q8.onnx*", "onnx/vision_encoder_q8.onnx*"]
+  # Laya (Convai Innovations, Apache-2.0): a ModernBERT encoder + decision head answering noul /
+  # choice / score questions from text in one forward pass. Run in-process on ONNX Runtime: the
+  # safetensors weights are converted to ONNX by edgewatch itself (src/edgewatch/decision/laya_onnx.py),
+  # so no PyTorch is needed. `python -m edgewatch laya install <name>`, then `laya check <name>`.
+  laya-en-int8:
+    backend: laya_onnx
+    hf_repo: convaiinnovations/laya
+    subfolder: ""                 # the repo root: English, ModernBERT-large, 421M, 512 tokens
+    model_dir: models/laya/en
+    precision: int8               # dynamic int8 MatMul weights: ~0.5 GB (fp32 graph 1.7 GB)
+  laya-en-fp32:
+    backend: laya_onnx
+    hf_repo: convaiinnovations/laya
+    subfolder: ""
+    model_dir: models/laya/en
+    precision: fp32
+  laya-typed-decisions-int8:
+    backend: laya_onnx
+    hf_repo: convaiinnovations/laya
+    subfolder: typed-decisions    # fine-tuned on four business workflows, 1024 tokens
+    model_dir: models/laya/typed-decisions
+    precision: int8
+  laya-multilingual-int8:
+    backend: laya_onnx
+    hf_repo: convaiinnovations/laya
+    subfolder: multilingual       # mmBERT-base, 322M, 100+ languages, 1024 tokens, ~3x less compute
+    model_dir: models/laya/multilingual
+    precision: int8
 
 detectors:
   # Precompiled HEFs from the Hailo Model Zoo. A HEF must match the installed HailoRT:

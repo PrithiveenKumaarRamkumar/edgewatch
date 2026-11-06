@@ -300,12 +300,13 @@ def test_pipeline_keeps_the_descent_for_the_open_incident():
     p._last_descent, p.motion_max_age_s = None, 30.0
     p.incidents = type("I", (), {"current": None})()
     d = Event("descent", 10.0, 1, {"peak_speed_hps": 1.5})
-    assert p._motion_for(d) == d.details
+    want = {**d.details, "t_event": 10.0}                               # with its time, for "earlier, at -2.0s"
+    assert p._motion_for(d) == want
     p._last_descent = d
-    assert p._motion_for(Event("low_posture", 12.0, 1, {})) == d.details
+    assert p._motion_for(Event("low_posture", 12.0, 1, {})) == want
     assert p._motion_for(Event("low_posture", 50.0, 1, {})) is None   # too old, no incident open
     p.incidents.current = object()
-    assert p._motion_for(Event("recheck", 50.0, 1, {})) == d.details  # still the incident's descent
+    assert p._motion_for(Event("recheck", 50.0, 1, {})) == want        # still the incident's descent
 
 
 def test_shared_vlm_handle_is_not_closed_by_the_engine():
@@ -320,6 +321,7 @@ def test_shared_vlm_handle_is_not_closed_by_the_engine():
 
     s = Settings.load("configs/local.yaml", root=ROOT)
     s.pipeline["openjev"]["enabled"] = False
+    s.pipeline["laya"]["enabled"] = False  # no decision model: the VLM-direct fallback
     h = VLMHandle(Client(), None, {"name": "shared", "max_images": 3}, 1.0)
     eng = SemanticEngine(s, handle=h)
     assert eng.vlm_name == "shared" and eng.decision_source == "vlm-direct"

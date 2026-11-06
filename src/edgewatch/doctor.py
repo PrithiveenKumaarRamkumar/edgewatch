@@ -123,6 +123,19 @@ def run(settings) -> int:
         add(OK if r["present"] else WARN, f"VLM {r['name']} ({r['backend']}, {r['quant']})",
             f"{r['size_mb']} MB" if r["present"] else r["hint"])
 
+    lcfg = settings.pipeline.get("laya", {}) or {}
+    if lcfg.get("enabled"):
+        from .decision.laya import MODEL_FILES
+        from .models import decider_spec
+
+        try:
+            spec = decider_spec(settings, lcfg.get("model", "laya-en-int8"))
+            graph = settings.path(spec["model_dir"]) / MODEL_FILES.get(spec.get("precision", "int8"), "model_int8.onnx")
+            add(OK if graph.exists() else FAIL, f"Laya {spec['name']} (in-process)",
+                f"{graph.stat().st_size / 1e6:.0f} MB" if graph.exists() else "python -m edgewatch laya install")
+        except KeyError as e:
+            add(FAIL, "Laya", str(e))
+
     j = settings.pipeline.get("openjev", {})
     url = j.get("base_url", "http://127.0.0.1:8080")
     try:

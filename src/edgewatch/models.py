@@ -22,14 +22,23 @@ def _headers() -> dict:
     return {"Authorization": f"Bearer {tok}"} if tok else {}
 
 
-def download(url: str, dest: Path, expected_size: int | None = None, quiet: bool = False) -> Path:
-    """Stream url to dest, resuming a .part file; skips files already complete."""
+PARALLEL_MIN_BYTES = 64 << 20   # larger files go over several connections
+
+
+def download(url: str, dest: Path, expected_size: int | None = None, quiet: bool = False,
+             connections: int | None = None) -> Path:
+    """Stream url to dest, resuming a .part file; skips files already complete. Files of known size
+    above 64 MB use several ranged connections (on a slow link one Hugging Face connection gave
+    0.3 MB/s and six gave 1.05 MB/s)."""
     dest = Path(dest)
     if dest.exists() and (expected_size is None or dest.stat().st_size == expected_size):
         if not quiet:
             print(f"  ok      {dest.name} (present)")
         return dest
     dest.parent.mkdir(parents=True, exist_ok=True)
+    n = int(connections or os.environ.get("EDGEWATCH_DOWNLOAD_CONNECTIONS", 6))
+    if expected_size and expected_size >= PARALLEL_MIN_BYTES and n > 1:
+        return _download_ranges(url, dest, expected_size, n, quiet)
     part = dest.with_name(dest.name + ".part")
     have = part.stat().st_size if part.exists() else 0
     headers = dict(_headers(), **({"Range": f"bytes={have}-"} if have else {}))
@@ -53,6 +62,78 @@ def download(url: str, dest: Path, expected_size: int | None = None, quiet: bool
                     print(f"\r  get     {dest.name}: {done / 1e6:8.1f} / {total / 1e6:.1f} MB ({pct}%)", end="", flush=True)
     if not quiet:
         print()
+    part.replace(dest)
+    return dest
+
+
+def _download_ranges(url: str, dest: Path, size: int, n: int, quiet: bool) -> Path:
+    """The bytes after an existing .part, in n ranges fetched in parallel; each range resumes on its
+    own (`<name>.part.<first>-<last>`), then all are appended to .part and renamed to dest."""
+    import threading
+    from concurrent.futures import ThreadPoolExecutor
+
+    part = dest.with_name(dest.name + ".part")
+    have = part.stat().st_size if part.exists() else 0
+    if have > size:
+        part.unlink()
+        have = 0
+    step = -(-(size - have) // n)
+    ranges = [(a, min(size, a + step) - 1) for a in range(have, size, step)]
+    for stale in dest.parent.glob(dest.name + ".part.*"):  # ranges from a different split
+        if stale.name not in {f"{dest.name}.part.{a}-{b}" for a, b in ranges}:
+            stale.unlink()
+    lock, done, last = threading.Lock(), [0], [-1]
+
+    def seg_file(a, b):
+        return dest.with_name(f"{dest.name}.part.{a}-{b}")
+
+    for a, b in ranges:
+        f = seg_file(a, b)
+        done[0] += f.stat().st_size if f.exists() else 0
+
+    def fetch(r):
+        a, b = r
+        f = seg_file(a, b)
+        for attempt in range(5):
+            got = f.stat().st_size if f.exists() else 0
+            if got >= b - a + 1:
+                return
+            try:
+                with httpx.stream("GET", url, headers=dict(_headers(), Range=f"bytes={a + got}-{b}"),
+                                  follow_redirects=True, timeout=httpx.Timeout(60.0, connect=20.0)) as resp:
+                    resp.raise_for_status()
+                    if resp.status_code != 206:
+                        raise RuntimeError(f"{url}: the server ignored the byte range")
+                    with open(f, "ab") as fh:
+                        for chunk in resp.iter_bytes(1 << 20):
+                            fh.write(chunk)
+                            with lock:
+                                done[0] += len(chunk)
+                                pct = int((have + done[0]) * 100 / size)
+                                if not quiet and pct != last[0] and pct % 5 == 0:
+                                    last[0] = pct
+                                    print(f"\r  get     {dest.name}: {(have + done[0]) / 1e6:8.1f} / {size / 1e6:.1f} MB "
+                                          f"({pct}%, {len(ranges)} connections)", end="", flush=True)
+            except (httpx.HTTPError, OSError):
+                if attempt == 4:
+                    raise
+
+    with ThreadPoolExecutor(len(ranges)) as ex:
+        list(ex.map(fetch, ranges))
+    if not quiet:
+        print()
+    with open(part, "ab") as out:
+        for a, b in ranges:
+            f = seg_file(a, b)
+            if f.stat().st_size != b - a + 1:
+                raise IOError(f"{f.name}: {f.stat().st_size} bytes, expected {b - a + 1}")
+            with open(f, "rb") as fh:
+                while chunk := fh.read(8 << 20):
+                    out.write(chunk)
+    for a, b in ranges:
+        seg_file(a, b).unlink()
+    if part.stat().st_size != size:
+        raise IOError(f"{dest.name}: {part.stat().st_size} bytes, expected {size}")
     part.replace(dest)
     return dest
 

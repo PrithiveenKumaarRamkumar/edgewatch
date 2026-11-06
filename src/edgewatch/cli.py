@@ -138,13 +138,22 @@ def cmd_models(args) -> int:
             print(f"[{'x' if r['present'] else ' '}] {r['name']:24s} {r['family'] or '':11s} {r['params'] or '':5s} "
                   f"{r['quant'] or '':24.24s} {r['backend']:12s}{size}")
         for name, d in s.models.get("deciders", {}).items():
-            have = s.path(d["model_dir"]).joinpath("onnx", f"decoder_{d['precision']}.onnx").exists()
+            if d["backend"] == "laya_onnx":
+                from .decision.laya import MODEL_FILES
+
+                have = s.path(d["model_dir"]).joinpath(MODEL_FILES[d["precision"]]).exists()
+            else:
+                have = s.path(d["model_dir"]).joinpath("onnx", f"decoder_{d['precision']}.onnx").exists()
             print(f"[{'x' if have else ' '}] {name:24s} decider ({d['backend']}, {d['precision']})"
                   + ("" if have else f"  -> edgewatch models download {name}"))
         return 0
     if args.action == "download":
         for name in args.names:
-            if name in s.models.get("deciders", {}):
+            if s.models.get("deciders", {}).get(name, {}).get("backend") == "laya_onnx":
+                from .decision.laya_setup import install
+
+                install(s, name)
+            elif name in s.models.get("deciders", {}):
                 m.download_decider(s, name)
             else:
                 m.download_vlm(s, name)
@@ -210,6 +219,39 @@ def cmd_liquid(args) -> int:
     if args.precision:
         cmd += ["--precision", args.precision[0]]
     return subprocess.call(cmd)
+
+
+def cmd_laya(args) -> int:
+    from .decision import laya_setup
+
+    s = _settings(args)
+    name = args.model or s.pipeline.get("laya", {}).get("model", "laya-en-int8")
+    if args.action == "install":
+        laya_setup.install(s, name, keep_source=args.keep_source)
+        return 0
+    from .decision.laya import open_decider
+
+    dec = open_decider(s, name, threads=args.threads)
+    print(f"{name}: {dec.model.path.name}, loaded in {dec.model.load_s:.1f} s", flush=True)
+    if args.action == "check":
+        fx = laya_setup.fixtures_path(s, name)
+        if fx is None:
+            print("no reference rows published for this checkpoint (English and typed-decisions only)")
+            return 1
+        r = laya_setup.check(dec.model, fx, limit=args.limit)
+        print(json.dumps(r, indent=2))
+        exact = r["token_ids_equal"] == r["markers_equal"] == r["argmax_equal"] == r["rows"]
+        if dec.model.precision == "fp32":
+            ok = exact and r["max_abs_dp"] < 1e-3
+            print("PASS: matches official laya 0.3.4" if ok else "FAIL: differs from official laya 0.3.4")
+            return 0 if ok else 1
+        print(f"{dec.model.precision}: {r['argmax_equal']}/{r['rows']} top answers as official laya, "
+              f"largest probability difference {r['max_abs_dp']:.3f}")
+        return 0
+    text = args.text or sys.stdin.read()
+    d = dec.decide(text, s.questions["questions"])
+    print(json.dumps(d.to_dict(), indent=2))
+    return 0
 
 
 def cmd_doctor(args) -> int:
@@ -296,6 +338,15 @@ def main(argv=None) -> int:
     p.add_argument("--host", default="127.0.0.1")
     p.add_argument("--port", type=int, default=8182)
     p.set_defaults(fn=cmd_liquid)
+
+    p = sub.add_parser("laya", help="Laya decisions in-process (ONNX, no PyTorch): install / check / predict")
+    p.add_argument("action", choices=["install", "check", "predict"])
+    p.add_argument("text", nargs="?", help="predict: the state text (default: stdin)")
+    p.add_argument("--model", help="a models.yaml decider, e.g. laya-en-int8 (default: laya.model)")
+    p.add_argument("--threads", type=int, default=4)
+    p.add_argument("--limit", type=int, help="check: first N reference fixtures only")
+    p.add_argument("--keep-source", action="store_true", help="install: keep the downloaded safetensors")
+    p.set_defaults(fn=cmd_laya)
 
     p = sub.add_parser("doctor", help="check the setup")
     p.set_defaults(fn=cmd_doctor)

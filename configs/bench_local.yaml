@@ -45,6 +45,7 @@ vlm:
 
 openjev:
   endpoints:
+    - {name: laya-en-int8, laya: laya-en-int8, threads: 4}     # in-process (python -m edgewatch laya install)
     - {name: verdict-cpu, base_url: "http://127.0.0.1:8080", model: jev-latest}
   state_modes: [vlm, vlm+context, context]
   image_only: false

@@ -19,8 +19,9 @@ dependencies = [
 
 [project.optional-dependencies]
 cv = ["opencv-python-headless>=4.8"]
-# CPU-only machines: YOLO and LFM2.5-VL on ONNX Runtime in-process (configs/local.yaml)
-local = ["onnxruntime>=1.20", "tokenizers>=0.20", "pillow>=10"]
+# CPU-only machines: YOLO, LFM2.5-VL and Laya on ONNX Runtime in-process (configs/local.yaml);
+# onnx builds Laya's graph from its safetensors weights (python -m edgewatch laya install)
+local = ["onnxruntime>=1.20", "tokenizers>=0.20", "pillow>=10", "onnx>=1.17"]
 dev = ["pytest>=8"]
 plots = ["matplotlib>=3.8"]
 sdk = ["typesafe-sdk>=0.7"]

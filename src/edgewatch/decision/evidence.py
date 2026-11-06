@@ -9,19 +9,39 @@ from __future__ import annotations
 from ..events import Event
 
 
-def detector_summary(event: Event, n_people: int | None = None) -> str:
+def speed_words(d: dict, ref_hps: float | None) -> str:
+    """The descent's speed against this camera's calibration (semantic.direct_motion.fast_peak_hps),
+    for decision models that read text: a ModernBERT-class model cannot know what 0.7 or 2.1
+    standing heights per second means for a fall."""
+    if ref_hps is None:
+        return ""
+    if d.get("lost_during_descent"):
+        return " The person dropped out of the detector's view part-way down, which on this camera happened in falls only."
+    peak = d.get("peak_speed_hps")
+    if peak is None:
+        return ""
+    if float(peak) >= ref_hps:
+        return (f" That is a fast, sudden drop for this camera: people sitting or lying down on purpose drop at under "
+                f"{ref_hps:.2f} standing heights/s.")
+    return (f" That is a slow, controlled lowering for this camera: falls here drop at {ref_hps:.2f} standing "
+            f"heights/s or faster.")
+
+
+def detector_summary(event: Event, n_people: int | None = None, speed_ref_hps: float | None = None) -> str:
     d = event.details or {}
     tid = f"person track {event.track_id}" if event.track_id is not None else "a person"
     if event.type == "descent" and d.get("lost_during_descent"):
         return (f"Detector: {tid} was going down when the detector lost them: the top of the body had dropped at "
                 f"least {d.get('drop_frac', 0):.0%} of standing height in {d.get('duration_s', 0):.2f}s (from "
                 f"{d.get('t_start_rel', 0):+.1f}s to +0.0s), and no person has been recognised there for "
-                f"{d.get('missing_for_s', 0):.1f}s since. Detectors often miss people lying curled on the floor.")
+                f"{d.get('missing_for_s', 0):.1f}s since. Detectors often miss people lying curled on the floor."
+                + speed_words(d, speed_ref_hps))
     if event.type == "descent":
         return (f"Detector: {tid} went down. The top of the body dropped {d.get('drop_frac', 0):.0%} of standing "
                 f"height in {d.get('duration_s', 0):.2f}s (from {d.get('t_start_rel', 0):+.1f}s to "
-                f"{d.get('t_end_rel', 0):+.1f}s, peak {d.get('peak_speed_hps', 0):.1f} standing heights/s). "
-                f"Box now {_shape(d.get('aspect_now'))}, {d.get('h_frac_now', 0):.0%} of standing height.")
+                f"{d.get('t_end_rel', 0):+.1f}s, peak {d.get('peak_speed_hps', 0):.1f} standing heights/s)."
+                + speed_words(d, speed_ref_hps) +
+                f" Box now {_shape(d.get('aspect_now'))}, {d.get('h_frac_now', 0):.0%} of standing height.")
     if event.type == "low_posture":
         return (f"Detector: {tid} has been low for {d.get('low_for_s', 0):.0f}s: box {_shape(d.get('aspect'))}, "
                 f"{_frac(d.get('h_frac'))} standing height.")
@@ -49,10 +69,27 @@ def _frac(f) -> str:
     return "unknown" if f is None else f"{f:.0%} of"
 
 
+def motion_context(motion: dict | None, t_now: float, speed_ref_hps: float | None = None) -> str:
+    """How the person went down, for checks after the descent itself (rechecks, low posture): without
+    it the decision model sees only the present and cannot tell a fall from lying down on purpose."""
+    m = motion or {}
+    if m.get("t_event") is None or (m.get("peak_speed_hps") is None and not m.get("lost_during_descent")):
+        return ""
+    when = f"{float(m['t_event']) - t_now:+.1f}s"
+    if m.get("lost_during_descent"):
+        how = (f"was going down when the detector lost them (the top of the body had dropped at least "
+               f"{m.get('drop_frac', 0):.0%} of standing height in {m.get('duration_s', 0):.2f}s)")
+    else:
+        how = (f"went down: the top of the body dropped {m.get('drop_frac', 0):.0%} of standing height in "
+               f"{m.get('duration_s', 0):.2f}s (peak {float(m['peak_speed_hps']):.1f} standing heights/s)")
+    return f"Earlier, at {when}, the person {how}." + speed_words(m, speed_ref_hps)
+
+
 def build_state(scene: str, event: Event | None, vlm_text: str | None, vlm_model: str | None,
-                frame_times: list[float], context: str | None = None, max_chars: int = 1200) -> str:
+                frame_times: list[float], context: str | None = None, max_chars: int = 1200,
+                speed_ref_hps: float | None = None) -> str:
     head = f"Home camera '{scene}'. Times are seconds relative to the event at 0.0s."
-    det = detector_summary(event) if event is not None else ""
+    det = detector_summary(event, speed_ref_hps=speed_ref_hps) if event is not None else ""
     ctx = context.strip() if context else ""
     times = ", ".join(f"{t:+.1f}s" for t in frame_times)
     vis = ""

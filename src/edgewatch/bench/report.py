@@ -135,7 +135,7 @@ def replay_section(run: Path) -> list[str]:
           _f((r.get("detector_ms") or {}).get("p50"), 1), _f((r.get("detector_ms_during_vlm") or {}).get("p50"), 1)]
          for r in rows]
     h = ["vlm", "clip", "expect", "incidents", "correct", "descent s", "truth s", "to suspect s", "to confirm s",
-         "VLM p50 s", "OpenJev p50 ms", "det ms", "det ms (VLM busy)"]
+         "VLM p50 s", "decision model p50 ms", "det ms", "det ms (VLM busy)"]
     _csv(run / "replay.csv", h, t)
     return ["## End-to-end replay", "", _table(h, t), "",
             "Times are relative to the labelled end of the fall (person on the floor).", ""]

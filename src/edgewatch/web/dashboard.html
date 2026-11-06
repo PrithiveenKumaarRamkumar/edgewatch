@@ -126,7 +126,7 @@ function esc(s) { return String(s ?? "").replace(/[&<>"]/g, (c) => ({"&": "&amp;
 
 function render(st) {
   $("hdr-source").textContent = `${st.source}${st.finished ? " · ended" : ""}`;
-  $("hdr-models").textContent = `${st.detector} · ${st.vlm || "no VLM"}`;
+  $("hdr-models").textContent = `${st.detector} · ${st.vlm || "no VLM"}${st.decider ? " · " + st.decider : ""}`;
   $("s-time").textContent = `${st.t.toFixed(1)} s`;
   $("s-frames").textContent = `${st.frames} (${st.buffered} buffered)`;
   $("s-fps").textContent = st.fps.toFixed(1);
@@ -135,7 +135,8 @@ function render(st) {
   const busy = st.vlm_busy && st.busy_since ? ` · busy ${(st.now_wall - st.busy_since).toFixed(1)} s` : "";
   const a = st.analysis, d = st.decision;
   $("s-vlm").textContent = a && a.vlm_ms ? `${(a.vlm_ms / 1000).toFixed(1)} s${busy}` : (busy ? busy.slice(3) : "-");
-  $("s-dec").textContent = d && d.source === "openjev" && d.latency_ms != null ? `${d.latency_ms.toFixed(0)} ms` : "-";
+  const typed = d && (d.source === "openjev" || d.source === "laya");  // calibrated decision model answered
+  $("s-dec").textContent = typed && d.latency_ms != null ? `${d.latency_ms.toFixed(0)} ms` : "-";
 
   if (a) {
     $("scene").textContent = a.vlm_error ? `VLM ERROR: ${a.vlm_error}` : (a.description || "(no description)");
@@ -146,17 +147,23 @@ function render(st) {
   }
   const age = d ? ` · ${d.event} event · as of ${fmtAge(st.now_wall - d.wall_done)}` : "";
   $("source").textContent = !d ? `DECISIONS · waiting for an event (${(st.decision_source || "none").toUpperCase()})` :
+    d.source === "laya" && d.motion ? `DECISIONS · LAYA (on this machine): calibrated answers from the VLM's and the ` +
+      `tracker's evidence; fall from the tracker: head dropped at ${d.motion.peak_speed_hps.toFixed(2)} heights/s ` +
+      `(${d.motion.fast ? "fast" : "slow"}, fall >= ${d.motion.threshold_hps}${d.motion.lost ? "; lost from view part-way down" : ""})${age}` :
+    d.source === "laya" ? `DECISIONS · LAYA ${d.model || ""} (on this machine), calibrated probabilities from the ` +
+      `VLM's and the tracker's evidence${age}` :
     d.source === "openjev" ? `DECISIONS · OPENJEV ${d.model || ""}, calibrated probabilities${age}` :
-    d.source === "vlm-direct" && d.motion ? `DECISIONS · VLM-DIRECT (OpenJev offline): state from the VLM, fall from the ` +
+    d.source === "vlm-direct" && d.motion ? `DECISIONS · VLM-DIRECT (no decision model): state from the VLM, fall from the ` +
       `tracker: head dropped at ${d.motion.peak_speed_hps.toFixed(2)} heights/s (${d.motion.fast ? "fast" : "slow"}, ` +
       `fall >= ${d.motion.threshold_hps}${d.motion.lost ? "; lost from view part-way down" : ""})${age}` :
-    d.source === "vlm-direct" ? `DECISIONS · VLM-DIRECT (OpenJev offline): the model's own answers, no probabilities${age}` :
-    `DECISIONS · none (OpenJev offline, no fallback)${age}`;
+    d.source === "vlm-direct" ? `DECISIONS · VLM-DIRECT (no decision model): the model's own answers, no probabilities${age}` :
+    `DECISIONS · none (no decision model, no fallback)${age}`;
   const ans = (d && d.answers) || {};
   const direct = d && d.source === "vlm-direct";  // answers without probabilities: show YES / NO, not 100%
   $("bars-noul").innerHTML = NOUL.map(([qid, label, alarm]) => {
     const x = ans[qid]; const p = x ? x.p_yes : null;
     if (x && x.by === "tracker") label += " · TRACKER";
+    if (x && x.by === "vlm") label += " · VLM";
     return bar(p, label, alarm && p != null && p >= openThreshold ? "alarm" : "", direct && p != null ? (p >= 0.5 ? "YES" : "NO") : null);
   }).join("");
   const q = st.questions || {};

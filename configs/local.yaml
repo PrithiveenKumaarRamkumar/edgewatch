@@ -28,7 +28,12 @@ semantic:
   vlm: lfm25-vl-450m-ort-q4-vq8      # fastest on x86 (int8 vision encoder); quality reference: lfm25-vl-450m-ort-q4
   threads: 3
   ort_spinning: false
-  periodic_decisions: auto           # periodic checks refresh the description; they decide only if OpenJev is up
+  periodic_decisions: false          # scene checks refresh the description only; events (descent, low posture,
+                                     # long lie, get-up, rechecks) get Laya decisions
+  evidence: direct                   # the VLM answers only posture / floor / person (what a 450M model gets right)
+  evidence_questions: [person_present, posture, on_floor]
+  evidence_max_tokens: 80
+  speed_words: true                  # descent speed vs fast_peak_hps, in words for Laya (docs/LOCAL.md)
   on_events: [descent, low_posture, long_lie, rose_up, query, recheck, periodic]
   keyframe_offsets: [-1.5, 0.0, 1.0] # events: before, at and after
   periodic_offsets: [0.0]            # scene checks: the latest frame only (a 450M model reads 3 frames as 3 people)
@@ -36,15 +41,22 @@ semantic:
   max_tokens: 64
   direct_prompt: full                # measured: "compact" saves ~1.5 s but drops accuracy from 27/32 to 13/32
   direct_max_tokens: 120
-  direct_motion:                     # VLM-direct only: "fell" from the tracker (docs/LOCAL.md)
+  direct_motion:                     # VLM-direct fallback: "fell" from the tracker (docs/LOCAL.md)
     enabled: true
     fast_peak_hps: 0.85              # demo footage: falls 0.96-2.20 (one 0.72 at 5 fps), sit-downs 0.50-0.77
     max_age_s: 30                    # outside an open incident, ignore older descents
   recheck_every_s: 12
 
+laya:                                # the decision model, in-process: replaces OpenJev on this machine
+  enabled: true                      # python -m edgewatch laya install   (download + ONNX conversion, no PyTorch)
+  model: laya-en-int8                # configs/models.yaml deciders: laya-en-fp32, laya-multilingual-int8, ...
+  threads: 3                         # runs after the VLM, on the VLM's cores
+  fell_from_tracker: true            # measured: zero-shot Laya's "fell" does not separate falls from sit-downs
+  from_vlm: [person_present]         # Laya's answer stays near "no" (its model card's issue #156); the VLM's is 8/8
+
 openjev:
-  enabled: true                      # used whenever reachable (python -m edgewatch openjev run)
-  fallback: vlm_direct               # otherwise the VLM answers the questions itself; the dashboard says so
+  enabled: false                     # Laya above answers the typed questions; set true to use an OpenJev server
+  fallback: vlm_direct               # if Laya is not installed: the VLM answers the questions itself
 
 incident:
   voice:

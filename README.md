@@ -35,15 +35,21 @@ the original demo:
 pip install -e ".[cv,dev,local]"
 python -m edgewatch models download-onnx yolov8n
 python -m edgewatch models download lfm25-vl-450m-ort-q4-vq8     # 0.7 GB
+python -m edgewatch --config configs/local.yaml laya install      # Laya, converted to ONNX locally
 python -m edgewatch --config configs/local.yaml run --hold        # http://127.0.0.1:8765/
 ```
 
-YOLOv8n and LFM2.5-VL-450M (or 1.6B) run in-process on ONNX Runtime, with no llama.cpp binary and
-no PyTorch. When OpenJev is not reachable, the VLM answers the questions itself and the dashboard
-labels those answers as VLM-direct. Measured on a 4-core laptop, a fall is confirmed about 8 s after
-the person reaches the floor. LFM2.5-VL-450M reads posture reliably but gives the same "fell" answer
-to a fall and a sit-down, so in that fallback the tracker's descent speed decides whether it was a
-fall. See [docs/LOCAL.md](docs/LOCAL.md) for the benchmark results.
+YOLOv8n, LFM2.5-VL-450M (or 1.6B) and the [Laya](https://huggingface.co/convaiinnovations/laya)
+decision model run in-process on ONNX Runtime, with no llama.cpp binary and no PyTorch:
+- **Laya without PyTorch.** edgewatch converts Laya's safetensors weights to ONNX itself.
+  `laya check` confirms the fp32 graph gives official Laya's answers on Convai's reference rows.
+- **The tracker decides "fell".** Zero-shot, Laya reads posture and the floor well but does not
+  separate falls from sit-downs, so the tracker's descent speed decides that.
+- **Without Laya**, the VLM answers the questions itself, labelled VLM-direct on the dashboard.
+
+Measured on a 4-core laptop, VLM-direct confirms a fall about 8 s after the person reaches the
+floor, and Laya adds its decision pass. See [docs/LOCAL.md](docs/LOCAL.md) for the benchmark
+results.
 
 ## Design notes from the VisionLearning demo
 

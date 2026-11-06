@@ -1,19 +1,25 @@
-"""On-demand semantics for one event: keyframes -> VLM description -> evidence -> OpenJev decision.
+"""On-demand semantics for one event: keyframes -> VLM -> evidence -> typed decision.
 
-When OpenJev is not reachable and openjev.fallback is "vlm_direct", one VLM call returns both a
-short description and the typed answers as JSON (scored as certain, no probabilities). Results
-always say which source answered ("openjev" or "vlm-direct"), and OpenJev is re-checked every 30 s.
-In that fallback, "fell" and "descent" come from the tracker's descent speed (apply_motion), because
-small VLMs cannot judge them from a few frames.
+The decision model is Laya in-process (laya.enabled: ONNX Runtime, no server, no PyTorch) or a Jev
+wire API server (openjev: OpenJev, hosted Jev, laya-serve, d1). The VLM's part of the evidence is
+either a free narration (semantic.evidence: narrate, the original OpenJev design) or its own answers
+to the perception questions only (evidence: direct; posture, floor, person: what small VLMs get
+right), turned into a sentence. Either way the decision model answers every question from the text.
+
+With no decision model reachable and openjev.fallback "vlm_direct", one VLM call returns both a
+short description and the typed answers as JSON (scored as certain, no probabilities); "fell" and
+"descent" then come from the tracker's descent speed (apply_motion), because small VLMs cannot judge
+them from a few frames. Results always say which source answered ("laya", "openjev", "vlm-direct").
 """
 from __future__ import annotations
 
 import json
 import re
+import sys
 import time
 
 from .buffer import BufferedFrame
-from .decision.evidence import build_state
+from .decision.evidence import build_state, motion_context
 from .decision.openjev import Decision, OpenJevClient, OpenJevError, validate_questions
 from .events import Event
 from .vlm import open_vlm
@@ -35,6 +41,7 @@ def summarize_decision(decision: Decision | None) -> dict:
 
 
 DOWN_POSTURES = ("lying", "kneeling", "none")
+TRACKER_QUESTIONS = ("fell", "descent")  # answered by apply_motion when the tracker timed the descent
 
 
 def apply_motion(answers: dict, motion: dict | None, fast_peak_hps: float = 0.85) -> tuple[dict, dict | None]:
@@ -118,10 +125,29 @@ class SemanticEngine:
             self.handle = open_vlm(self.spec, settings, threads=sem.get("threads"),
                                    manage=sem.get("manage_server", True) if manage is None else manage,
                                    base_url=sem.get("base_url"), log_dir=log_dir)
-        self.jev = None
-        if jcfg.get("enabled", True):
+        lcfg = settings.pipeline.get("laya", {}) or {}
+        self.jev, self.decider_kind, self.decider_error = None, None, None
+        self.fell_from_tracker, self.laya_from_vlm = False, []
+        if lcfg.get("enabled", False):
+            try:
+                from .decision.laya import open_decider
+
+                self.jev = open_decider(settings, lcfg.get("model", "laya-en-int8"),
+                                        threads=lcfg.get("threads", sem.get("threads")), spinning=lcfg.get("spinning", False))
+                self.decider_kind = "laya"
+                # measured: zero-shot Laya reads posture / floor / descent wording well but its "fell" does not
+                # separate the demo's falls from its sit-downs; the tracker's speed does (docs/LOCAL.md)
+                self.fell_from_tracker = bool(lcfg.get("fell_from_tracker", True))
+                # its noul answer to "a person is visible" stays near "no" whatever the text says (Laya's own
+                # model card, issue #156); with evidence: direct the VLM's answer (8/8 measured) is used
+                self.laya_from_vlm = list(lcfg.get("from_vlm") or [])
+            except (FileNotFoundError, KeyError, ValueError) as e:
+                self.decider_error = f"Laya unavailable: {e}"
+                print(f"[edgewatch] {self.decider_error}", file=sys.stderr)
+        if self.jev is None and jcfg.get("enabled", True):
             self.jev = OpenJevClient(jcfg.get("base_url", "http://127.0.0.1:8080"), jcfg.get("model", "jev-latest"),
                                      jcfg.get("api_key"), jcfg.get("timeout_s", 30), send_images=jcfg.get("send_images", False))
+            self.decider_kind = "openjev"
         self.fallback = jcfg.get("fallback", "none")
         self._jev_ok: bool | None = None
         self._jev_checked = 0.0
@@ -140,13 +166,18 @@ class SemanticEngine:
         self.temperature = float(sem.get("temperature", 0.1))
         self.state_max_chars = int(sem.get("state_max_chars", 1200))
         self.offsets = [float(x) for x in sem.get("keyframe_offsets", [-3.0, -1.0, 0.0, 1.0])]
-        self.openjev_available()  # so the dashboard shows the right decision source from the start
+        self.evidence = sem.get("evidence", "narrate")              # narrate | direct
+        self.evidence_questions = list(sem.get("evidence_questions") or ["person_present", "posture", "on_floor"])
+        self.evidence_max_tokens = int(sem.get("evidence_max_tokens", 80))
+        # the descent's speed against this camera's calibration, in words the decision model can use
+        self.speed_ref_hps = (sem.get("direct_motion") or {}).get("fast_peak_hps") if sem.get("speed_words") else None
+        self.decider_available()  # so the dashboard shows the right decision source from the start
 
     @property
     def vlm_name(self) -> str:
         return self.spec["name"]
 
-    def openjev_available(self) -> bool:
+    def decider_available(self) -> bool:
         if self.jev is None:
             return False
         now = time.time()
@@ -154,11 +185,17 @@ class SemanticEngine:
             self._jev_ok, self._jev_checked = self.jev.health(), now
         return bool(self._jev_ok)
 
+    openjev_available = decider_available
+
     @property
     def decision_source(self) -> str:
-        if self.openjev_available():
-            return "openjev"
+        if self.decider_available():
+            return self.decider_kind
         return "vlm-direct" if self.fallback == "vlm_direct" and self.handle is not None else "none"
+
+    @property
+    def decider_name(self) -> str | None:
+        return getattr(self.jev, "name", None) if self.decider_kind == "laya" else None
 
     def _images(self, frames: list[BufferedFrame], t_ref: float):
         times = [f.t - t_ref for f in frames]
@@ -194,29 +231,80 @@ class SemanticEngine:
             t_end = t_vlm
         else:
             if self.handle is None:
-                vlm = VLMResult("", "none", 0.0)
+                vlm, vis, description = VLMResult("", "none", 0.0), None, ""
+            elif source in ("laya", "openjev") and self.evidence == "direct":
+                vlm, vis, description = self._perceive(images, times, should_stop)
             else:
                 prompt = self.prompts.get("narrate", "Describe the people in these frames.").format(times=fmt_times(times))
                 vlm = self.handle.client.chat(images, prompt, max_tokens=self.max_tokens, temperature=self.temperature,
                                               should_stop=should_stop)
-            description = vlm.text
+                vis, description = vlm.text or None, vlm.text
             t_vlm = time.perf_counter()
-            state = build_state(self.scene, event, vlm.text or None, self.vlm_name, times, context, self.state_max_chars)
-            if source == "openjev" and not vlm.error:
-                try:
-                    decision = self.jev.decide(state, self.questions, images=images)
-                except OpenJevError as e:
-                    jev_error = str(e)
-                    self._jev_ok = None
+            ctx = context
+            if motion and event.type != "descent":  # rechecks and low-posture checks: how they went down
+                ctx = "\n".join(x for x in (context, motion_context(motion, event.t, self.speed_ref_hps)) if x)
+            state = build_state(self.scene, event, vis, self.vlm_name, times, ctx, self.state_max_chars,
+                                speed_ref_hps=self.speed_ref_hps)
+            tracked = (self.fell_from_tracker and self.motion_enabled and motion is not None
+                       and (bool(motion.get("lost_during_descent")) or float(motion.get("peak_speed_hps") or 0) > 0))
+            seen = vlm.stages.get("perception") or {}
+            from_vlm = [k for k in self.laya_from_vlm if k in seen and k in self.questions]
+            qs = {k: v for k, v in self.questions.items()
+                  if not (tracked and k in TRACKER_QUESTIONS) and k not in from_vlm}
+            if source in ("laya", "openjev") and not vlm.error and not vlm.stages.get("preempted"):
+                decision, jev_error, cut = self._decide(state, images, should_stop, qs)
+                vlm.stages["preempted"] = vlm.stages.get("preempted") or cut
             t_end = time.perf_counter()
             summary = summarize_decision(decision)
             decision_dict = decision.to_dict() if decision else None
+            if decision is not None and (tracked or from_vlm):
+                answers = {k: a.to_dict() for k, a in decision.answers.items()}
+                answers.update({k: {**seen[k], "by": "vlm"} for k in from_vlm})
+                if tracked:
+                    answers, motion_used = apply_motion(answers, motion, self.motion_fast_hps)
+                decision_dict = {**decision_dict, "answers": answers,
+                                 "model": decision.model + (" + tracker speed" if motion_used else "")}
+                summary = summarize_direct(answers)
         return {"event": event.to_dict(), "frames_t": [round(x, 2) for x in times], "n_images_sent": len(images),
                 "vlm": vlm.to_dict(), "description": description, "state": state, "decision": decision_dict,
                 "decision_source": source if (decision_dict or source == "vlm-direct") else "none",
                 "summary": summary, "jev_error": jev_error, "preempted": bool(vlm.stages.get("preempted")),
                 "motion": motion_used,
                 "timings_ms": {"vlm": (t_vlm - t0) * 1e3, "openjev": (t_end - t_vlm) * 1e3, "total": (t_end - t0) * 1e3}}
+
+    def _perceive(self, images, times, should_stop) -> tuple[VLMResult, str | None, str | None]:
+        """evidence: direct. The VLM answers only the perception questions (and may add a description);
+        returns (result, evidence text: those answers as a sentence plus its description, the
+        description to show: its own, else the sentence)."""
+        from .bench.vlm_bench import direct_prompt, parse_direct
+
+        qsub = {k: self.questions[k] for k in self.evidence_questions if k in self.questions}
+        header = self.prompts.get("direct", "").format(times=fmt_times(times))
+        vlm = self.handle.client.chat(images, direct_prompt(qsub, header, with_description=True),
+                                      system=self.prompts.get("direct_system"), max_tokens=self.evidence_max_tokens,
+                                      temperature=0.0, should_stop=should_stop)
+        seen, _ = parse_direct(vlm.text, qsub)
+        said = _json_field(vlm.text, "description")
+        line = describe_answers(seen)
+        vis = " ".join(x for x in (line, said) if x) or None
+        vlm.stages["perception"] = seen or {}
+        return vlm, vis, said or line
+
+    def _decide(self, state: str, images, should_stop, questions: dict) -> tuple[Decision | None, str | None, bool]:
+        """(decision, error, cut short)."""
+        try:
+            if self.decider_kind == "laya":
+                return self.jev.decide(state, questions, should_stop=should_stop), None, False
+            return self.jev.decide(state, questions, images=images), None, False
+        except OpenJevError as e:
+            self._jev_ok = None
+            return None, str(e), False
+        except Exception as e:  # Laya runs in-process: report, never take the worker down
+            from .decision.laya import LayaCancelled
+
+            if isinstance(e, LayaCancelled):
+                return None, None, True
+            return None, f"{type(e).__name__}: {e}", False
 
     def ask(self, question: str, frames: list[BufferedFrame], t_ref: float) -> dict:
         if self.handle is None:

@@ -1,7 +1,8 @@
 """Decision-layer benchmark: the same evidence to every typed-decision endpoint.
 
 Inputs are the narrations of a VLM benchmark run. For each endpoint (OpenJev verdict/laya on the
-CPU, OpenJev DiffusionGemma on a GPU box, d1-2B via liquid_server) and each state mode:
+CPU, OpenJev DiffusionGemma on a GPU box, d1-2B via liquid_server, or `laya: <decider>` for Laya
+in-process on ONNX Runtime) and each state mode:
   vlm          the VLM narration only
   vlm+context  narration plus the sample's detector context (kinematics)
   context      detector context only, no VLM (runs without a VLM run; samples without context are skipped)
@@ -38,8 +39,18 @@ def run(settings, bench_cfg: dict, out_dir: Path, vlm_run: Path | None = None) -
                                                             "n_narrations": len(narr)})
     out = JsonlWriter(out_dir / "openjev_results.jsonl")
     for ep in cfg.get("endpoints", []):
-        client = OpenJevClient(ep["base_url"], ep.get("model", "jev-latest"), ep.get("api_key"),
-                               ep.get("timeout_s", 120), send_images=ep.get("send_images", False))
+        if ep.get("laya"):  # in-process Laya (models.yaml decider), no server
+            from ..decision.laya import open_decider
+
+            try:
+                client = open_decider(settings, ep["laya"], threads=ep.get("threads"))
+            except FileNotFoundError as e:
+                print(f"endpoint {ep['name']}: {e}; skipped")
+                out.write({"endpoint": ep["name"], "error": str(e)})
+                continue
+        else:
+            client = OpenJevClient(ep["base_url"], ep.get("model", "jev-latest"), ep.get("api_key"),
+                                   ep.get("timeout_s", 120), send_images=ep.get("send_images", False))
         if not client.health():
             print(f"endpoint {ep['name']} at {ep['base_url']} is not reachable; skipped")
             out.write({"endpoint": ep["name"], "error": "unreachable"})

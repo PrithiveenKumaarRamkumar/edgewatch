@@ -30,7 +30,9 @@ def evaluate(clip, run_dir: Path, summary: dict) -> dict:
            "confirmed": bool(confirmed), "events": [e["type"] for e in events if e["type"] not in ("person_entered", "person_left")],
            "analyses": len(analyses),
            "vlm_ms": summarize([a.get("timings_ms", {}).get("vlm") for a in analyses]),
-           "openjev_ms": summarize([a.get("timings_ms", {}).get("openjev") for a in analyses]),
+           # the decision model's time (OpenJev or Laya), over the analyses it actually answered
+           "openjev_ms": summarize([a.get("timings_ms", {}).get("openjev") for a in analyses
+                                    if a.get("decision_source") in ("openjev", "laya")]),
            "event_to_decision_s": summarize([a.get("event_to_decision_s") for a in analyses]),
            "detector_ms": summary.get("detector_ms"), "detector_ms_during_vlm": summary.get("detector_ms_during_vlm")}
     descents = [e for e in events if e["type"] == "descent"]
