@@ -205,26 +205,32 @@ answers. The timings were taken on battery; expect about half on AC.
 
 **What it answers right on this footage, zero-shot.** fp32, on evidence built the way the pipeline
 builds it: the detector's measurements with the speed in words, plus the VLM's answers as a sentence.
+`python scripts/laya_probe.py` reproduces this table.
 
-| Case | fell | on floor | posture | descent | person present |
-|---|---|---|---|---|---|
-| fall, fast | 0.43 | 0.81 | lying | uncontrolled | 0.12 |
-| fall, lost from view | 0.73 | 0.78 | lying | uncontrolled | 0.27 |
-| sit-down, VLM says on the floor | 0.52 | 0.42 | sitting | controlled | 0.13 |
-| sit-down, VLM says on a chair | 0.49 | 0.19 | sitting | controlled | 0.12 |
-| got back up | 0.21 | 0.10 | standing | (controlled) | 0.29 |
-| recheck 12 s after the fall | 0.22 | 0.79 | lying | controlled | 0.11 |
-| recheck 12 s after the sit-down | 0.60 | 0.77 | sitting | controlled | 0.08 |
+| Case | fell | on floor | needs help | posture | descent | person present |
+|---|---|---|---|---|---|---|
+| fall, fast | 0.54 | 0.81 | 0.65 | lying | uncontrolled | 0.15 |
+| fall, lost from view | 0.79 | 0.78 | 0.56 | lying | uncontrolled | 0.22 |
+| sit-down, VLM says on the floor | 0.53 | 0.35 | 0.13 | sitting | controlled | 0.15 |
+| sit-down, VLM says on a chair | 0.50 | 0.22 | 0.08 | sitting | controlled | 0.17 |
+| got back up | 0.18 | 0.10 | 0.00 | standing | (controlled) | 0.25 |
+| recheck 12 s after the fall | 0.20 | 0.83 | 0.26 | lying | controlled | 0.13 |
+| recheck 12 s after the sit-down | 0.61 | 0.71 | 0.14 | sitting | controlled | 0.09 |
 
 The breakdown by question:
 - **Reliable:** posture (7 of 7), the descent's kind at the descent itself (4 of 4), and mostly on
   the floor.
-- **Not usable as a fall signal:** `fell` (0.43 for a fast fall, 0.52 for a sit-down).
-- **Stuck:** `person present` stays near "no" although every state describes a person. This is the
-  noul failure Laya's own model card lists (issue #156).
-- **The model card's workaround** (the same questions as two-option choices with neutral keys) moved
-  `person present` to 0.20–0.74 and `needs help` to 0.72–0.78 for falls. `fell` still never passed
-  0.51.
+- **Not usable as a fall signal:** `fell` (0.54 for a fast fall, 0.53 for a sit-down, 0.20 at the
+  recheck after the fall).
+- **Stuck:** `person present` stays near "no" (0.09–0.25) although every state describes a person.
+  This is the noul failure Laya's own model card lists (issue #156).
+- **Sensitive to irrelevant wording.** A first run named the VLM `lfm25-vl-450m` in the evidence
+  instead of `lfm25-vl-450m-ort-q4-vq8`. That change alone moved answers by up to 0.29: needs help
+  for the fast fall went from 0.36 to 0.65, and its `fell` crossed 0.5 (0.43 to 0.54). No posture or
+  descent answer changed.
+- **The model card's workaround** (the same questions as two-option choices with neutral keys,
+  `--ab`) moved `person present` to 0.24–0.75 and separated `needs help` for falls (0.74–0.84) from
+  the sit-down itself (0.27–0.34). `fell` still never passed 0.55.
 
 The model card also says the base checkpoints are a base to fine-tune, not a zero-shot decision
 engine. Fine-tuning needs PyTorch, so it is not possible on this machine.

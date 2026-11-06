@@ -1,5 +1,8 @@
 # edgewatch
 
+> Picking this up on a new machine or in a new Claude Code session? Start with
+> [HANDOFF.md](HANDOFF.md); `prompt.txt` is a ready-made first message for Claude Code.
+
 Real-time person perception on a Raspberry Pi 5 with a Hailo NPU, on-demand semantic
 understanding with small vision-language models, and typed decisions with
 [OpenJev](https://github.com/razorback16/openjev), plus a benchmark harness that measures every layer.
@@ -156,7 +159,7 @@ validity) is in [docs/EXPERIMENT.md](docs/EXPERIMENT.md).
 
 Verified on the development laptop (Surface Laptop 3, i7-1065G7, Windows 11, no Hailo), 2026-11-05:
 
-- 33 tests pass. They include a whole-pipeline run on the demo's fall clip, and fake OpenJev and
+- 33 tests pass on `main` (64 on `local-cpu-laya`). They include a whole-pipeline run on the demo's fall clip, and fake OpenJev and
   llama-server endpoints built from OpenJev's source (`openjev/api.py`, `engine.py`) and llama-server's
   response format.
 - Perception on the demo clips, CPU YOLOv8n, against frame-by-frame ground truth:
