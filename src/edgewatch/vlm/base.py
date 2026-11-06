@@ -17,7 +17,8 @@ class VLMResult:
     gen_tok_s: float | None = None
     n_images: int = 0
     error: str | None = None
-    raw: dict = field(default_factory=dict, repr=False)
+    stages: dict = field(default_factory=dict)          # small per-stage timings (always serialized)
+    raw: dict = field(default_factory=dict, repr=False)  # backend response (left out of logs by default)
 
     def to_dict(self, keep_raw: bool = False) -> dict:
         d = asdict(self)

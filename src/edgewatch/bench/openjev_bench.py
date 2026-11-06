@@ -17,12 +17,12 @@ from ..decision.openjev import OpenJevClient, OpenJevError
 from ..util import JsonlWriter, read_jsonl
 from ..vlm.images import pack_keyframes
 from . import write_manifest
-from .dataset import load_samples
+from .dataset import filter_tags, load_samples
 
 
 def run(settings, bench_cfg: dict, out_dir: Path, vlm_run: Path | None = None) -> Path:
     cfg = bench_cfg.get("openjev", {})
-    samples = {s.id: s for s in load_samples(settings.path(bench_cfg["dataset"]))}
+    samples = {s.id: s for s in filter_tags(load_samples(settings.path(bench_cfg["dataset"])), bench_cfg.get("sample_tags"))}
     questions = settings.questions["questions"]
     scene = settings.pipeline.get("scene", "home")
     max_chars = int(settings.pipeline.get("semantic", {}).get("state_max_chars", 1200))

@@ -27,12 +27,14 @@ class OpenCVSource:
     """USB camera index, RTSP/HTTP URL or video file."""
 
     def __init__(self, source, width: int | None = None, height: int | None = None, fps: float | None = None,
-                 realtime: bool = True, loop: bool = False):
+                 realtime: bool = True, loop: bool = False, crop: list | tuple | None = None, drop_late: bool = True):
         import cv2
 
         self._cv2 = cv2
-        src = int(source) if isinstance(source, int) or str(source).isdigit() else str(source)
+        src = int(source) if isinstance(source, int) or str(source).isdigit() else str(Path(str(source)).expanduser()) \
+            if not str(source).startswith(("rtsp:", "http:", "https:")) else str(source)
         self.is_file = isinstance(src, str) and Path(src).exists()
+        self.crop = tuple(int(v) for v in crop) if crop else None  # x0, y0, x1, y1
         self.cap = cv2.VideoCapture(src)
         if not self.cap.isOpened():
             raise RuntimeError(f"cannot open video source {source!r}")
@@ -45,6 +47,8 @@ class OpenCVSource:
                 self.cap.set(cv2.CAP_PROP_FPS, fps)
         self.fps = self.cap.get(cv2.CAP_PROP_FPS) or fps or 30.0
         self.realtime = realtime
+        self.drop_late = drop_late
+        self.dropped = 0
         self.loop = loop
         self.name = f"file:{Path(src).name}" if self.is_file else f"opencv:{src}"
         self._index = 0
@@ -56,6 +60,17 @@ class OpenCVSource:
         return int(self.cap.get(self._cv2.CAP_PROP_FRAME_COUNT)) if self.is_file else -1
 
     def read(self) -> Frame | None:
+        if self.is_file and self.realtime and self.drop_late and self._start_wall is not None:
+            # behave like a live camera: when processing falls behind, skip frames instead of slowing time
+            behind = (time.perf_counter() - self._start_wall) - self._index / self.fps
+            skipped = 0
+            while behind > 1.5 / self.fps and skipped < self.fps:
+                if not self.cap.grab():
+                    break
+                self._index += 1
+                skipped += 1
+                behind -= 1.0 / self.fps
+            self.dropped += skipped
         ok, img = self.cap.read()
         if not ok and self.is_file and self.loop:
             self.cap.set(self._cv2.CAP_PROP_POS_FRAMES, 0)
@@ -63,6 +78,9 @@ class OpenCVSource:
             ok, img = self.cap.read()
         if not ok:
             return None
+        if self.crop:
+            x0, y0, x1, y1 = self.crop
+            img = img[y0:y1, x0:x1]
         if self.is_file:
             t = self._index / self.fps
             if self.realtime:
@@ -120,11 +138,25 @@ def picamera2_available() -> bool:
         return False
 
 
+DEMO_VIDEO = "~/Downloads/VisionLearning_Project.mp4"
+DEMO_CROP = [0, 70, 720, 476]  # the camera feed inside the demo's phone screen recording
+
+
 def open_camera(cfg: dict, source=None, loop: bool = False):
+    """source: picamera2 | auto | camera index | rtsp/http URL | video path | demo (the VisionLearning video,
+    cropped to its camera feed so the old dashboard text never reaches the models)."""
     src = source if source is not None else cfg.get("source", "auto")
     w, h, fps = cfg.get("width"), cfg.get("height"), cfg.get("fps")
+    loop = loop or bool(cfg.get("loop", False))
     if src in ("auto", None):
         src = "picamera2" if picamera2_available() else 0
     if src == "picamera2":
         return Picamera2Source(w or 1280, h or 720, fps or 30)
-    return OpenCVSource(src, w, h, fps, realtime=cfg.get("realtime_files", True), loop=loop)
+    crop = cfg.get("crop")
+    if src == "demo":
+        src = cfg.get("demo_video") or DEMO_VIDEO
+        crop = cfg.get("demo_crop") or DEMO_CROP
+        if not Path(src).expanduser().exists():
+            raise FileNotFoundError(f"demo video not found at {src} (set camera.demo_video)")
+    return OpenCVSource(src, w, h, fps, realtime=cfg.get("realtime_files", True), loop=loop, crop=crop,
+                        drop_late=cfg.get("drop_late_frames", True))

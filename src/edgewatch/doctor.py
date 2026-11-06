@@ -62,6 +62,15 @@ def run(settings) -> int:
         elif v:
             add(OK, f"Visual C++ runtime {'.'.join(map(str, v))}")
 
+    try:
+        from .winrt import ensure_msvc_runtime, import_onnxruntime
+
+        pre = ensure_msvc_runtime()
+        ort = import_onnxruntime()
+        add(OK, f"onnxruntime {ort.__version__}", "newer msvcp140.dll preloaded from models/runtime" if pre else "")
+    except ImportError:
+        add(WARN, "onnxruntime", "not installed: pip install -e .[local] (CPU-only machines: detector + LFM2.5-VL)")
+
     from .camera import picamera2_available
 
     add(OK if picamera2_available() else WARN, "picamera2 camera", "" if picamera2_available() else

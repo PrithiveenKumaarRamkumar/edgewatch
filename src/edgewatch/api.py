@@ -1,8 +1,12 @@
-"""Local HTTP API for on-demand questions about the live camera.
+"""Local HTTP API and live dashboard.
 
+  GET  /                  dashboard (camera stream + AI panel, laid out like the original demo)
+  GET  /stream.mjpg       annotated live frames (MJPEG)
+  GET  /events            Server-Sent Events: the dashboard state, pushed ~4 times a second
+  GET  /state             the same state as one JSON document
   GET  /status            fps, tracks, open incident, VLM state
   GET  /incidents         every incident of this run
-  GET  /frame.jpg         latest buffered frame
+  GET  /frame.jpg         latest annotated frame
   POST /ask    {"question": "Is the stove on?", "offsets": [-2, 0]}         free-form VLM answer
   POST /decide {"offsets": [-3, -1, 0]}                                      VLM + OpenJev typed answers
 Binds to 127.0.0.1 by default; put it behind an authenticating proxy before exposing it.
@@ -11,38 +15,86 @@ from __future__ import annotations
 
 import json
 import threading
+import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+
+DASHBOARD = Path(__file__).with_name("web") / "dashboard.html"
 
 
 def serve(pipeline, host: str = "127.0.0.1", port: int = 8765) -> ThreadingHTTPServer:
     class Handler(BaseHTTPRequestHandler):
+        protocol_version = "HTTP/1.1"
+
         def log_message(self, fmt, *args):
             pass
 
-        def _json(self, status: int, obj) -> None:
-            data = json.dumps(obj, default=str).encode()
+        def _send(self, status: int, body: bytes, ctype: str, extra: dict | None = None) -> None:
             self.send_response(status)
-            self.send_header("Content-Type", "application/json")
-            self.send_header("Content-Length", str(len(data)))
+            self.send_header("Content-Type", ctype)
+            self.send_header("Content-Length", str(len(body)))
+            self.send_header("Cache-Control", "no-store")
+            for k, v in (extra or {}).items():
+                self.send_header(k, v)
             self.end_headers()
-            self.wfile.write(data)
+            self.wfile.write(body)
+
+        def _json(self, status: int, obj) -> None:
+            self._send(status, json.dumps(obj, default=str).encode(), "application/json")
 
         def do_GET(self):
-            if self.path == "/status":
-                return self._json(200, pipeline.status())
-            if self.path == "/incidents":
-                return self._json(200, [i.to_dict() for i in pipeline.incidents.incidents])
-            if self.path.startswith("/frame.jpg"):
-                f = pipeline.buffer.latest()
-                if f is None:
-                    return self._json(503, {"detail": "no frame yet"})
-                self.send_response(200)
-                self.send_header("Content-Type", "image/jpeg")
-                self.send_header("Content-Length", str(len(f.jpeg)))
-                self.end_headers()
-                self.wfile.write(f.jpeg)
+            path = self.path.split("?", 1)[0]
+            try:
+                if path in ("/", "/index.html"):
+                    return self._send(200, DASHBOARD.read_bytes(), "text/html; charset=utf-8")
+                if path == "/state":
+                    return self._json(200, pipeline.state())
+                if path == "/status":
+                    return self._json(200, pipeline.status())
+                if path == "/incidents":
+                    return self._json(200, [i.to_dict() for i in pipeline.incidents.incidents])
+                if path == "/frame.jpg":
+                    jpeg, _ = pipeline.wait_frame(-1, timeout=0.0)
+                    if jpeg is None:
+                        return self._json(503, {"detail": "no frame yet"})
+                    return self._send(200, jpeg, "image/jpeg")
+                if path == "/events":
+                    return self._events()
+                if path == "/stream.mjpg":
+                    return self._mjpeg()
+            except (BrokenPipeError, ConnectionResetError, ConnectionAbortedError):
                 return
             self._json(404, {"detail": "not found"})
+
+        def _events(self) -> None:
+            self.send_response(200)
+            self.send_header("Content-Type", "text/event-stream")
+            self.send_header("Cache-Control", "no-store")
+            self.send_header("Connection", "keep-alive")
+            self.end_headers()
+            self.close_connection = True
+            while True:
+                data = json.dumps(pipeline.state(), default=str)
+                self.wfile.write(f"data: {data}\n\n".encode())
+                self.wfile.flush()
+                time.sleep(0.25)
+
+        def _mjpeg(self) -> None:
+            self.send_response(200)
+            self.send_header("Content-Type", "multipart/x-mixed-replace; boundary=frame")
+            self.send_header("Cache-Control", "no-store")
+            self.send_header("Connection", "close")
+            self.end_headers()
+            self.close_connection = True
+            seq = -1
+            while True:
+                jpeg, seq = pipeline.wait_frame(seq, timeout=1.0)
+                if jpeg is None:
+                    continue
+                self.wfile.write(b"--frame\r\nContent-Type: image/jpeg\r\nContent-Length: %d\r\n\r\n" % len(jpeg))
+                self.wfile.write(jpeg)
+                self.wfile.write(b"\r\n")
+                self.wfile.flush()
 
         def do_POST(self):
             try:
@@ -62,5 +114,6 @@ def serve(pipeline, host: str = "127.0.0.1", port: int = 8765) -> ThreadingHTTPS
             self._json(404, {"detail": "not found"})
 
     server = ThreadingHTTPServer((host, int(port)), Handler)
+    server.daemon_threads = True
     threading.Thread(target=server.serve_forever, name="api", daemon=True).start()
     return server

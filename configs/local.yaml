@@ -1,0 +1,61 @@
+# CPU-only profile: a laptop or desktop with no Hailo and no GPU. Detector and VLM both run
+# in-process on ONNX Runtime (no llama.cpp binary, no PyTorch), so this also works on locked-down
+# Windows machines.
+#
+#   python -m edgewatch --config configs/local.yaml run --hold      then open http://127.0.0.1:8765/
+#   python -m edgewatch --config configs/local.yaml run --source 0  (webcam instead of the demo video)
+base: pipeline.yaml
+
+camera:
+  source: demo                       # the VisionLearning demo, cropped to its camera feed; 0 = webcam
+  demo_video: ~/Downloads/VisionLearning_Project.mp4
+  realtime_files: true
+  drop_late_frames: true             # like a live camera: skip frames rather than slow the clock
+
+detector:
+  backend: ort                       # YOLOv8n on ONNX Runtime
+  every_n_frames: 1
+  max_fps: 8
+  threads: 1                         # while the VLM works: 1 core for the detector (~200 ms), 3 for the VLM
+  ort_spinning: false                # spinning threads would steal the VLM's cores
+  idle: {threads: 4, ort_spinning: true, max_fps: 15}   # VLM idle: all cores (~65 ms), sharper descent timing
+
+events:
+  periodic_s: 10                     # a fresh scene description every 10 s (~3 s each)
+  motion_alarm: {drop_frac: 0.15, window_s: 0.6, quiet_s: 3}  # head dropping: cancel the scene check
+
+semantic:
+  vlm: lfm25-vl-450m-ort-q4-vq8      # fastest on x86 (int8 vision encoder); quality reference: lfm25-vl-450m-ort-q4
+  threads: 3
+  ort_spinning: false
+  periodic_decisions: auto           # periodic checks refresh the description; they decide only if OpenJev is up
+  on_events: [descent, low_posture, long_lie, rose_up, query, recheck, periodic]
+  keyframe_offsets: [-1.5, 0.0, 1.0] # events: before, at and after
+  periodic_offsets: [0.0]            # scene checks: the latest frame only (a 450M model reads 3 frames as 3 people)
+  image_max_side: 384                # ~84 image tokens per 16:9 frame for LFM2.5-VL
+  max_tokens: 64
+  direct_prompt: full                # measured: "compact" saves ~1.5 s but drops accuracy from 27/32 to 13/32
+  direct_max_tokens: 120
+  direct_motion:                     # VLM-direct only: "fell" from the tracker (docs/LOCAL.md)
+    enabled: true
+    fast_peak_hps: 0.85              # demo footage: falls 0.96-2.20 (one 0.72 at 5 fps), sit-downs 0.50-0.77
+    max_age_s: 30                    # outside an open incident, ignore older descents
+  recheck_every_s: 12
+
+openjev:
+  enabled: true                      # used whenever reachable (python -m edgewatch openjev run)
+  fallback: vlm_direct               # otherwise the VLM answers the questions itself; the dashboard says so
+
+incident:
+  voice:
+    enabled: true
+    name: ""                         # e.g. Bryan -> "Bryan, are you okay? ..."
+
+stream:
+  fps: 12
+  max_side: 800
+
+api:
+  enabled: true
+  host: 127.0.0.1
+  port: 8765

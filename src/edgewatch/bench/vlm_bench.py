@@ -12,15 +12,15 @@ import re
 from pathlib import Path
 
 from ..util import JsonlWriter
-from ..vlm import open_vlm, vlm_files
+from ..vlm import open_vlm
 from ..vlm.images import fmt_times, pack_keyframes
 from . import write_manifest
-from .dataset import load_samples
+from .dataset import filter_tags, load_samples
 from .sysmon import Sampler
 
 
-def direct_schema(questions: dict) -> dict:
-    props = {}
+def direct_schema(questions: dict, with_description: bool = False) -> dict:
+    props = {"description": {"type": "string"}} if with_description else {}
     for qid, q in questions.items():
         if q["type"] == "noul":
             props[qid] = {"type": "boolean"}
@@ -31,7 +31,25 @@ def direct_schema(questions: dict) -> dict:
     return {"type": "object", "properties": props, "required": list(props), "additionalProperties": False}
 
 
-def direct_prompt(questions: dict, header: str) -> str:
+def direct_prompt_compact(questions: dict, header: str, with_description: bool = False) -> str:
+    """~120 tokens instead of ~400: one JSON template line plus each field's meaning in a few words.
+    Prefill dominates on a CPU, so this roughly halves the time to the first token of a direct answer."""
+    parts = ['"description": "<under 20 words>"'] if with_description else []
+    meaning = []
+    for qid, q in questions.items():
+        if q["type"] == "noul":
+            parts.append(f'"{qid}": true|false')
+            meaning.append(f"{qid} = {q['instructions'].rstrip('.')}")
+        elif q["type"] == "choice":
+            parts.append(f'"{qid}": ' + "|".join(f'"{k}"' for k in q["criteria"]))
+        else:
+            parts.append(f'"{qid}": 0-{len(q["criteria"]) - 1} ({", ".join(f"{i} {v}" for i, v in enumerate(q["criteria"]))})')
+    return f"{header}\nReply with JSON only: {{{', '.join(parts)}}}\nWhere: " + "; ".join(meaning) + "."
+
+
+def direct_prompt(questions: dict, header: str, with_description: bool = False) -> str:
+    """The description goes last: small models overrun any word limit, and a cut-off description
+    then costs only the description, not the answers."""
     lines = [header, "Fields:"]
     for qid, q in questions.items():
         if q["type"] == "noul":
@@ -42,6 +60,9 @@ def direct_prompt(questions: dict, header: str) -> str:
         else:
             lv = "; ".join(f"{i} = {v}" for i, v in enumerate(q["criteria"]))
             lines.append(f'- "{qid}" (integer 0-{len(q["criteria"]) - 1}): {q["instructions"]} ({lv})')
+    if with_description:
+        lines.append('- "description" (string, at most 15 words): the person in the latest frame: posture and '
+                     "whether they are on the floor")
     lines.append("Reply with a single JSON object with exactly these fields.")
     return "\n".join(lines)
 
@@ -65,6 +86,9 @@ def parse_direct(text: str, questions: dict) -> tuple[dict, bool]:
         elif q["type"] == "choice":
             s = str(v).strip().lower()
             opt = next((k for k in q["criteria"] if k.lower() == s), None)
+            if opt is None:  # "lying down" -> lying, but only when exactly one option is named
+                hits = [k for k in q["criteria"] if re.search(rf"\b{re.escape(k.lower())}\b", s)]
+                opt = hits[0] if len(hits) == 1 else None
             if opt:
                 answers[qid] = {"type": "choice", "prediction": opt, "probabilities": {opt: 1.0}}
         else:
@@ -77,19 +101,22 @@ def parse_direct(text: str, questions: dict) -> tuple[dict, bool]:
 
 
 def _file_mb(spec, settings) -> float | None:
-    if spec.get("backend", "llamacpp") != "llamacpp":
-        return None
-    gguf, mmproj = vlm_files(spec, settings)
-    files = [f for f in (gguf, mmproj) if f and f.exists()]
-    return round(sum(f.stat().st_size for f in files) / 1e6, 1) if files else None
+    from ..models import vlm_disk_mb
+
+    return vlm_disk_mb(spec, settings)
 
 
 def run(settings, bench_cfg: dict, out_dir: Path, models: list[str] | None = None, limit: int | None = None) -> Path:
     cfg = bench_cfg.get("vlm", {})
-    samples = load_samples(settings.path(bench_cfg["dataset"]))[:limit] if limit else load_samples(settings.path(bench_cfg["dataset"]))
+    samples = filter_tags(load_samples(settings.path(bench_cfg["dataset"])), bench_cfg.get("sample_tags"))
+    samples = samples[:limit] if limit else samples
     questions = settings.questions["questions"]
     prompts = settings.questions.get("prompts", {})
-    schema = direct_schema(questions)
+    # direct_prompt: compact + direct_description: true is exactly the local pipeline's fallback call
+    with_desc = bool(cfg.get("direct_description", False))
+    build_direct = direct_prompt_compact if cfg.get("direct_prompt", "full") == "compact" else direct_prompt
+    direct_max = int(cfg.get("direct_max_tokens", 160))
+    schema = direct_schema(questions, with_desc)
     write_manifest(out_dir, "vlm", settings, bench_cfg, {"dataset": str(settings.path(bench_cfg["dataset"])),
                                                         "n_samples": len(samples)})
     results = JsonlWriter(out_dir / "vlm_results.jsonl")
@@ -133,9 +160,9 @@ def run(settings, bench_cfg: dict, out_dir: Path, models: list[str] | None = Non
                             print(f"  {s.id}: {res.total_ms / 1e3:6.1f}s ttft {(res.ttft_ms or 0) / 1e3:5.1f}s "
                                   f"{res.gen_tok_s or 0:5.1f} tok/s | {res.text[:90]!r}", flush=True)
                         if cfg.get("direct_answers", True) and rep >= warmup:
-                            dprompt = direct_prompt(questions, prompts.get("direct", "").format(times=times))
+                            dprompt = build_direct(questions, prompts.get("direct", "").format(times=times), with_desc)
                             dres = handle.client.chat(imgs, dprompt, system=prompts.get("direct_system"),
-                                                      max_tokens=160, temperature=0.0, json_schema=schema)
+                                                      max_tokens=direct_max, temperature=0.0, json_schema=schema)
                             answers, ok = parse_direct(dres.text, questions)
                             results.write({**base, "kind": "direct", "rep": rep - warmup, "sample_id": s.id,
                                            "answers": answers, "parsed": ok, **dres.to_dict()})

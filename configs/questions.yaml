@@ -51,5 +51,9 @@ prompts:
   # constrained by a JSON schema generated from `questions`.
   direct_system: >-
     You answer questions about frames from a home camera. Reply with JSON only.
+  # "the same person" and "the latest frame": without them, 450M-class models read three frames as
+  # three different people and answer posture for the oldest one (measured on the demo samples).
   direct: >-
-    Frames taken at {times} relative to the event. Answer every field from what is visible.
+    These images are frames from one home camera, oldest first, taken at {times} relative to the event.
+    They show the same room and usually the same person. Answer for the latest frame; use the earlier
+    frames to judge how the person got there.

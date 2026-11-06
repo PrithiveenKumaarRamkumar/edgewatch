@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>edgewatch live</title>
+<style>
+  :root {
+    --bg: #000; --panel: #0d0d0d; --row: #161616; --line: #262626; --text: #e8e8e8; --dim: #8a8a8a;
+    --hi: #f2f2f2; --hi-text: #000; --red: #c8102e; --amber: #d98b00; --ok: #3fa34d;
+    --mono: ui-monospace, "Cascadia Mono", "Consolas", "SFMono-Regular", Menlo, monospace;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--text); font: 13px/1.45 var(--mono); }
+  header { display: flex; align-items: center; gap: 10px; padding: 8px 14px; border-bottom: 1px solid var(--line); }
+  header .brand { font-weight: 700; letter-spacing: .08em; }
+  header .badge { color: var(--dim); }
+  header .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--red); margin-left: auto; }
+  header .dot.on { background: var(--ok); }
+  main { display: grid; grid-template-columns: minmax(0, 3fr) minmax(320px, 2fr); gap: 0; }
+  @media (max-width: 900px) { main { grid-template-columns: 1fr; } }
+  .video { background: #000; display: flex; align-items: flex-start; justify-content: center; }
+  .video img { width: 100%; height: auto; display: block; }
+  .panel { padding: 14px 16px; border-left: 1px solid var(--line); min-width: 0; }
+  @media (max-width: 900px) { .panel { border-left: 0; border-top: 1px solid var(--line); } }
+  .scene { min-height: 4.4em; text-transform: uppercase; letter-spacing: .02em; }
+  .meta { color: var(--dim); font-size: 11px; margin-top: 4px; }
+  .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px 12px; margin: 16px 0 14px; }
+  .stats div span { display: block; color: var(--dim); font-size: 11px; letter-spacing: .06em; }
+  .stats div b { font-weight: 400; }
+  .source { color: var(--dim); font-size: 11px; margin: 4px 0 6px; letter-spacing: .05em; }
+  .bars { display: flex; flex-direction: column; gap: 4px; }
+  .bar { position: relative; background: var(--row); padding: 7px 12px; overflow: hidden; }
+  .bar .fill { position: absolute; inset: 0 auto 0 0; background: #2a2a2a; transition: width .6s ease; }
+  .bar .txt { position: relative; display: flex; gap: 18px; }
+  .bar .pct { width: 4.5em; text-align: right; }
+  .bar.top { background: var(--hi); color: var(--hi-text); }
+  .bar.top .fill { background: #cfcfcf; }
+  .bar.alarm { background: var(--red); color: #fff; }
+  .bar.alarm .fill { background: #9e0c24; }
+  .group { margin-top: 8px; }
+  .eventline { margin: 14px 0 6px; letter-spacing: .04em; }
+  .card { background: var(--panel); border: 1px solid var(--line); padding: 10px 12px; margin-top: 10px; }
+  .card h3 { margin: 0 0 6px; font-size: 11px; color: var(--dim); font-weight: 400; letter-spacing: .08em; }
+  .incident.suspected { border-color: var(--amber); }
+  .incident.confirmed, .incident.escalated { border-color: var(--red); }
+  .caption { font-size: 15px; color: #fff; }
+  .log { list-style: none; margin: 0; padding: 0; max-height: 160px; overflow: auto; }
+  .log li { color: var(--dim); }
+  .log li b { color: var(--text); font-weight: 400; }
+  form { display: flex; gap: 6px; }
+  input[type=text] { flex: 1; background: #111; color: var(--text); border: 1px solid var(--line); padding: 6px 8px; font: inherit; }
+  button { background: #1d1d1d; color: var(--text); border: 1px solid var(--line); padding: 6px 10px; font: inherit; cursor: pointer; }
+  button:hover { border-color: #555; }
+  .answer { margin-top: 8px; white-space: pre-wrap; }
+  .muted { color: var(--dim); }
+</style>
+</head>
+<body>
+<header>
+  <span class="brand">EDGEWATCH</span>
+  <span class="badge" id="hdr-source">connecting...</span>
+  <span class="badge" id="hdr-models"></span>
+  <a class="badge" href="/stream.mjpg" title="MJPEG stream for VLC, OpenCV ..." style="margin-left:auto">mjpeg</a>
+  <span class="dot" id="dot" title="live connection" style="margin-left:8px"></span>
+</header>
+<main>
+  <section class="video"><img id="stream" alt="live camera stream"></section>
+  <section class="panel">
+    <div class="scene" id="scene">Waiting for the first scene description...</div>
+    <div class="meta" id="scene-meta"></div>
+
+    <div class="stats">
+      <div><span>TIME</span><b id="s-time">-</b></div>
+      <div><span>FRAMES</span><b id="s-frames">-</b></div>
+      <div><span>FPS</span><b id="s-fps">-</b></div>
+      <div><span>DETECTOR</span><b id="s-det">-</b></div>
+      <div><span>VLM</span><b id="s-vlm">-</b></div>
+      <div><span>DECISION</span><b id="s-dec">-</b></div>
+      <div><span>ANALYSES</span><b id="s-n">-</b></div>
+      <div><span>EST. COST / USD</span><b>$0.000000 (local)</b></div>
+    </div>
+
+    <div class="source" id="source">DECISIONS</div>
+    <div class="bars" id="bars-noul"></div>
+    <div class="bars group" id="bars-posture"></div>
+    <div class="bars group" id="bars-concern"></div>
+
+    <div class="eventline" id="eventline">NO EVENTS YET</div>
+
+    <div class="card incident" id="incident">
+      <h3>INCIDENT</h3>
+      <div id="inc-body" class="muted">none</div>
+      <div class="caption" id="caption"></div>
+      <div style="margin-top:8px"><button id="voice" type="button">Enable voice</button>
+        <span class="muted" style="font-size:11px">check-in prompts are spoken by this browser; nothing listens for a reply</span></div>
+    </div>
+
+    <div class="card">
+      <h3>ASK ABOUT THE LIVE FEED</h3>
+      <form id="ask"><input type="text" id="q" placeholder="e.g. What is the person doing?" autocomplete="off">
+        <button type="submit">Ask</button></form>
+      <div class="answer muted" id="answer"></div>
+    </div>
+
+    <div class="card">
+      <h3>EVENTS</h3>
+      <ul class="log" id="log"></ul>
+    </div>
+  </section>
+</main>
+<script>
+const $ = (id) => document.getElementById(id);
+const NOUL = [["fell", "POSSIBLE FALL", true], ["on_floor", "ON THE FLOOR", false],
+              ["needs_help", "NEEDS HELP", true], ["person_present", "PERSON VISIBLE", false]];
+let voiceOn = false, lastSpoken = 0, openThreshold = 0.6;
+
+function fmtAge(s) { return s < 1 ? "just now" : s < 90 ? `${s.toFixed(1)} s ago` : `${(s / 60).toFixed(1)} min ago`; }
+function pct(p) { return p == null ? "  -  " : `${(100 * p).toFixed(1)}%`; }
+function bar(p, label, cls, shown) {
+  const w = p == null ? 0 : Math.max(0, Math.min(1, p)) * 100;
+  return `<div class="bar ${cls || ""}"><div class="fill" style="width:${w}%"></div>` +
+         `<div class="txt"><span class="pct">${shown ?? pct(p)}</span><span>${label}</span></div></div>`;
+}
+function esc(s) { return String(s ?? "").replace(/[&<>"]/g, (c) => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c])); }
+
+function render(st) {
+  $("hdr-source").textContent = `${st.source}${st.finished ? " · ended" : ""}`;
+  $("hdr-models").textContent = `${st.detector} · ${st.vlm || "no VLM"}`;
+  $("s-time").textContent = `${st.t.toFixed(1)} s`;
+  $("s-frames").textContent = `${st.frames} (${st.buffered} buffered)`;
+  $("s-fps").textContent = st.fps.toFixed(1);
+  $("s-det").textContent = `${st.det_ms.toFixed(0)} ms`;
+  $("s-n").textContent = st.analyses;
+  const busy = st.vlm_busy && st.busy_since ? ` · busy ${(st.now_wall - st.busy_since).toFixed(1)} s` : "";
+  const a = st.analysis, d = st.decision;
+  $("s-vlm").textContent = a && a.vlm_ms ? `${(a.vlm_ms / 1000).toFixed(1)} s${busy}` : (busy ? busy.slice(3) : "-");
+  $("s-dec").textContent = d && d.source === "openjev" && d.latency_ms != null ? `${d.latency_ms.toFixed(0)} ms` : "-";
+
+  if (a) {
+    $("scene").textContent = a.vlm_error ? `VLM ERROR: ${a.vlm_error}` : (a.description || "(no description)");
+    const frames = (a.frames_t || []).map((t) => `${t >= 0 ? "+" : ""}${t.toFixed(1)}s`).join(", ");
+    const speed = a.tok_s ? ` · ${a.tok_s.toFixed(0)} tok/s` : "";
+    $("scene-meta").textContent = `${a.vlm_model} on frames ${frames} around the ${a.event} event · as of ` +
+      `${fmtAge(st.now_wall - a.wall_done)} · ${(a.vlm_ms / 1000).toFixed(1)} s, first token ${((a.ttft_ms || 0) / 1000).toFixed(1)} s${speed}`;
+  }
+  const age = d ? ` · ${d.event} event · as of ${fmtAge(st.now_wall - d.wall_done)}` : "";
+  $("source").textContent = !d ? `DECISIONS · waiting for an event (${(st.decision_source || "none").toUpperCase()})` :
+    d.source === "openjev" ? `DECISIONS · OPENJEV ${d.model || ""}, calibrated probabilities${age}` :
+    d.source === "vlm-direct" && d.motion ? `DECISIONS · VLM-DIRECT (OpenJev offline): state from the VLM, fall from the ` +
+      `tracker: head dropped at ${d.motion.peak_speed_hps.toFixed(2)} heights/s (${d.motion.fast ? "fast" : "slow"}, ` +
+      `fall >= ${d.motion.threshold_hps}${d.motion.lost ? "; lost from view part-way down" : ""})${age}` :
+    d.source === "vlm-direct" ? `DECISIONS · VLM-DIRECT (OpenJev offline): the model's own answers, no probabilities${age}` :
+    `DECISIONS · none (OpenJev offline, no fallback)${age}`;
+  const ans = (d && d.answers) || {};
+  const direct = d && d.source === "vlm-direct";  // answers without probabilities: show YES / NO, not 100%
+  $("bars-noul").innerHTML = NOUL.map(([qid, label, alarm]) => {
+    const x = ans[qid]; const p = x ? x.p_yes : null;
+    if (x && x.by === "tracker") label += " · TRACKER";
+    return bar(p, label, alarm && p != null && p >= openThreshold ? "alarm" : "", direct && p != null ? (p >= 0.5 ? "YES" : "NO") : null);
+  }).join("");
+  const q = st.questions || {};
+  const post = ans.posture; const opts = (q.posture && q.posture.options) || [];
+  const probs = opts.map((o) => [o, post ? (post.probabilities || {})[o] ?? (post.prediction === o ? 1 : 0) : null]);
+  probs.sort((x, y) => (y[1] ?? -1) - (x[1] ?? -1));
+  $("bars-posture").innerHTML = probs.map(([o, p], i) => bar(p, `POSTURE · ${o.toUpperCase()}`, i === 0 && p ? "top" : "",
+    direct && post ? (p ? "PICK" : "") : null)).join("");
+  const c = ans.concern; const levels = (q.concern && q.concern.levels) || [];
+  if (c) {
+    const lv = c.prediction ?? 0;
+    $("bars-concern").innerHTML = bar(levels.length > 1 ? lv / (levels.length - 1) : 0,
+      `CONCERN · ${String(levels[lv] || lv).toUpperCase()}`, lv >= 2 ? "alarm" : "", direct ? `LEVEL ${lv}` : null);
+  } else { $("bars-concern").innerHTML = ""; }
+
+  const ev = (st.events || []).slice(-1)[0];
+  $("eventline").textContent = ev ? `${ev.type.replace(/_/g, " ").toUpperCase()} / ${ev.text.toUpperCase()} / T ${ev.t.toFixed(1)} S` +
+    ` / DET ${st.det_ms.toFixed(0)} MS` : "NO EVENTS YET";
+  $("log").innerHTML = (st.events || []).slice().reverse().map((e) =>
+    `<li>${e.t.toFixed(1)}s <b>${esc(e.type.replace(/_/g, " "))}</b> ${esc(e.text)}</li>`).join("");
+
+  const inc = st.incident; const box = $("incident");
+  box.className = "card incident" + (inc ? ` ${inc.status}` : "");
+  $("inc-body").innerHTML = !inc ? "none" :
+    `#${inc.id} <b>${inc.status.toUpperCase()}</b>${inc.resolution ? " (" + esc(inc.resolution) + ")" : ""} · opened at ` +
+    `${inc.opened_t.toFixed(1)} s by ${esc(inc.trigger.type)}<br><span class="muted">` +
+    (inc.history || []).map((h) => `${h.t.toFixed(1)}s ${h.to}: ${esc(h.why)}`).join(" → ") + "</span>";
+  const pr = (st.prompts || []).slice(-1)[0];
+  $("caption").textContent = pr ? `“${pr.text}”` : "";
+  if (pr && voiceOn && pr.wall > lastSpoken && "speechSynthesis" in window) {
+    lastSpoken = pr.wall; speechSynthesis.speak(new SpeechSynthesisUtterance(pr.text));
+  }
+}
+
+const SNAPSHOT = new URLSearchParams(location.search).has("snapshot");  // one render, no live connections
+function onState(st) { openThreshold = st.open_threshold ?? openThreshold; render(st); }
+function connect() {
+  const es = new EventSource("/events");
+  es.onopen = () => $("dot").classList.add("on");
+  es.onerror = () => $("dot").classList.remove("on");
+  es.onmessage = (m) => { try { onState(JSON.parse(m.data)); } catch (e) { console.error(e); } };
+}
+// Frames are polled from /frame.jpg: works in every browser (multipart MJPEG <img> does not everywhere).
+let lastFrameUrl = null;
+async function loadFrame() {
+  try {
+    const r = await fetch(`/frame.jpg?ts=${Date.now()}`, {cache: "no-store"});
+    if (r.ok) {
+      const url = URL.createObjectURL(await r.blob());
+      $("stream").src = url;
+      if (lastFrameUrl) URL.revokeObjectURL(lastFrameUrl);
+      lastFrameUrl = url;
+    }
+  } catch (e) { /* the server may be restarting */ }
+}
+async function frameLoop() { await loadFrame(); setTimeout(frameLoop, 70); }
+$("voice").onclick = () => {
+  voiceOn = !voiceOn; $("voice").textContent = voiceOn ? "Voice on" : "Enable voice";
+  lastSpoken = Date.now() / 1000;
+  if (voiceOn && "speechSynthesis" in window) speechSynthesis.speak(new SpeechSynthesisUtterance("Voice check-ins enabled."));
+};
+$("ask").onsubmit = async (e) => {
+  e.preventDefault(); const q = $("q").value.trim(); if (!q) return;
+  $("answer").textContent = "asking the vision model..."; const t0 = performance.now();
+  try {
+    const r = await fetch("/ask", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({question: q})});
+    const d = await r.json();
+    $("answer").textContent = r.ok ? `${d.answer}\n(${((performance.now() - t0) / 1000).toFixed(1)} s, ${d.vlm.model})` : `error: ${d.detail}`;
+  } catch (err) { $("answer").textContent = `error: ${err}`; }
+};
+if (SNAPSHOT) {
+  loadFrame(); fetch("/state").then((r) => r.json()).then(onState).then(() => $("dot").classList.add("on"));
+} else { connect(); frameLoop(); }
+</script>
+</body>
+</html>

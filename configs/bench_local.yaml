@@ -1,0 +1,55 @@
+# Benchmark on a CPU-only machine (configs/local.yaml's models).
+#   python -m edgewatch --config configs/local.yaml bench vlm --bench configs/bench_local.yaml --tags event
+# Models whose runtime cannot start here (e.g. llama.cpp where executables are blocked) are skipped
+# and listed in the report with the reason.
+dataset: data/demo/samples.jsonl
+clips: data/demo/clips.jsonl
+
+detector:
+  source: data/demo/clips/fall.mp4
+  max_frames: 400
+  warmup_frames: 10
+  configs:                           # alone on the machine (no VLM): see the replay for contention
+    - {name: "ort:yolov8n 1 thread", backend: ort, model: yolov8n, threads: 1, ort_spinning: false}  # local.yaml
+    - {name: "ort:yolov8n 4 threads", backend: ort, model: yolov8n, threads: 4, ort_spinning: false}
+    - {name: "ort:yolov8n 4 threads spinning", backend: ort, model: yolov8n, threads: 4, ort_spinning: true}
+    - {backend: opencv, model: yolov8n}
+
+vlm:
+  models:
+    - lfm25-vl-450m-ort-q4           # q4 decoder, fp16 vision encoder
+    - lfm25-vl-450m-ort-q8           # q8 decoder, fp16 vision encoder
+    - lfm25-vl-450m-ort-q4-vq8       # q4 decoder, q8 vision encoder
+    - lfm25-vl-450m-ort-q8-vq8       # q8 decoder, q8 vision encoder
+    # - lfm25-vl-1.6b-ort-q4         # 2.3 GB download
+    # llama.cpp (GGUF) models: only where llama-server is allowed to run
+    - lfm25-vl-450m-q4
+    - lfm25-vl-450m-q8
+    - smolvlm-256m
+    - smolvlm2-256m
+    - smolvlm2-500m
+    - internvl3-1b
+  repeats: 1
+  warmup: 1
+  image_max_side: [384]              # add 512 to measure the resolution trade-off
+  multi_image: auto
+  max_tokens: 64
+  temperature: 0.0
+  threads: 4
+  direct_answers: true
+  direct_prompt: full                # the same call the local pipeline makes when OpenJev is not running
+  direct_description: true
+  direct_max_tokens: 120
+  cache_prompt: false
+  sample_interval_s: 0.2
+
+openjev:
+  endpoints:
+    - {name: verdict-cpu, base_url: "http://127.0.0.1:8080", model: jev-latest}
+  state_modes: [vlm, vlm+context, context]
+  image_only: false
+
+replay:
+  vlms: [lfm25-vl-450m-ort-q4-vq8, none]   # the local profile's default, and detector-only as the baseline
+  realtime: true
+  drain_timeout_s: 120

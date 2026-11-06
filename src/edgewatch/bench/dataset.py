@@ -56,6 +56,14 @@ def load_samples(path: str | Path) -> list[Sample]:
     return out
 
 
+def filter_tags(samples: list[Sample], tags: list[str] | None) -> list[Sample]:
+    """Samples carrying any of the tags (all samples when tags is empty)."""
+    if not tags:
+        return samples
+    want = set(tags)
+    return [s for s in samples if want & set(s.tags)]
+
+
 def load_clips(path: str | Path) -> list[Clip]:
     path = Path(path)
     return [Clip(str(r["id"]), path.parent / r["video"], r.get("events", []), r.get("expect_incident"), r.get("tags", []))

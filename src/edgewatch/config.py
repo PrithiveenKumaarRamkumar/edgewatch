@@ -52,6 +52,15 @@ def load_yaml(path: str | Path) -> dict:
         return expand_env(yaml.safe_load(f) or {})
 
 
+def load_with_base(path: Path, _depth: int = 0) -> dict:
+    """A YAML file with an optional `base: other.yaml` (relative to it), deep-merged underneath."""
+    data = load_yaml(path)
+    base = data.pop("base", None)
+    if base and _depth < 5:
+        data = deep_merge(load_with_base(Path(path).parent / base, _depth + 1), data)
+    return data
+
+
 def get(d: dict, dotted: str, default: Any = None) -> Any:
     cur: Any = d
     for part in dotted.split("."):
@@ -90,7 +99,10 @@ class Settings:
     def load(cls, pipeline_path: str | Path | None = None, overrides: list[str] | tuple = (),
              root: Path | None = None) -> "Settings":
         root = root or find_root()
-        pipeline = load_yaml(pipeline_path or root / "configs" / "pipeline.yaml")
+        p = Path(pipeline_path) if pipeline_path else root / "configs" / "pipeline.yaml"
+        if not p.is_absolute() and not p.exists():
+            p = root / p
+        pipeline = load_with_base(p)
         for item in overrides:
             key, value = parse_override(item)
             set_dotted(pipeline, key, value)

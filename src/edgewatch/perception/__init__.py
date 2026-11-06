@@ -18,7 +18,8 @@ def default_hef_path(settings, model: str, arch: str | None) -> Path:
 
 
 def make_detector(cfg: dict, settings):
-    """Build the detector named by cfg['backend'] ('auto' picks Hailo when the runtime and a HEF exist)."""
+    """Build the detector named by cfg['backend']: hailo | ort | opencv, or auto (Hailo when the runtime
+    and a HEF exist, else ONNX Runtime on the CPU, else OpenCV DNN)."""
     backend = cfg.get("backend", "auto")
     classes = cfg.get("classes") or None
     # the detector reports down to the low threshold; the tracker decides what each tier may do
@@ -36,9 +37,18 @@ def make_detector(cfg: dict, settings):
         elif backend == "hailo":
             raise RuntimeError("hailo_platform is not importable: install hailo-all / hailo-h10-all and use a "
                                "--system-site-packages venv")
-    from .cv_detector import OpenCVDetector
-
     onnx = settings.path(cfg.get("onnx", "models/yolo/yolov8n.onnx"))
     if not onnx.exists():
         raise FileNotFoundError(f"ONNX model not found: {onnx} (run `edgewatch models download-onnx`)")
-    return OpenCVDetector(onnx, score_threshold=thr, classes=classes)
+    if backend in ("auto", "ort"):
+        try:
+            from .ort_detector import OrtDetector
+
+            return OrtDetector(onnx, score_threshold=thr, classes=classes, threads=cfg.get("threads"),
+                               spinning=bool(cfg.get("ort_spinning", False)))
+        except ImportError:
+            if backend == "ort":
+                raise
+    from .cv_detector import OpenCVDetector
+
+    return OpenCVDetector(onnx, score_threshold=thr, classes=classes, threads=cfg.get("threads"))

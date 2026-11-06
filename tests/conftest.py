@@ -109,11 +109,14 @@ def fake_llama():
             self.send_header("Content-Type", "text/event-stream")
             self.end_headers()
             words = text.split(" ")
-            for i, w in enumerate(words):
-                chunk = {"choices": [{"delta": {"content": w + (" " if i < len(words) - 1 else "")}}]}
-                self.wfile.write(f"data: {json.dumps(chunk)}\n\n".encode())
-            self.wfile.write(f"data: {json.dumps({'choices': [{'delta': {}, 'finish_reason': 'stop'}], 'timings': timings})}\n\n".encode())
-            self.wfile.write(b"data: [DONE]\n\n")
+            try:
+                for i, w in enumerate(words):
+                    chunk = {"choices": [{"delta": {"content": w + (" " if i < len(words) - 1 else "")}}]}
+                    self.wfile.write(f"data: {json.dumps(chunk)}\n\n".encode())
+                self.wfile.write(f"data: {json.dumps({'choices': [{'delta': {}, 'finish_reason': 'stop'}], 'timings': timings})}\n\n".encode())
+                self.wfile.write(b"data: [DONE]\n\n")
+            except (BrokenPipeError, ConnectionResetError, ConnectionAbortedError):
+                pass  # the client stopped reading (preemption)
 
     s = _Server(H)
     s.calls = calls

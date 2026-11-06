@@ -30,7 +30,8 @@ class HailoVLM:
         self.name = name
 
     def chat(self, images: list[bytes], prompt: str, system: str | None = None, max_tokens: int = 96,
-             temperature: float = 0.1, json_schema: dict | None = None, seed: int = 0) -> VLMResult:
+             temperature: float = 0.1, json_schema: dict | None = None, seed: int = 0,
+             should_stop=None) -> VLMResult:  # generate_all cannot be interrupted; should_stop is ignored
         import cv2
 
         frames = []

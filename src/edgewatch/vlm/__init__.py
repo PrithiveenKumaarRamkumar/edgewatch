@@ -2,6 +2,7 @@
 
 Backends
   llamacpp     GGUF models on llama-server (CPU on the Pi; all four model families)
+  ort          LFM2.5-VL ONNX (Liquid AI's exports) on ONNX Runtime in-process: no binary, no PyTorch
   onnx_genai   LFM2.5-VL ONNX exports on onnxruntime-genai, via vlm/liquid_server.py in .venv-liquid
   hailo_genai  Qwen2-VL-2B on the Hailo-10H NPU (AI HAT+ 2), in-process
 """
@@ -60,6 +61,18 @@ def open_vlm(spec: dict, settings, *, slot: int = 0, threads: int | None = None,
     name = spec["name"]
     lc = settings.models.get("llamacpp", {})
     host = lc.get("host", "127.0.0.1")
+
+    if backend == "ort":
+        from .lfm2vl import OrtLfm2VL
+
+        d = repo_dir(settings, spec["hf_repo"])
+        missing = [f for f in [*spec["files"].values(), "tokenizer.json"] if not (d / f).exists()]
+        if missing:
+            raise FileNotFoundError(f"{name}: {', '.join(missing)} missing in {d} (edgewatch models download {name})")
+        sem = settings.pipeline.get("semantic", {})
+        vlm = OrtLfm2VL(d, spec["files"], name=name, threads=threads, spinning=bool(sem.get("ort_spinning", False)),
+                        pad=spec.get("pad", "tight"))
+        return VLMHandle(vlm, None, spec, vlm.load_s)
 
     if backend == "hailo_genai":
         from .hailo_vlm import HailoVLM

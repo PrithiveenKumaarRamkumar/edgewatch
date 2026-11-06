@@ -25,9 +25,17 @@ def cmd_run(args) -> int:
     if api.get("enabled", True) and not args.no_api:
         serve(p, api.get("host", "127.0.0.1"), api.get("port", 8765))
         print(f"API on http://{api.get('host', '127.0.0.1')}:{api.get('port', 8765)}  (/status, /ask, /decide, /frame.jpg)")
+        print(f"Dashboard: http://{api.get('host', '127.0.0.1')}:{api.get('port', 8765)}/", flush=True)
     print(f"detector={p.detector.name} vlm={p.semantic.vlm_name if p.semantic else 'off'} logs={p.run_dir}", flush=True)
     summary = p.run(max_seconds=args.seconds)
     print(json.dumps({k: v for k, v in summary.items() if k != "incidents"}, indent=2, default=str))
+    if args.hold and api.get("enabled", True) and not args.no_api:
+        print("Source finished; the dashboard stays up with the final state. Ctrl+C to exit.", flush=True)
+        try:
+            while True:
+                time.sleep(1)
+        except KeyboardInterrupt:
+            pass
     return 0
 
 
@@ -93,6 +101,8 @@ def cmd_bench(args) -> int:
     bcfg = load_yaml(s.path(args.bench))
     for item in args.bench_set or []:
         set_dotted(bcfg, *parse_override(item))
+    if args.tags:
+        bcfg["sample_tags"] = list(args.tags)
     out = bench.new_run_dir(s, args.kind, args.out)
     if args.kind == "detector":
         from .bench.detector_bench import run
@@ -221,12 +231,13 @@ def main(argv=None) -> int:
     ap.add_argument("--set", action="append", metavar="KEY=VALUE", help="override a config key, e.g. semantic.vlm=qwen3-vl-2b-q4")
     sub = ap.add_subparsers(dest="cmd", required=True)
 
-    p = sub.add_parser("run", help="live pipeline with the local API")
-    p.add_argument("--source", help="picamera2 | camera index | rtsp://... | video file")
+    p = sub.add_parser("run", help="live pipeline with the local API and dashboard")
+    p.add_argument("--source", help="demo | picamera2 | camera index | rtsp://... | video file")
     p.add_argument("--vlm")
     p.add_argument("--seconds", type=float)
     p.add_argument("--show", action="store_true", help="preview window (needs a display)")
     p.add_argument("--loop", action="store_true", help="loop a video file")
+    p.add_argument("--hold", action="store_true", help="keep the dashboard up after a video file ends")
     p.add_argument("--no-semantic", action="store_true", help="perception only")
     p.add_argument("--no-api", action="store_true")
     p.set_defaults(fn=cmd_run)
@@ -252,6 +263,7 @@ def main(argv=None) -> int:
     p.add_argument("--out")
     p.add_argument("--models", nargs="*", help="VLMs to run (default: bench.yaml)")
     p.add_argument("--limit", type=int, help="first N samples only")
+    p.add_argument("--tags", nargs="*", help="only samples with these tags, e.g. event")
     p.add_argument("--vlm-run", help="VLM run whose narrations the decision layer reads")
     p.add_argument("--bench-set", action="append", metavar="KEY=VALUE",
                    help="override a bench.yaml key, e.g. vlm.repeats=1 or openjev.state_modes=[context]")

@@ -61,7 +61,14 @@ class ManagedServer:
             self._log = open(self.log_path, "ab")
         env = dict(os.environ, **(self.env or {}))
         t0 = time.perf_counter()
-        self.proc = subprocess.Popen(self.cmd, stdout=self._log or subprocess.DEVNULL, stderr=subprocess.STDOUT, env=env)
+        try:
+            self.proc = subprocess.Popen(self.cmd, stdout=self._log or subprocess.DEVNULL, stderr=subprocess.STDOUT,
+                                         env=env)
+        except PermissionError as e:  # e.g. Windows application control refusing an unsigned binary
+            if self._log:
+                self._log.close()
+            raise RuntimeError(f"{self.name}: not allowed to run {self.cmd[0]} ({e}); on locked-down machines "
+                               f"use an in-process backend (backend: ort)") from e
         while True:
             if self.proc.poll() is not None:
                 raise RuntimeError(f"{self.name} exited with code {self.proc.returncode}; see {self.log_path}")
@@ -121,7 +128,8 @@ class OpenAIStyleVLM:
         self._http = httpx.Client(timeout=httpx.Timeout(timeout_s, connect=10.0))
 
     def chat(self, images: list[bytes], prompt: str, system: str | None = None, max_tokens: int = 96,
-             temperature: float = 0.1, json_schema: dict | None = None, seed: int = 0) -> VLMResult:
+             temperature: float = 0.1, json_schema: dict | None = None, seed: int = 0,
+             should_stop=None) -> VLMResult:
         content = [{"type": "image_url", "image_url": {"url": data_url(img)}} for img in images]
         content.append({"type": "text", "text": prompt})
         messages = ([{"role": "system", "content": system}] if system else []) + [{"role": "user", "content": content}]
@@ -135,7 +143,7 @@ class OpenAIStyleVLM:
             body["stream_options"] = {"include_usage": True}
         t0 = time.perf_counter()
         try:
-            res = self._stream(body, t0) if self.stream else self._plain(body)
+            res = self._stream(body, t0, should_stop) if self.stream else self._plain(body)
         except (httpx.HTTPError, ValueError, KeyError) as e:
             return VLMResult("", self.name, (time.perf_counter() - t0) * 1e3, n_images=len(images),
                              error=f"{type(e).__name__}: {e}")
@@ -150,15 +158,19 @@ class OpenAIStyleVLM:
         text = data["choices"][0]["message"].get("content") or ""
         return _with_timings(VLMResult(text, self.name, 0.0, raw=data), data)
 
-    def _stream(self, body: dict, t0: float) -> VLMResult:
+    def _stream(self, body: dict, t0: float, should_stop=None) -> VLMResult:
         parts: list[str] = []
         ttft = None
         last: dict = {}
+        preempted = False
         with self._http.stream("POST", self.base_url + "/v1/chat/completions", json=body) as r:
             if r.status_code >= 400:
                 r.read()
                 raise httpx.HTTPStatusError(f"HTTP {r.status_code}: {r.text[:300]}", request=r.request, response=r)
             for line in r.iter_lines():
+                if should_stop is not None and should_stop():
+                    preempted = True  # closing the stream makes llama-server cancel the generation
+                    break
                 if not line.startswith("data:"):
                     continue
                 payload = line[5:].strip()
@@ -174,6 +186,7 @@ class OpenAIStyleVLM:
                 if "timings" in chunk or "usage" in chunk:
                     last = {**last, **{k: chunk[k] for k in ("timings", "usage") if k in chunk}}
         res = _with_timings(VLMResult("".join(parts), self.name, 0.0, ttft_ms=ttft, raw=last), last)
+        res.stages["preempted"] = preempted
         return res
 
     def close(self) -> None:

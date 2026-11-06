@@ -57,15 +57,15 @@ def run(settings, bench_cfg: dict, out_dir: Path) -> Path:
         pipe_cfg["camera"]["realtime_files"] = bool(cfg.get("realtime", True))
         pipe_cfg["semantic"]["vlm"] = vlm
         if spec is not None and spec.get("backend", "llamacpp") != "hailo_genai":
+            # loaded once and shared by every clip (a llama-server, or an in-process ONNX model);
+            # Hailo models are opened per pipeline because they share the NPU with the detector
             shared = open_vlm(spec, settings, threads=pipe_cfg["semantic"].get("threads"), log_dir=out_dir)
-            pipe_cfg["semantic"]["manage_server"] = False
-            pipe_cfg["semantic"]["base_url"] = shared.server.base_url
         clip_settings = Settings(pipe_cfg, settings.models, settings.questions, settings.root)
         try:
             for clip in clips:
                 run_dir = out_dir / vlm / clip.id
                 print(f"\n=== {vlm} on {clip.id} ===", flush=True)
-                p = Pipeline(clip_settings, source=str(clip.video), run_dir=run_dir)
+                p = Pipeline(clip_settings, source=str(clip.video), run_dir=run_dir, vlm_handle=shared)
                 summary = p.run(drain_timeout_s=float(cfg.get("drain_timeout_s", 120)))
                 row = {"vlm": vlm, **evaluate(clip, run_dir, summary)}
                 out.write(row)

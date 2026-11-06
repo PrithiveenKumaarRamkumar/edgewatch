@@ -20,7 +20,7 @@ def test_config(settings, monkeypatch):
     assert expand_env("${OPENJEV_API_KEY:-}") is None
     for name in settings.models["vlms"]:
         spec = settings.vlm_spec(name)
-        assert spec.get("backend", "llamacpp") in ("llamacpp", "onnx_genai", "hailo_genai")
+        assert spec.get("backend", "llamacpp") in ("llamacpp", "ort", "onnx_genai", "hailo_genai")
     assert settings.vlm_spec(settings.pipeline["semantic"]["vlm"])
 
 
@@ -29,7 +29,7 @@ def test_registry_covers_the_requested_models(settings):
     assert ("LFM2.5-VL", "Q4_0") in fams and ("LFM2.5-VL", "Q8_0") in fams
     assert {"SmolVLM", "Moondream2", "Qwen3-VL", "Qwen2-VL"} <= {f for f, _ in fams}
     backends = {v["backend"] for v in settings.models["vlms"].values() if v.get("family") == "LFM2.5-VL"}
-    assert backends == {"llamacpp", "onnx_genai"}
+    assert backends == {"llamacpp", "onnx_genai", "ort"}
 
 
 def _frame(t, i, w=320, h=180):
@@ -101,6 +101,9 @@ def test_scoring_and_calibration(settings):
     assert by["concern"]["abs_err"] in (0, 1)
     agg = aggregate(rows)
     assert agg["fell"]["accuracy"] == 1.0 and "_all" in agg
+    # a labelled question without an answer is a miss, not a skipped row
+    miss = aggregate(score_answers({"fell": True, "posture": "lying"}, {"fell": answers["fell"]}, q))
+    assert miss["posture"]["accuracy"] == 0.0 and miss["posture"]["missing"] == 1 and miss["fell"]["missing"] == 0
     assert ece([0.9, 0.9, 0.1], [True, True, False]) == pytest.approx(0.1, abs=1e-9)
 
 

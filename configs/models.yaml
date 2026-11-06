@@ -147,6 +147,112 @@ vlms:
     max_images: 1
     requires_arch: HAILO10H
 
+  # ================= Small models for CPU-only machines (configs/local.yaml, bench_local.yaml)
+  # ---- LFM2.5-VL on ONNX Runtime in-process (backend: ort): no llama.cpp binary, no PyTorch, so it
+  # also runs where application control blocks unsigned executables. Liquid AI's own ONNX exports;
+  # edgewatch/vlm/lfm2vl.py ports the image processor to numpy. The decoder quantization (q4/q8)
+  # and the vision-encoder precision (fp16/q8) are separate axes.
+  lfm25-vl-450m-ort-q4:
+    family: LFM2.5-VL
+    params: 450M
+    backend: ort
+    hf_repo: LiquidAI/LFM2.5-VL-450M-ONNX
+    files: {vision: onnx/vision_encoder_fp16.onnx, embed: onnx/embed_tokens_fp16.onnx, decoder: onnx/decoder_model_merged_q4.onnx}
+    quant: q4 decoder, fp16 vision
+    max_images: 3
+  lfm25-vl-450m-ort-q8:
+    family: LFM2.5-VL
+    params: 450M
+    backend: ort
+    hf_repo: LiquidAI/LFM2.5-VL-450M-ONNX
+    files: {vision: onnx/vision_encoder_fp16.onnx, embed: onnx/embed_tokens_fp16.onnx, decoder: onnx/decoder_model_merged_q8.onnx}
+    quant: q8 decoder, fp16 vision
+    max_images: 3
+  lfm25-vl-450m-ort-q4-vq8:
+    family: LFM2.5-VL
+    params: 450M
+    backend: ort
+    hf_repo: LiquidAI/LFM2.5-VL-450M-ONNX
+    files: {vision: onnx/vision_encoder_q8.onnx, embed: onnx/embed_tokens_fp16.onnx, decoder: onnx/decoder_model_merged_q4.onnx}
+    quant: q4 decoder, q8 vision
+    max_images: 3
+  lfm25-vl-450m-ort-q8-vq8:
+    family: LFM2.5-VL
+    params: 450M
+    backend: ort
+    hf_repo: LiquidAI/LFM2.5-VL-450M-ONNX
+    files: {vision: onnx/vision_encoder_q8.onnx, embed: onnx/embed_tokens_fp16.onnx, decoder: onnx/decoder_model_merged_q8.onnx}
+    quant: q8 decoder, q8 vision
+    max_images: 3
+  lfm25-vl-1.6b-ort-q4:
+    family: LFM2.5-VL
+    params: 1.6B
+    backend: ort
+    hf_repo: LiquidAI/LFM2.5-VL-1.6B-ONNX
+    files: {vision: onnx/embed_images_fp16.onnx, embed: onnx/embed_tokens_fp16.onnx, decoder: onnx/decoder_q4.onnx}
+    quant: q4 decoder, fp16 vision
+    max_images: 3
+  lfm25-vl-1.6b-ort-q8:
+    family: LFM2.5-VL
+    params: 1.6B
+    backend: ort
+    hf_repo: LiquidAI/LFM2.5-VL-1.6B-ONNX
+    files: {vision: onnx/embed_images_fp16.onnx, embed: onnx/embed_tokens_fp16.onnx, decoder: onnx/decoder_q8.onnx}
+    quant: q8 decoder, fp16 vision
+    max_images: 3
+
+  # ---- Small GGUF models for llama.cpp on ordinary CPU machines (llama-server must be allowed to run).
+  lfm25-vl-450m-q4:
+    family: LFM2.5-VL
+    params: 450M
+    backend: llamacpp
+    hf_repo: LiquidAI/LFM2.5-VL-450M-GGUF
+    gguf: LFM2.5-VL-450M-Q4_0.gguf                 # 219 MB
+    mmproj: mmproj-LFM2.5-VL-450m-Q8_0.gguf        # 103 MB
+    quant: Q4_0
+    max_images: 3
+    ctx: 4096
+  lfm25-vl-450m-q8:
+    family: LFM2.5-VL
+    params: 450M
+    backend: llamacpp
+    hf_repo: LiquidAI/LFM2.5-VL-450M-GGUF
+    gguf: LFM2.5-VL-450M-Q8_0.gguf                 # 379 MB
+    mmproj: mmproj-LFM2.5-VL-450m-Q8_0.gguf
+    quant: Q8_0
+    max_images: 3
+    ctx: 4096
+  smolvlm2-256m:
+    family: SmolVLM2
+    params: 256M
+    backend: llamacpp
+    hf_repo: ggml-org/SmolVLM2-256M-Video-Instruct-GGUF
+    gguf: SmolVLM2-256M-Video-Instruct-Q8_0.gguf   # 175 MB
+    mmproj: mmproj-SmolVLM2-256M-Video-Instruct-Q8_0.gguf
+    quant: Q8_0
+    max_images: 4
+    ctx: 4096
+  smolvlm2-500m:
+    family: SmolVLM2
+    params: 500M
+    backend: llamacpp
+    hf_repo: ggml-org/SmolVLM2-500M-Video-Instruct-GGUF
+    gguf: SmolVLM2-500M-Video-Instruct-Q8_0.gguf   # 437 MB
+    mmproj: mmproj-SmolVLM2-500M-Video-Instruct-Q8_0.gguf
+    quant: Q8_0
+    max_images: 4
+    ctx: 4096
+  internvl3-1b:
+    family: InternVL3
+    params: 1B
+    backend: llamacpp
+    hf_repo: ggml-org/InternVL3-1B-Instruct-GGUF
+    gguf: InternVL3-1B-Instruct-Q8_0.gguf          # 675 MB
+    mmproj: mmproj-InternVL3-1B-Instruct-Q8_0.gguf # 333 MB
+    quant: Q8_0
+    max_images: 2
+    ctx: 4096
+
 liquid:
   # Liquid4All/onnx-export, pinned; installed into .venv-liquid by `edgewatch liquid install`
   # (needs Python >= 3.12, PyTorch, transformers >= 5.17, onnxruntime-genai >= 0.17.1).

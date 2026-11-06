@@ -66,6 +66,9 @@ class EventDetector:
         self.rose_min_s = float(ru.get("min_duration_s", 1.0))
         self.min_age = float(cfg.get("presence", {}).get("min_track_age_s", 1.0))
         self.periodic_s = float(cfg.get("periodic_s", 0) or 0)
+        ma = cfg.get("motion_alarm", {}) or {}
+        self.alarm_frac = float(ma.get("drop_frac", 0.15))
+        self.alarm_window_s = float(ma.get("window_s", 0.6))
         self._last_periodic: float | None = None
         self._state: dict[int, _TrackState] = {}
 
@@ -103,6 +106,19 @@ class EventDetector:
                 self._last_periodic = t
                 events.append(Event("periodic", t))
         return events
+
+    def moving_down(self, tracks, t: float) -> bool:
+        """A person's head-top dropped by drop_frac of their standing height within window_s: the first
+        fraction of a second of what may become a fall, well before a descent can be confirmed. The
+        pipeline uses it to stop background VLM work so the detector times the descent at full rate."""
+        for tr in tracks:
+            st = self._state.get(tr.id)
+            if tr.label != "person" or st is None or not st.standing_h:
+                continue
+            tops = [b[1] for ti, b in tr.history if ti >= t - self.alarm_window_s]
+            if len(tops) >= 2 and tr.box[1] - min(tops) >= self.alarm_frac * st.standing_h:
+                return True
+        return False
 
     # ------------------------------------------------------------ rules
 

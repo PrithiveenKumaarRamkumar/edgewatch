@@ -78,7 +78,8 @@ def vlm_section(run: Path, settings: Settings, manifest: dict) -> list[str]:
     if qual:
         h_q = ["model", "img", "JSON ok", *questions, "mean Brier"]
         out += ["## VLM answering directly (no OpenJev): accuracy per question", "", _table(h_q, qual), "",
-                "Direct answers have no probabilities, so Brier treats them as certain.", ""]
+                "Direct answers have no probabilities, so Brier treats them as certain. A labelled question left "
+                "unanswered (unparseable JSON or a missing field) counts as wrong.", ""]
         _csv(run / "vlm_direct_quality.csv", h_q, qual)
     return out
 

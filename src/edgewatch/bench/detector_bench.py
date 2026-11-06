@@ -43,8 +43,10 @@ def run(settings, bench_cfg: dict, out_dir: Path) -> Path:
     frames = list(_frames(settings, bench_cfg, max_frames))
     print(f"{len(frames)} frames", flush=True)
     for override in cfg.get("configs", [{}]):
+        override = dict(override)
+        name = override.pop("name", None)  # optional label, e.g. to tell thread counts apart
         dcfg = deep_merge(settings.pipeline.get("detector", {}), override)
-        label = f"{dcfg.get('backend')}:{dcfg.get('model')}"
+        label = name or f"{dcfg.get('backend')}:{dcfg.get('model')}"
         try:
             det = make_detector(dcfg, settings)
         except Exception as e:

@@ -69,9 +69,38 @@ def hf_file(repo: str, path: str, dest: Path, size: int | None = None) -> Path:
 
 # ------------------------------------------------------------ VLMs and deciders
 
+ORT_META = ("config.json", "generation_config.json", "preprocessor_config.json", "processor_config.json",
+            "tokenizer.json", "tokenizer_config.json", "chat_template.jinja")
+
+
+def ort_repo_files(spec: dict, tree: dict[str, int]) -> list[str]:
+    """The three .onnx graphs of an ort entry, their external-data shards, and the tokenizer/configs."""
+    graphs = list(spec["files"].values())
+    out = [p for p in tree if any(p == g or p.startswith(g + "_data") for g in graphs)]
+    return out + [m for m in ORT_META if m in tree]
+
+
+def vlm_disk_mb(spec: dict, settings) -> float | None:
+    backend = spec.get("backend", "llamacpp")
+    if backend == "llamacpp":
+        files = [f for f in vlm_files(spec, settings) if f and f.exists()]
+    elif backend == "ort":
+        d = repo_dir(settings, spec["hf_repo"])
+        files = [p for g in spec["files"].values() for p in (d / g).parent.glob(Path(g).name + "*") if p.is_file()]
+    else:
+        return None
+    return round(sum(f.stat().st_size for f in files) / 1e6, 1) if files else None
+
+
 def download_vlm(settings, name: str) -> list[Path]:
     spec = settings.vlm_spec(name)
     backend = spec.get("backend", "llamacpp")
+    if backend == "ort":
+        tree = dict(hf_tree(spec["hf_repo"]))
+        d = repo_dir(settings, spec["hf_repo"])
+        wanted = ort_repo_files(spec, tree)
+        print(f"{name} <- {spec['hf_repo']}: {len(wanted)} files, {sum(tree[p] for p in wanted) / 1e6:.0f} MB")
+        return [hf_file(spec["hf_repo"], p, d / p, tree[p]) for p in wanted]
     if backend == "onnx_genai":
         print(f"{name}: exported locally with Liquid4All/onnx-export -> `edgewatch liquid export-vl --precision {spec.get('precision')}`")
         return []
@@ -173,6 +202,11 @@ def vlm_status(settings) -> list[dict]:
             size = sum(f.stat().st_size for f in files if f.exists())
             hint = f"edgewatch models quantize {name}" if spec.get("derive_from") and mmproj and mmproj.exists() \
                 else f"edgewatch models download {name}"
+        elif backend == "ort":
+            d = repo_dir(settings, spec["hf_repo"])
+            present = all((d / f).exists() for f in [*spec["files"].values(), "tokenizer.json"])
+            size = (vlm_disk_mb(spec, settings) or 0) * 1e6
+            hint = f"edgewatch models download {name}"
         elif backend == "onnx_genai":
             d = settings.path(spec["export_dir"])
             onnx = d / "onnx"
