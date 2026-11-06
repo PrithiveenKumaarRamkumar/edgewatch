@@ -41,6 +41,8 @@ class JsonlWriter:
 
 
 def _json_default(o: Any):
+    if isinstance(o, np.bool_):  # str() would give "False", which is truthy in the dashboard's JS
+        return bool(o)
     if isinstance(o, (np.integer,)):
         return int(o)
     if isinstance(o, (np.floating,)):

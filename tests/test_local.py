@@ -250,6 +250,46 @@ def test_fallback_takes_the_fall_from_the_tracker_speed():
     same, m = apply_motion(vlm("lying", True), None)           # no descent measured: the VLM's answer stands
     assert m is None and same["fell"]["prediction"] is False and "by" not in same["fell"]
     assert apply_motion({}, fall) == ({}, None)                # unparseable reply: nothing to combine
+    # the tracker's numbers are numpy; the record must come out as JSON true/false, not "False"
+    import json
+
+    from edgewatch.util import _json_default
+
+    _, m = apply_motion(vlm("sitting", True), {"peak_speed_hps": np.float64(0.68), "duration_s": np.float64(1.67)})
+    assert json.loads(json.dumps(m, default=_json_default))["fast"] is False
+    assert json.loads(json.dumps({"x": np.bool_(False)}, default=_json_default))["x"] is False
+
+
+def test_description_from_the_answers_when_the_model_leaves_it_out():
+    from edgewatch.bench.vlm_bench import parse_direct
+    from edgewatch.semantic import describe_answers
+
+    q = Settings.load("configs/local.yaml", root=ROOT).questions["questions"]
+    # a real reply from the live run: the description field, listed last in the prompt, is missing
+    reply = ('```json\n{\n  "person_present": true,\n  "on_floor": true,\n  "fell": false,\n  '
+             '"needs_help": false,\n  "posture": "lying down",\n  "descent": "none",\n  "concern": 1\n}\n```')
+    answers, ok = parse_direct(reply, q)
+    assert ok and describe_answers(answers) == "Person lying down, on the floor."
+    assert describe_answers(parse_direct('{"person_present": false, "posture": "none"}', q)[0]) == "No person visible."
+    assert describe_answers({}) is None
+
+
+def test_recheck_of_a_closed_incident_is_dropped():
+    from edgewatch.events import Event
+    from edgewatch.pipeline import Pipeline
+
+    p = Pipeline.__new__(Pipeline)
+    p._cv, p._pinned = threading.Condition(), {}
+    p.incidents = type("I", (), {"current": None})()
+    ev = Event("recheck", 49.1, 1, {"incident": 2})
+    p._pinned[id(ev)] = ["frames"]
+    assert p._run_job(ev) == {} and not p._pinned        # no incident open: no VLM call
+    p.incidents.current = type("Inc", (), {"id": 3, "status": "confirmed"})()
+    p._pinned[id(ev)] = ["frames"]
+    assert p._run_job(ev) == {} and not p._pinned        # a different incident is open now
+    low = Event("low_posture", 50.0, 1, {})
+    p._pinned[id(low)] = ["frames"]
+    assert p._run_job(low) == {} and not p._pinned       # already confirmed: no second opinion needed
 
 
 def test_pipeline_keeps_the_descent_for_the_open_incident():

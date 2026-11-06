@@ -184,8 +184,9 @@ function render(st) {
     `#${inc.id} <b>${inc.status.toUpperCase()}</b>${inc.resolution ? " (" + esc(inc.resolution) + ")" : ""} · opened at ` +
     `${inc.opened_t.toFixed(1)} s by ${esc(inc.trigger.type)}<br><span class="muted">` +
     (inc.history || []).map((h) => `${h.t.toFixed(1)}s ${h.to}: ${esc(h.why)}`).join(" → ") + "</span>";
-  const pr = (st.prompts || []).slice(-1)[0];
-  $("caption").textContent = pr ? `“${pr.text}”` : "";
+  const pr = (st.prompts || []).slice(-1)[0];  // spoken as it arrives; the card shows its own incident's
+  const own = inc ? (st.prompts || []).filter((p) => p.incident === inc.id).slice(-1)[0] : null;
+  $("caption").textContent = own ? `“${own.text}”` : "";
   if (pr && voiceOn && pr.wall > lastSpoken && "speechSynthesis" in window) {
     lastSpoken = pr.wall; speechSynthesis.speak(new SpeechSynthesisUtterance(pr.text));
   }

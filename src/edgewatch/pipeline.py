@@ -123,6 +123,7 @@ class Pipeline:
         self._frame_jpeg: bytes | None = None
         self._frame_seq = 0
         self._last_stream = -1e9
+        self._last_frame = None  # redrawn when an incident changes after the source has ended
         self.fps = RateMeter(5.0)
         self.det_ms: list[float] = []
         self.det_ms_during_vlm: list[float] = []
@@ -150,6 +151,7 @@ class Pipeline:
                     break
                 self.frames_seen += 1
                 self.now_t = frame.t
+                self._last_frame = frame
                 fast = self.detector_idle is not None and not self._busy
                 cap = self.det_max_fps_idle if fast else self.det_max_fps
                 due = frame.index % self.every_n == 0 and (cap <= 0 or mono() - self._last_det >= 1.0 / cap)
@@ -286,6 +288,15 @@ class Pipeline:
                     self._cv.notify_all()
 
     def _run_job(self, ev: Event) -> dict:
+        cur = self.incidents.current
+        # a recheck whose incident closed while it waited has nothing left to check; a low posture adds
+        # nothing to an incident already confirmed (only getting up, or a recheck, moves it on), and on
+        # a slow machine skipping it lets the get-up check run sooner
+        if (ev.type == "recheck" and (cur is None or cur.id != ev.details.get("incident", cur.id))) or \
+                (ev.type == "low_posture" and cur is not None and cur.status in ("confirmed", "escalated")):
+            with self._cv:
+                self._pinned.pop(id(ev), None)
+            return {}
         with self._cv:
             frames = self._pinned.pop(id(ev), None)
         if frames is None:
@@ -319,7 +330,8 @@ class Pipeline:
         if inc is not None and inc.open and not self._draining and self.recheck_every_s > 0:
             aspect = self.latest_tracks[0].aspect if self.latest_tracks else None
             self.submit(Event("recheck", self.now_t + self.recheck_every_s, ev.track_id,
-                              {"since_open_s": self.now_t + self.recheck_every_s - inc.opened_t, "aspect": aspect}))
+                              {"since_open_s": self.now_t + self.recheck_every_s - inc.opened_t, "aspect": aspect,
+                               "incident": inc.id}))
         return result
 
     def ask(self, question: str, offsets=(-2.0, 0.0), decide: bool = False, timeout_s: float = 300) -> dict:
@@ -379,6 +391,11 @@ class Pipeline:
             threading.Thread(target=_post_quietly, args=(url, rec), daemon=True).start()
         if cmd:
             threading.Thread(target=_run_quietly, args=(cmd.replace("{message}", prompt or msg),), daemon=True).start()
+        if self._draining and self._last_frame is not None:  # no new frames will redraw the banner
+            try:
+                self._publish_frame(self._last_frame)
+            except Exception:
+                pass
 
     def _publish_frame(self, frame) -> None:
         import cv2

@@ -19,7 +19,9 @@ import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-DASHBOARD = Path(__file__).with_name("web") / "dashboard.html"
+from .util import _json_default
+
+DASHBOARD =Path(__file__).with_name("web") / "dashboard.html"
 
 
 def serve(pipeline, host: str = "127.0.0.1", port: int = 8765) -> ThreadingHTTPServer:
@@ -40,7 +42,7 @@ def serve(pipeline, host: str = "127.0.0.1", port: int = 8765) -> ThreadingHTTPS
             self.wfile.write(body)
 
         def _json(self, status: int, obj) -> None:
-            self._send(status, json.dumps(obj, default=str).encode(), "application/json")
+            self._send(status, json.dumps(obj, default=_json_default).encode(), "application/json")
 
         def do_GET(self):
             path = self.path.split("?", 1)[0]
@@ -74,7 +76,7 @@ def serve(pipeline, host: str = "127.0.0.1", port: int = 8765) -> ThreadingHTTPS
             self.end_headers()
             self.close_connection = True
             while True:
-                data = json.dumps(pipeline.state(), default=str)
+                data = json.dumps(pipeline.state(), default=_json_default)
                 self.wfile.write(f"data: {data}\n\n".encode())
                 self.wfile.flush()
                 time.sleep(0.25)

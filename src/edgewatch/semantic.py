@@ -51,11 +51,11 @@ def apply_motion(answers: dict, motion: dict | None, fast_peak_hps: float = 0.85
     that footage only; a missed fall costs more than an extra check-in, so either sign is enough.
     """
     m = motion or {}
-    peak = m.get("peak_speed_hps")
+    peak = float(m["peak_speed_hps"]) if m.get("peak_speed_hps") is not None else 0.0  # numpy from the tracker
     lost = bool(m.get("lost_during_descent"))
-    if not answers or ((not peak or peak <= 0) and not lost):
+    if not answers or (peak <= 0 and not lost):
         return answers, None
-    fast = bool(peak) and peak >= fast_peak_hps
+    fast = bool(peak >= fast_peak_hps)
     floor = (answers.get("on_floor") or {}).get("prediction")
     posture = (answers.get("posture") or {}).get("prediction")
     down = floor is True or posture in DOWN_POSTURES
@@ -64,8 +64,27 @@ def apply_motion(answers: dict, motion: dict | None, fast_peak_hps: float = 0.85
     out = dict(answers)
     out["fell"] = {"type": "noul", "prediction": fell, "p_yes": 1.0 if fell else 0.0, "by": "tracker"}
     out["descent"] = {"type": "choice", "prediction": kind, "probabilities": {kind: 1.0}, "by": "tracker"}
-    return out, {"peak_speed_hps": round(float(peak or 0.0), 2), "duration_s": m.get("duration_s"),
+    dur = m.get("duration_s")
+    return out, {"peak_speed_hps": round(peak, 2), "duration_s": None if dur is None else round(float(dur), 2),
                  "threshold_hps": fast_peak_hps, "fast": fast, "lost": lost, "down": down}
+
+
+POSTURE_WORDS = {"standing": "standing", "sitting": "sitting", "lying": "lying down",
+                 "kneeling": "kneeling or crouching"}
+
+
+def describe_answers(answers: dict) -> str | None:
+    """One line from the typed answers, for when the VLM leaves the description out (LFM2.5-VL-450M
+    drops a description field listed last, and overruns any word limit when it is listed first)."""
+    if not answers:
+        return None
+    posture = (answers.get("posture") or {}).get("prediction")
+    if (answers.get("person_present") or {}).get("prediction") is False or posture == "none":
+        return "No person visible."
+    floor = (answers.get("on_floor") or {}).get("prediction")
+    parts = [POSTURE_WORDS[posture]] if posture in POSTURE_WORDS else []
+    parts += ["on the floor"] if floor is True else (["not on the floor"] if floor is False else [])
+    return f"Person {', '.join(parts)}." if parts else None
 
 
 def summarize_direct(answers: dict) -> dict:
@@ -165,7 +184,7 @@ class SemanticEngine:
             answers, _ = parse_direct(vlm.text, self.questions)
             if self.motion_enabled:
                 answers, motion_used = apply_motion(answers, motion, self.motion_fast_hps)
-            description = _json_field(vlm.text, "description")
+            description = _json_field(vlm.text, "description") or describe_answers(answers)
             t_vlm = time.perf_counter()
             state = build_state(self.scene, event, description or vlm.text, self.vlm_name, times, context,
                                 self.state_max_chars)

@@ -88,6 +88,68 @@ def test_false_alarm_closes_a_suspected_incident():
     assert m.incidents[0].resolution == "false_alarm"
 
 
+def test_a_late_decision_does_not_close_a_newer_descent():
+    from edgewatch.decision.state import IncidentManager
+
+    # the demo's opening: the operator's close-up opens #1; the fall happens while its check still runs
+    m = IncidentManager({})
+    closeup, fall = Event("low_posture", 3.2, 1), Event("descent", 17.3, 1, {"peak_speed_hps": 0.9})
+    m.on_event(closeup)
+    m.on_event(fall)
+    m.on_decision(closeup, {"p_fell": 0.0, "p_needs_help": 0.0, "p_on_floor": 0.0}, 19.6)
+    assert m.incidents[0].resolution == "false_alarm"
+    assert m.current is m.incidents[1] and m.current.trigger.t == 17.3 and m.current.status == "suspected"
+    m.on_decision(fall, {"p_fell": 1.0, "p_needs_help": 0.0, "p_on_floor": 1.0}, 25.0)
+    assert m.incidents[1].status == "confirmed"
+
+    # run 3: the sit-down happened before the recovery decision arrived; it gets its own incident
+    m = IncidentManager({})
+    fall, rose, sit = Event("descent", 18.9, 1), Event("rose_up", 43.9, 1), Event("descent", 60.5, 1)
+    m.on_event(fall)
+    m.on_decision(fall, {"p_fell": 1.0, "p_needs_help": 1.0, "p_on_floor": 1.0}, 35.0)
+    m.on_event(rose)
+    m.on_event(sit)
+    m.on_decision(rose, {"p_fell": 0.0, "p_needs_help": 0.0, "p_on_floor": 0.0}, 65.0)
+    assert m.incidents[0].resolution == "recovered" and m.current.trigger.t == 60.5
+    m.on_decision(sit, {"p_fell": 0.0, "p_needs_help": 0.0, "p_on_floor": 1.0}, 66.0)
+    assert m.incidents[1].resolution == "false_alarm" and m.current is None
+
+    # final live run: a recheck of the fall's incident, slow on battery, must not confirm the sit-down's
+    m = IncidentManager({})
+    fall, recheck, sit = Event("descent", 17.4, 1), Event("recheck", 49.1, 1), Event("descent", 60.9, 1)
+    m.on_event(fall)
+    m.on_decision(fall, {"p_fell": 1.0, "p_needs_help": 0.0, "p_on_floor": 1.0}, 37.1)
+    m.on_event(Event("rose_up", 44.6, 1))
+    m.on_event(sit)
+    m.on_decision(Event("rose_up", 44.6, 1), {"p_fell": 0.0, "p_needs_help": 0.0, "p_on_floor": 0.0}, 73.9)
+    assert m.current.trigger.t == 60.9 and m.current.status == "suspected"
+    m.on_decision(recheck, {"p_fell": 0.0, "p_needs_help": 1.0, "p_on_floor": 0.0}, 99.2)
+    assert m.current.status == "suspected" and m.current.decisions[-1]["stale"]
+    m.on_decision(sit, {"p_fell": 0.0, "p_needs_help": 0.0, "p_on_floor": 1.0}, 120.1)
+    assert m.incidents[-1].resolution == "false_alarm" and m.current is None
+
+    # with nothing open, a late "fell" about a moment before the person got up opens nothing ...
+    m = IncidentManager({})
+    fall, low = Event("descent", 17.4, 1), Event("low_posture", 19.5, 1)
+    m.on_event(fall)
+    m.on_event(low)
+    m.on_decision(fall, {"p_fell": 1.0, "p_needs_help": 0.0, "p_on_floor": 1.0}, 37.1)
+    m.on_event(Event("rose_up", 44.6, 1))
+    m.on_decision(Event("rose_up", 44.6, 1), {"p_fell": 0.0, "p_needs_help": 0.0, "p_on_floor": 0.0}, 60.0)
+    assert m.on_decision(low, {"p_fell": 1.0, "p_needs_help": 1.0, "p_on_floor": 1.0}, 70.0) is None
+    assert len(m.incidents) == 1
+    # ... but a fall after that still does
+    assert m.on_decision(Event("low_posture", 80.0, 1), {"p_fell": 1.0, "p_on_floor": 1.0}, 90.0).status == "confirmed"
+
+    # a later low posture is the same episode: no second incident
+    m = IncidentManager({})
+    sit, low = Event("descent", 5.0, 1), Event("low_posture", 7.0, 1)
+    m.on_event(sit)
+    m.on_event(low)
+    m.on_decision(sit, {"p_fell": 0.0, "p_needs_help": 0.0, "p_on_floor": 1.0}, 9.0)
+    assert len(m.incidents) == 1 and m.current is None
+
+
 def test_scoring_and_calibration(settings):
     q = settings.questions["questions"]
     labels = {"fell": True, "posture": "lying", "concern": 3}

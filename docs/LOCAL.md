@@ -130,7 +130,9 @@ Prompt variants were compared on the same eight samples with the q4 and q8 decod
   the field meanings into the description and invented fields.
 - **Small models overrun word limits.** With the description first, the q8 decoder ran out of
   tokens before the answers on 3 of 8 samples. With the description last, every reply parsed, and
-  the q8 decoder answered in 47 tokens instead of 135.
+  the q8 decoder answered in 47 tokens instead of 135. In live runs, though, the model then left
+  the description out altogether. When that happens the scene line is built from the answers
+  ("Person lying down, on the floor."), which are its most reliable output anyway.
 
 ### How the fallback decides on a fall
 
@@ -188,6 +190,15 @@ Each of these was measured on this laptop:
 - **Event analyses pre-empt scene checks** between decode steps.
 - **Pinned keyframes.** Each job's keyframes are pinned as they arrive, so a slow job never loses
   them to the 20 s buffer.
+- **Late decisions close only their own incident.** On battery, the check of the demo's opening
+  close-up finished 2 s after the fall. Its "false alarm" closed the incident the fall had joined.
+  Now a descent newer than the decided event opens an incident of its own at once, and the fall's
+  own decision confirms it.
+- **Stale decisions change nothing.** In the same slow run, a recheck of the fall's incident ran
+  50 s late and confirmed the sit-down's incident. Now a recheck whose incident has closed is
+  dropped before it reaches the VLM. A decision about a moment before the open incident began only
+  goes into its record. With nothing open, a decision about a moment before the person last got
+  back up opens nothing.
 - **Late frames are dropped**, as on a live camera.
 
 ## Limits on this machine
