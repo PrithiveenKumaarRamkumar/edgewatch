@@ -1,0 +1,24 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+.venv-*/
+.pytest_cache/
+
+# Large or personal artifacts: never commit camera footage, weights or results
+data/*
+!data/.gitkeep
+models/*
+!models/.gitkeep
+runs/*
+!runs/.gitkeep
+bin/*
+!bin/.gitkeep
+third_party/
+*.gguf
+*.hef
+*.onnx
+*.mp4
+*.jpg
+!docs/**/*.jpg

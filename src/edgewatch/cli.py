@@ -1,0 +1,303 @@
+"""edgewatch command line."""
+from __future__ import annotations
+
+import argparse
+import json
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+from .config import Settings, load_yaml
+
+
+def _settings(args) -> Settings:
+    return Settings.load(getattr(args, "config", None), getattr(args, "set", None) or [])
+
+
+def cmd_run(args) -> int:
+    from .api import serve
+    from .pipeline import Pipeline
+
+    s = _settings(args)
+    p = Pipeline(s, source=args.source, show=args.show, semantic=not args.no_semantic, vlm_name=args.vlm, loop=args.loop)
+    api = s.pipeline.get("api", {})
+    if api.get("enabled", True) and not args.no_api:
+        serve(p, api.get("host", "127.0.0.1"), api.get("port", 8765))
+        print(f"API on http://{api.get('host', '127.0.0.1')}:{api.get('port', 8765)}  (/status, /ask, /decide, /frame.jpg)")
+    print(f"detector={p.detector.name} vlm={p.semantic.vlm_name if p.semantic else 'off'} logs={p.run_dir}", flush=True)
+    summary = p.run(max_seconds=args.seconds)
+    print(json.dumps({k: v for k, v in summary.items() if k != "incidents"}, indent=2, default=str))
+    return 0
+
+
+def cmd_ask(args) -> int:
+    """One-shot: open the camera, fill the buffer for a moment, ask the VLM."""
+    from .pipeline import Pipeline
+
+    s = _settings(args)
+    p = Pipeline(s, source=args.source, vlm_name=args.vlm)
+    import threading
+
+    t = threading.Thread(target=p.run, kwargs={"max_seconds": args.warmup + 600}, daemon=True)
+    t.start()
+    time.sleep(args.warmup)
+    try:
+        res = p.ask(args.question, offsets=(-1.0, 0.0), decide=args.decide)
+        print(json.dumps(res, indent=2, default=str))
+    finally:
+        p._stop.set()
+        t.join(timeout=30)
+    return 0
+
+
+def cmd_capture(args) -> int:
+    """Grab frames from the camera for labelling; writes a samples.jsonl template."""
+    from .camera import open_camera
+    from .util import encode_jpeg
+
+    s = _settings(args)
+    cam = open_camera(s.pipeline.get("camera", {}), args.source)
+    out = Path(args.out)
+    (out / "frames").mkdir(parents=True, exist_ok=True)
+    rows, last, t0 = [], -1e9, None
+    try:
+        while len(rows) < args.count:
+            f = cam.read()
+            if f is None:
+                break
+            t0 = f.t if t0 is None else t0
+            if f.t - last < args.every:
+                continue
+            last = f.t
+            name = f"frames/{time.strftime('%Y%m%d-%H%M%S')}-{f.index:06d}.jpg"
+            (out / name).write_bytes(encode_jpeg(f.image, 90))
+            rows.append({"id": Path(name).stem, "images": [name], "times": [0.0], "labels": {}})
+            print(f"\r{len(rows)}/{args.count}", end="", flush=True)
+    finally:
+        cam.close()
+    with open(out / "samples.jsonl", "a", encoding="utf-8") as fh:
+        for r in rows:
+            fh.write(json.dumps(r) + "\n")
+    print(f"\n{len(rows)} frames -> {out}; fill in `labels` in samples.jsonl (see docs/EXPERIMENT.md)")
+    return 0
+
+
+def cmd_bench(args) -> int:
+    from . import bench
+    from .bench.report import build
+
+    from .config import parse_override, set_dotted
+
+    s = _settings(args)
+    bcfg = load_yaml(s.path(args.bench))
+    for item in args.bench_set or []:
+        set_dotted(bcfg, *parse_override(item))
+    out = bench.new_run_dir(s, args.kind, args.out)
+    if args.kind == "detector":
+        from .bench.detector_bench import run
+        run(s, bcfg, out)
+    elif args.kind == "vlm":
+        from .bench.vlm_bench import run
+        run(s, bcfg, out, models=args.models, limit=args.limit)
+    elif args.kind == "openjev":
+        from .bench.openjev_bench import run
+        run(s, bcfg, out, Path(args.vlm_run) if args.vlm_run else None)
+    elif args.kind == "replay":
+        from .bench.replay_bench import run
+        run(s, bcfg, out)
+    report = build(out, s)
+    print(f"\nreport: {report}")
+    return 0
+
+
+def cmd_report(args) -> int:
+    from .bench.report import build
+
+    print(build(args.run_dir, _settings(args)))
+    return 0
+
+
+def cmd_models(args) -> int:
+    from . import models as m
+
+    s = _settings(args)
+    if args.action == "list":
+        for r in m.vlm_status(s):
+            size = f"{r['size_mb']:>6} MB" if r["present"] else f"  -> {r['hint']}"
+            print(f"[{'x' if r['present'] else ' '}] {r['name']:24s} {r['family'] or '':11s} {r['params'] or '':5s} "
+                  f"{r['quant'] or '':24.24s} {r['backend']:12s}{size}")
+        for name, d in s.models.get("deciders", {}).items():
+            have = s.path(d["model_dir"]).joinpath("onnx", f"decoder_{d['precision']}.onnx").exists()
+            print(f"[{'x' if have else ' '}] {name:24s} decider ({d['backend']}, {d['precision']})"
+                  + ("" if have else f"  -> edgewatch models download {name}"))
+        return 0
+    if args.action == "download":
+        for name in args.names:
+            if name in s.models.get("deciders", {}):
+                m.download_decider(s, name)
+            else:
+                m.download_vlm(s, name)
+        return 0
+    if args.action == "quantize":
+        for name in args.names:
+            m.quantize_vlm(s, name)
+        return 0
+    if args.action == "download-hef":
+        from .perception.hailo_detector import hailo_architecture
+
+        arch = (args.arch or hailo_architecture() or "").lower()
+        if arch not in ("hailo8", "hailo8l", "hailo10h"):
+            sys.exit("unknown Hailo architecture: pass --arch hailo8|hailo8l|hailo10h")
+        for model in args.names or [s.pipeline["detector"].get("model", "yolov8n")]:
+            m.download_hef(s, model, arch)
+        return 0
+    if args.action == "download-onnx":
+        for model in args.names or ["yolov8n"]:
+            m.download_onnx(s, model)
+        return 0
+    return 1
+
+
+def cmd_openjev(args) -> int:
+    from . import installers
+
+    s = _settings(args)
+    if args.action == "install":
+        installers.install_openjev(s.root, args.backend)
+        return 0
+    cmd, env = installers.openjev_command(s.root, args.backend, args.host, args.port)
+    print(f"OpenJev ({args.backend}) on http://{args.host}:{args.port} — first start downloads the weights")
+    return subprocess.call(cmd, env=env)
+
+
+def cmd_liquid(args) -> int:
+    from . import installers
+    from .vlm import liquid_python
+
+    s = _settings(args)
+    lcfg = s.models.get("liquid", {})
+    if args.action == "install":
+        installers.install_liquid(s.root, lcfg)
+        return 0
+    if args.action == "export-vl":
+        out = installers.export_lfm25_vl(s.root, lcfg, args.precision, s.path(args.out or "models/onnx"),
+                                         keep_fp32=args.keep_fp32)
+        print(f"export -> {out}")
+        return 0
+    script = Path(__file__).with_name("vlm").joinpath("liquid_server.py")
+    if args.action == "serve-vl":
+        model = s.path(args.model or "models/onnx/exports/LFM2.5-VL-1.6B-ONNX")
+        mode = "vl"
+    else:
+        from .models import decider_spec
+
+        spec = decider_spec(s, args.decider)
+        model, mode = s.path(spec["model_dir"]), "d1"
+        args.precision = [args.precision[0] if args.precision else spec["precision"]]
+    cmd = [str(liquid_python(s)), str(script), "--mode", mode, "--model", str(model), "--port", str(args.port),
+           "--host", args.host]
+    if args.precision:
+        cmd += ["--precision", args.precision[0]]
+    return subprocess.call(cmd)
+
+
+def cmd_doctor(args) -> int:
+    from .doctor import run
+
+    return run(_settings(args))
+
+
+def cmd_demo_set(args) -> int:
+    from .demo_set import build
+
+    build(_settings(args), Path(args.video), Path(args.out))
+    return 0
+
+
+def main(argv=None) -> int:
+    ap = argparse.ArgumentParser(prog="edgewatch", description=__doc__)
+    ap.add_argument("--config", help="pipeline config (default configs/pipeline.yaml)")
+    ap.add_argument("--set", action="append", metavar="KEY=VALUE", help="override a config key, e.g. semantic.vlm=qwen3-vl-2b-q4")
+    sub = ap.add_subparsers(dest="cmd", required=True)
+
+    p = sub.add_parser("run", help="live pipeline with the local API")
+    p.add_argument("--source", help="picamera2 | camera index | rtsp://... | video file")
+    p.add_argument("--vlm")
+    p.add_argument("--seconds", type=float)
+    p.add_argument("--show", action="store_true", help="preview window (needs a display)")
+    p.add_argument("--loop", action="store_true", help="loop a video file")
+    p.add_argument("--no-semantic", action="store_true", help="perception only")
+    p.add_argument("--no-api", action="store_true")
+    p.set_defaults(fn=cmd_run)
+
+    p = sub.add_parser("ask", help="one question about the camera, answered by the VLM")
+    p.add_argument("question")
+    p.add_argument("--source")
+    p.add_argument("--vlm")
+    p.add_argument("--warmup", type=float, default=2.0)
+    p.add_argument("--decide", action="store_true", help="also run the OpenJev questions")
+    p.set_defaults(fn=cmd_ask)
+
+    p = sub.add_parser("capture", help="save frames for labelling")
+    p.add_argument("--out", required=True)
+    p.add_argument("--source")
+    p.add_argument("--every", type=float, default=2.0)
+    p.add_argument("--count", type=int, default=100)
+    p.set_defaults(fn=cmd_capture)
+
+    p = sub.add_parser("bench", help="run a benchmark")
+    p.add_argument("kind", choices=["detector", "vlm", "openjev", "replay"])
+    p.add_argument("--bench", default="configs/bench.yaml")
+    p.add_argument("--out")
+    p.add_argument("--models", nargs="*", help="VLMs to run (default: bench.yaml)")
+    p.add_argument("--limit", type=int, help="first N samples only")
+    p.add_argument("--vlm-run", help="VLM run whose narrations the decision layer reads")
+    p.add_argument("--bench-set", action="append", metavar="KEY=VALUE",
+                   help="override a bench.yaml key, e.g. vlm.repeats=1 or openjev.state_modes=[context]")
+    p.set_defaults(fn=cmd_bench)
+
+    p = sub.add_parser("report", help="rebuild report.md for a run")
+    p.add_argument("run_dir")
+    p.set_defaults(fn=cmd_report)
+
+    p = sub.add_parser("models", help="list / download / quantize models")
+    p.add_argument("action", choices=["list", "download", "quantize", "download-hef", "download-onnx"])
+    p.add_argument("names", nargs="*")
+    p.add_argument("--arch", help="hailo8 | hailo8l | hailo10h (default: detected)")
+    p.set_defaults(fn=cmd_models)
+
+    p = sub.add_parser("openjev", help="install / run OpenJev with a CPU backend")
+    p.add_argument("action", choices=["install", "run"])
+    p.add_argument("--backend", default="verdict", choices=["verdict", "laya"])
+    p.add_argument("--host", default="127.0.0.1")
+    p.add_argument("--port", type=int, default=8080)
+    p.set_defaults(fn=cmd_openjev)
+
+    p = sub.add_parser("liquid", help="Liquid4All/onnx-export: LFM2.5-VL ONNX and d1")
+    p.add_argument("action", choices=["install", "export-vl", "serve-vl", "serve-d1"])
+    p.add_argument("--precision", nargs="*", default=None, help="q4 q8 (export-vl), one for serve-*")
+    p.add_argument("--out")
+    p.add_argument("--model", help="export folder for serve-vl")
+    p.add_argument("--decider", default="d1-2b-q4")
+    p.add_argument("--keep-fp32", action="store_true")
+    p.add_argument("--host", default="127.0.0.1")
+    p.add_argument("--port", type=int, default=8182)
+    p.set_defaults(fn=cmd_liquid)
+
+    p = sub.add_parser("doctor", help="check the setup")
+    p.set_defaults(fn=cmd_doctor)
+
+    p = sub.add_parser("demo-set", help="build a small labelled set from the VisionLearning demo video")
+    p.add_argument("--video", default=str(Path.home() / "Downloads" / "VisionLearning_Project.mp4"))
+    p.add_argument("--out", default="data/demo")
+    p.set_defaults(fn=cmd_demo_set)
+
+    args = ap.parse_args(argv)
+    if args.cmd == "liquid" and args.action == "export-vl" and not args.precision:
+        args.precision = ["q4", "q8"]
+    return int(args.fn(args) or 0)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

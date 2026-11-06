@@ -1,0 +1,55 @@
+# Typed questions for OpenJev, in the Jev wire format (POST /v1/systemone).
+#
+# Phrase `noul` instructions as statements, not questions: OpenJev's Verdict backend reads
+# "true: <instructions>" against "false: not <instructions>". Verdict allows at most 24
+# options per question and reads at most 512 tokens (options included), so keep options short.
+questions:
+  person_present:
+    type: noul
+    instructions: At least one person is visible in the scene
+  on_floor:
+    type: noul
+    instructions: A person is lying or sitting on the floor, not on a bed, sofa or chair
+  fell:
+    type: noul
+    instructions: A person fell down unintentionally
+  needs_help:
+    type: noul
+    instructions: A person appears hurt or in need of help
+  posture:
+    type: choice
+    instructions: What is the main person's posture now?
+    criteria:
+      standing: standing or walking upright
+      sitting: sitting on a chair, sofa, bed or the floor
+      lying: lying down
+      kneeling: kneeling, crouching or on hands and knees
+      none: no person is visible
+  descent:
+    type: choice
+    instructions: How did the person get down to a low position?
+    criteria:
+      none: they did not go down
+      controlled: they lowered themselves slowly and on purpose
+      uncontrolled: they went down suddenly by tripping, slipping or collapsing
+  concern:
+    type: score
+    instructions: How concerning is the situation for the person's safety?
+    criteria:
+      - no concern
+      - minor concern
+      - possible fall or injury
+      - clear emergency
+
+prompts:
+  # Sent with the keyframes. {times} is replaced by the frame times, e.g. "-3.0s, -1.0s, +0.0s, +1.0s".
+  narrate: >-
+    These are frames from a home camera, oldest first, taken at {times} relative to the event.
+    Describe each person: posture, whether they are on the floor, how they moved between frames,
+    and whether they look hurt or need help. Be factual and brief, under 60 words.
+  # The VLM-direct arm of the benchmark answers the same questions itself (no OpenJev),
+  # constrained by a JSON schema generated from `questions`.
+  direct_system: >-
+    You answer questions about frames from a home camera. Reply with JSON only.
+  direct: >-
+    Frames taken at {times} relative to the event. Answer every field from what is visible.

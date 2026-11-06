@@ -1,0 +1,192 @@
+# Model registry. Paths are relative to the repo root.
+# File names and sizes were checked against the Hugging Face repos on 2026-11-05.
+
+llamacpp:
+  version: b12138                 # pinned llama.cpp build (scripts/build_llamacpp.sh, scripts/setup_dev.ps1)
+  bin_dir: bin                    # llama-server, llama-quantize, llama-bench live here
+  models_dir: models/vlm
+  host: 127.0.0.1
+  base_port: 8090                 # each managed server gets base_port + slot
+
+vlms:
+  # ---- SmolVLM (Hugging Face). Published as Q8_0 only: llama.cpp's converter skips Q4
+  # because quality collapses at this size, so the quantization axis here is Q8_0 vs F16.
+  smolvlm-256m:
+    family: SmolVLM
+    params: 256M
+    backend: llamacpp
+    hf_repo: ggml-org/SmolVLM-256M-Instruct-GGUF
+    gguf: SmolVLM-256M-Instruct-Q8_0.gguf          # 175 MB
+    mmproj: mmproj-SmolVLM-256M-Instruct-Q8_0.gguf # 104 MB
+    quant: Q8_0
+    max_images: 3
+    ctx: 4096
+  smolvlm-500m:
+    family: SmolVLM
+    params: 500M
+    backend: llamacpp
+    hf_repo: ggml-org/SmolVLM-500M-Instruct-GGUF
+    gguf: SmolVLM-500M-Instruct-Q8_0.gguf          # 437 MB
+    mmproj: mmproj-SmolVLM-500M-Instruct-Q8_0.gguf # 109 MB
+    quant: Q8_0
+    max_images: 3
+    ctx: 4096
+
+  # ---- LFM2.5-VL-1.6B (Liquid AI). Same vision projector for both, so Q4_0 vs Q8_0
+  # isolates the language-model quantization. On ARM, llama.cpp repacks Q4_0 at load
+  # for faster matmuls, which is why Q4_0 (not Q4_K_M) is the 4-bit variant here.
+  lfm25-vl-1.6b-q4:
+    family: LFM2.5-VL
+    params: 1.6B
+    backend: llamacpp
+    hf_repo: LiquidAI/LFM2.5-VL-1.6B-GGUF
+    gguf: LFM2.5-VL-1.6B-Q4_0.gguf                 # 696 MB
+    mmproj: mmproj-LFM2.5-VL-1.6b-Q8_0.gguf        # 583 MB
+    quant: Q4_0
+    max_images: 3
+    ctx: 4096
+  lfm25-vl-1.6b-q8:
+    family: LFM2.5-VL
+    params: 1.6B
+    backend: llamacpp
+    hf_repo: LiquidAI/LFM2.5-VL-1.6B-GGUF
+    gguf: LFM2.5-VL-1.6B-Q8_0.gguf                 # 1246 MB
+    mmproj: mmproj-LFM2.5-VL-1.6b-Q8_0.gguf
+    quant: Q8_0
+    max_images: 3
+    ctx: 4096
+
+  # ---- LFM2.5-VL-1.6B on ONNX Runtime (onnxruntime-genai), exported with Liquid4All/onnx-export
+  # (`edgewatch liquid export-vl`). q4 and q8 share the same int8 vision encoder there too, so
+  # GGUF-vs-ONNX is a runtime comparison at matched quantization. Runs in .venv-liquid behind
+  # src/edgewatch/vlm/liquid_server.py (OpenAI-style API with llama.cpp-style timings).
+  lfm25-vl-1.6b-onnx-q4:
+    family: LFM2.5-VL
+    params: 1.6B
+    backend: onnx_genai
+    export_dir: models/onnx/exports/LFM2.5-VL-1.6B-ONNX
+    precision: q4
+    quant: ONNX q4 (k_quant int4, int8 sensitive layers)
+    max_images: 3
+  lfm25-vl-1.6b-onnx-q8:
+    family: LFM2.5-VL
+    params: 1.6B
+    backend: onnx_genai
+    export_dir: models/onnx/exports/LFM2.5-VL-1.6B-ONNX
+    precision: q8
+    quant: ONNX q8 (int8 MatMuls)
+    max_images: 3
+
+  # ---- Moondream 2 (2025-04-14). ggml-org publishes F16 only (2.8 GB + 0.9 GB);
+  # the Q8_0 / Q4_K_M variants are produced locally: `edgewatch models quantize moondream2-q8`.
+  moondream2-f16:
+    family: Moondream2
+    params: 1.9B
+    backend: llamacpp
+    hf_repo: ggml-org/moondream2-20250414-GGUF
+    gguf: moondream2-text-model-f16_ct-vicuna.gguf # 2840 MB
+    mmproj: moondream2-mmproj-f16-20250414.gguf    # 910 MB
+    quant: F16
+    max_images: 1                                  # single image: keyframes are sent as a labelled collage
+    ctx: 2048
+  moondream2-q8:
+    family: Moondream2
+    params: 1.9B
+    backend: llamacpp
+    derive_from: moondream2-f16
+    hf_repo: ggml-org/moondream2-20250414-GGUF
+    gguf: moondream2-text-model-Q8_0.gguf
+    mmproj: moondream2-mmproj-f16-20250414.gguf
+    quant: Q8_0
+    max_images: 1
+    ctx: 2048
+  moondream2-q4:
+    family: Moondream2
+    params: 1.9B
+    backend: llamacpp
+    derive_from: moondream2-f16
+    hf_repo: ggml-org/moondream2-20250414-GGUF
+    gguf: moondream2-text-model-Q4_K_M.gguf
+    mmproj: moondream2-mmproj-f16-20250414.gguf
+    quant: Q4_K_M
+    max_images: 1
+    ctx: 2048
+
+  # ---- Qwen3-VL-2B-Instruct (official GGUF). Q4_K_M is the smallest official 4-bit file.
+  qwen3-vl-2b-q4:
+    family: Qwen3-VL
+    params: 2B
+    backend: llamacpp
+    hf_repo: Qwen/Qwen3-VL-2B-Instruct-GGUF
+    gguf: Qwen3VL-2B-Instruct-Q4_K_M.gguf          # 1107 MB
+    mmproj: mmproj-Qwen3VL-2B-Instruct-Q8_0.gguf   # 445 MB
+    quant: Q4_K_M
+    max_images: 3
+    ctx: 8192
+  qwen3-vl-2b-q8:
+    family: Qwen3-VL
+    params: 2B
+    backend: llamacpp
+    hf_repo: Qwen/Qwen3-VL-2B-Instruct-GGUF
+    gguf: Qwen3VL-2B-Instruct-Q8_0.gguf            # 1834 MB
+    mmproj: mmproj-Qwen3VL-2B-Instruct-Q8_0.gguf
+    quant: Q8_0
+    max_images: 3
+    ctx: 8192
+
+  # ---- Qwen2-VL-2B on the Hailo-10H NPU (AI HAT+ 2 only). Hailo's GenAI zoo lists this
+  # model for Hailo-10H; Qwen3-VL-2B HEFs were reported failing on HailoRT 5.3. Get the HEF
+  # with hailo-apps (`hailo-download-resources`) and point `hef` at it.
+  qwen2-vl-2b-hailo:
+    family: Qwen2-VL
+    params: 2B
+    backend: hailo_genai
+    hef: models/hailo/hailo10h/Qwen2-VL-2B-Instruct.hef
+    quant: Hailo-compiled
+    input_size: 336
+    max_images: 1
+    requires_arch: HAILO10H
+
+liquid:
+  # Liquid4All/onnx-export, pinned; installed into .venv-liquid by `edgewatch liquid install`
+  # (needs Python >= 3.12, PyTorch, transformers >= 5.17, onnxruntime-genai >= 0.17.1).
+  repo: https://github.com/Liquid4All/onnx-export
+  commit: 26857c2e4d12381c6c630e7f7daf00bb3589f721
+  venv: .venv-liquid
+  base_port: 8180
+
+deciders:
+  # Typed-decision models other than OpenJev, served on the same Jev wire API (/v1/systemone)
+  # by src/edgewatch/vlm/liquid_server.py so the OpenJev client and benchmark treat them alike.
+  # d1-2B is LFM3-VL-2B post-trained to answer noul / choice / score questions in one forward
+  # pass, from text and images, on the CPU. Pre-exported by Liquid AI (LFM Open License v1.0).
+  # Loading a d1 folder runs the checkpoint's own Python host code (like trust_remote_code).
+  d1-2b-q4:
+    backend: d1_onnx
+    hf_repo: LiquidAI/d1-2B-ONNX
+    model_dir: models/onnx/d1-2B-ONNX
+    precision: q4                 # int4 MLP gate/up only, int8 elsewhere: ~1.7 GB decoder
+    files: ["*.py", "*.json", "*.jinja", "LICENSE", "onnx/decoder_q4.onnx*", "onnx/vision_encoder_q8.onnx*"]
+  d1-2b-q8:
+    backend: d1_onnx
+    hf_repo: LiquidAI/d1-2B-ONNX
+    model_dir: models/onnx/d1-2B-ONNX
+    precision: q8
+    files: ["*.py", "*.json", "*.jinja", "LICENSE", "onnx/decoder_q8.onnx*", "onnx/vision_encoder_q8.onnx*"]
+
+detectors:
+  # Precompiled HEFs from the Hailo Model Zoo. A HEF must match the installed HailoRT:
+  # if `hailortcli run <hef>` rejects it, set the zoo version that matches `hailortcli --version`.
+  model_zoo:
+    url: https://hailo-model-zoo.s3.eu-west-2.amazonaws.com/ModelZoo/Compiled/{version}/{arch}/{model}.hef
+    versions:
+      hailo8: v2.20.0
+      hailo8l: v2.20.0
+      hailo10h: v5.5.0
+  models:
+    yolov8n:
+      # Same weights as the HEF, for the CPU fallback (OpenCV DNN) and the INT8-vs-float comparison.
+      onnx_zip: https://hailo-model-zoo.s3.eu-west-2.amazonaws.com/ObjectDetection/Detection-COCO/yolo/yolov8n/2023-01-30/yolov8n.zip
+    yolov11n: {}
+    yolov10n: {}
+    yolov6n: {}

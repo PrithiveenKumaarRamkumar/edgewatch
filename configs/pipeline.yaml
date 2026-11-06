@@ -1,0 +1,101 @@
+# Live pipeline configuration. Override any key from the CLI: --set semantic.vlm=qwen3-vl-2b-q4
+scene: home                       # free-text name used in the evidence text sent to OpenJev
+
+camera:
+  source: auto                    # auto | picamera2 | 0 (USB index) | rtsp://... | path/to/video.mp4
+  width: 1280
+  height: 720
+  fps: 30
+  realtime_files: true            # pace video files at their native rate (needed for honest latency numbers)
+
+detector:
+  backend: auto                   # auto (hailo if present, else opencv) | hailo | opencv
+  model: yolov8n                  # yolov8n | yolov11n | yolov10n | yolov6n (HEF from the Hailo Model Zoo)
+  hef: null                       # default models/hailo/<arch>/<model>.hef
+  onnx: models/yolo/yolov8n.onnx  # CPU fallback, same weights as the HEF
+  score_threshold: 0.45           # a detection this confident can start a track
+  low_score_threshold: 0.10       # weaker ones may only extend a track: on the demo, YOLOv8n scored the
+                                  # person 0.07-0.20 once curled on the floor. Also applied to the HEF's
+                                  # on-chip NMS when HailoRT allows it (Model Zoo HEFs default to ~0.2)
+  classes: [person]
+  every_n_frames: 1
+  hailo_group_id: SHARED          # lets a Hailo-10H VLM share the NPU with the detector
+
+tracker:
+  iou_threshold: 0.3
+  max_missed_s: 1.0
+  max_missed_low_s: 15.0          # a track lost while low or going down stays dormant this long
+  history_s: 6.0
+  min_hits: 3
+
+buffer:
+  window_s: 20                    # rolling window kept in memory
+  fps: 10                         # 10 fps keeps descent timing within 0.1 s (the demo sampled at 4 fps)
+  jpeg_quality: 85
+  max_side: 768
+
+events:
+  descent:
+    window_s: 2.0                 # a fall happens within this window
+    min_drop_frac: 0.40           # head-top drop as a fraction of standing height
+    settle_s: 0.3                 # emit once the box stops moving for this long ...
+    max_wait_s: 1.2               # ... or this long after the threshold was crossed
+    cooldown_s: 5.0
+  low_posture:
+    aspect_min: 1.0               # box wider than tall
+    height_frac_max: 0.55         # or shorter than 55% of the person's standing height
+    min_duration_s: 2.0
+  long_lie_s: 30
+  rose_up:
+    height_frac_min: 0.8
+    min_duration_s: 1.0
+  presence:
+    min_track_age_s: 1.0
+  camera_moved:
+    enabled: true
+    shift_px: 12                  # in full-frame pixels
+    check_every_s: 1.0
+    suppress_s: 3.0
+  periodic_s: 0                   # >0 runs a scene check every N seconds even without events
+
+semantic:
+  enabled: true
+  vlm: smolvlm-500m               # key in configs/models.yaml
+  manage_server: true             # start/stop llama-server; false = use an already running one
+  base_url: null                  # set when manage_server is false, e.g. http://127.0.0.1:8090
+  threads: null                   # llama-server threads; default = physical cores - 1 (keeps a core for capture)
+  on_events: [descent, low_posture, long_lie, rose_up, query, recheck]
+  keyframe_offsets: [-3.0, -1.0, 0.0, 1.0]   # seconds relative to the event; positive ones wait for the future
+  image_max_side: 512
+  multi_image: auto               # auto (model's max_images) | multi | collage
+  max_tokens: 96
+  temperature: 0.1
+  recheck_every_s: 15             # while an incident is open
+  state_max_chars: 1200           # OpenJev Verdict reads 512 tokens including options
+
+openjev:
+  enabled: true
+  base_url: http://127.0.0.1:8080
+  model: jev-latest               # every OpenJev backend accepts this alias; responses name the real model
+  api_key: ${OPENJEV_API_KEY:-}
+  send_images: false              # true only for image-capable backends (DiffusionGemma, Clef)
+  timeout_s: 30
+
+incident:
+  open_threshold: 0.6             # P(fell) or P(needs_help) to confirm an incident
+  close_threshold: 0.25           # below this (and no help needed) a suspected incident is a false alarm
+  recovered_floor_max: 0.3        # P(on_floor) below this after rose_up resolves an incident
+  escalate_after_s: 60            # still unresolved after this long -> escalated
+  notify:
+    webhook_url: null             # POST incident JSON here on every status change
+    command: null                 # e.g. "espeak-ng '{message}'" for a local voice prompt
+
+api:
+  enabled: true
+  host: 127.0.0.1
+  port: 8765
+
+logging:
+  dir: runs
+  save_keyframes: true
+  perf_every_s: 5

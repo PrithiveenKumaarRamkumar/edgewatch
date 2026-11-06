@@ -1,0 +1,54 @@
+# Benchmark matrix. Run with `edgewatch bench <detector|vlm|openjev|replay> --bench configs/bench.yaml`.
+# Results go to runs/<timestamp>-<kind>/ ; `edgewatch report <run_dir>` writes report.md.
+
+dataset: data/demo/samples.jsonl      # labelled keyframe samples (see docs/EXPERIMENT.md for the format)
+clips: data/demo/clips.jsonl          # labelled clips for end-to-end replay
+
+detector:
+  source: data/demo/clips/fall.mp4    # video file, camera index, or "dataset"
+  max_frames: 600
+  warmup_frames: 20
+  configs:                            # each entry overrides the pipeline `detector` block
+    - {backend: hailo, model: yolov8n}
+    - {backend: hailo, model: yolov11n}
+    - {backend: hailo, model: yolov6n}
+    - {backend: opencv, model: yolov8n}
+
+vlm:
+  models:
+    - smolvlm-256m
+    - smolvlm-500m
+    - lfm25-vl-1.6b-q4
+    - lfm25-vl-1.6b-q8
+    - lfm25-vl-1.6b-onnx-q4         # needs `edgewatch liquid install` + `liquid export-vl`; skipped otherwise
+    - lfm25-vl-1.6b-onnx-q8
+    - moondream2-q4
+    - moondream2-q8
+    - qwen3-vl-2b-q4
+    - qwen3-vl-2b-q8
+    # - moondream2-f16              # 3.7 GB: fits an 8 GB Pi 5 but is slow
+    # - qwen2-vl-2b-hailo           # AI HAT+ 2 (Hailo-10H) only
+  repeats: 3                          # per sample; the first run of each model is also timed as "cold"
+  warmup: 1
+  image_max_side: [512]               # add 384/768 to measure the resolution/latency trade-off
+  multi_image: auto
+  max_tokens: 96
+  temperature: 0.1
+  threads: null
+  direct_answers: true                # VLM answers the questions itself (JSON schema), for comparison with OpenJev
+  cache_prompt: false                 # disable llama-server prompt caching so repeats are honest
+  sample_interval_s: 0.2              # RSS / CPU / temperature sampling
+
+openjev:
+  endpoints:                          # each is a running OpenJev server (see `edgewatch openjev run`)
+    - {name: verdict-cpu, base_url: "http://127.0.0.1:8080", model: jev-latest}
+    # - {name: laya-cpu, base_url: "http://127.0.0.1:8081", model: jev-latest}
+    # - {name: d1-2b-q4, base_url: "http://127.0.0.1:8182", model: d1, send_images: true}   # liquid serve-d1
+    # - {name: dgemma-gpu, base_url: "http://gpu-box:8080", model: openjev-latest, send_images: true}
+  state_modes: [vlm, vlm+context]     # vlm = narration only; vlm+context adds the sample's detector context
+  image_only: false                   # also ask image-capable endpoints directly from pixels (no VLM)
+
+replay:
+  vlms: [smolvlm-500m]
+  realtime: true
+  drain_timeout_s: 120
