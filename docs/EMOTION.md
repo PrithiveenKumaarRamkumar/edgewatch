@@ -1,0 +1,158 @@
+# Facial emotion recognition (branch `local-cpu-emotion`)
+
+The streamed dashboard of the fall profile, with facial emotion recognition instead of fall detection:
+the live camera with a box and label on every face, smoothed emotion bars for the largest face, an
+emotion timeline, the event log, and a spoken check-in when a negative emotion lasts.
+
+It runs the method of the `facial_reaction` project
+([manish-9245/Facial-Emotion-Recognition-using-OpenCV-and-Deepface](https://github.com/manish-9245/Facial-Emotion-Recognition-using-OpenCV-and-Deepface)):
+- OpenCV finds the faces.
+- [deepface](https://github.com/serengil/deepface)'s emotion model labels each face with one of 7
+  emotions: angry, disgust, fear, happy, sad, surprise, neutral.
+
+That project is a 47-line script that calls `DeepFace.analyze` on every face of every frame and shows the
+raw label in an OpenCV window. edgewatch adds face tracks, smoothing, events, check-ins, logs, the
+web dashboard and an optional vision-language description. It also runs on a locked-down Windows laptop
+without TensorFlow.
+
+```powershell
+git checkout local-cpu-emotion
+.\.venv\Scripts\python -m pip install -e ".[cv,dev,local]"
+.\.venv\Scripts\python -m edgewatch --config configs/emotion.yaml emotion install          # 7.4 MB
+.\.venv\Scripts\python -m edgewatch --config configs/emotion.yaml emotion run --source 0   # webcam
+#   then open http://127.0.0.1:8765/   (Ctrl+C to stop)
+.\.venv\Scripts\python -m edgewatch --config configs/emotion.yaml emotion run --source clip.mp4 --hold
+.\.venv\Scripts\python -m edgewatch --config configs/emotion.yaml emotion run --source 0 --vlm lfm25-vl-450m-ort-q4-vq8
+```
+
+## How it works
+
+```
+camera (OpenCV: webcam, file, RTSP)
+  ▼
+face detector, every frame          YuNet (OpenCV's CNN face detector, default; also finds the eyes)
+                                    or Haar (OpenCV's cascade, what facial_reaction uses)
+  ▼
+face tracks                         IoU matching; a face unseen for 1 s has left
+  ▼
+face crop                           rotated so the eyes are level, as DeepFace.analyze(align=True)
+  ▼
+deepface's emotion model            its own ONNX graph on ONNX Runtime, up to 15 times a second per
+                                    face, all faces in one batch; fed exactly as DeepFace.analyze feeds it
+  ▼
+smoothing and events                probabilities averaged over ~0.5 s; a new top emotion must hold
+                                    0.8 s to count; events: face entered / left, emotion change, check-in
+                                    after 10 s of angry, disgust, fear or sad (one per minute at most)
+  ▼
+dashboard, voice, logs              web/emotion.html; the browser speaks the check-in
+                                    ("You seem sad. Is everything alright?"); runs/<time>-emotion/*.jsonl
+
+optional, on a worker thread: the VLM (LFM2.5-VL-450M) describes the frame on emotion events and every
+20 s, and answers questions typed on the dashboard
+```
+
+| File | Role |
+|---|---|
+| `src/edgewatch/emotion/faces.py` | YuNet and Haar detectors, the crop and eye alignment, the model downloads |
+| `src/edgewatch/emotion/classifier.py` | deepface's preprocessing and its emotion graph on ONNX Runtime; optional `deepface` backend |
+| `src/edgewatch/emotion/tracking.py` | Face tracks, smoothing, hold, check-ins |
+| `src/edgewatch/emotion/pipeline.py` | The live loop, the stream, logs and the optional VLM describer |
+| `src/edgewatch/emotion/check.py` | `emotion check`: comparison with the deepface package |
+| `src/edgewatch/web/emotion.html` | The dashboard |
+| `configs/emotion.yaml` | Every setting, commented |
+
+## Why not call deepface directly
+
+The tracking and dashboard could wrap `DeepFace.analyze`. Two reasons to run deepface's model directly
+instead:
+- **This laptop can't run TensorFlow.** Python 3.14 only has a TensorFlow release candidate, and the old
+  VC++ runtime blocks it, as it blocks PyTorch.
+- **One OpenCV install.** deepface would add `opencv-contrib-python-headless` next to the
+  `opencv-python-headless` the other profiles use, and the two packages overwrite each other.
+
+deepface publishes the emotion model as an ONNX graph (`facial_expression_model_weights.onnx`,
+5.95 MB). Since 0.0.104 it runs that graph itself whenever TensorFlow and PyTorch are missing.
+edgewatch downloads the same file and repeats `DeepFace.analyze`'s preprocessing step by step:
+1. scale the crop to [0, 1];
+2. fit it into 224×224 with black padding;
+3. convert it to grayscale;
+4. shrink it to 48×48.
+
+`emotion.backend: deepface` calls the deepface package instead (`pip install deepface`).
+
+## Checked against the deepface package
+
+`emotion check` runs both on the same photos. It was run in a separate venv with deepface 0.0.104
+(`.venv-deepface`: its ONNX engine, OpenCV 5 contrib), on 20 of deepface's own test photos (24 faces,
+including a couple and a group selfie):
+
+| Comparison | YuNet | Haar |
+|---|---|---|
+| Same face crops through both: same top emotion | 24 of 24 | 29 of 29 |
+| Same face crops: largest probability difference | 8.5e-8 | 1.3e-7 |
+| Each photo through deepface's own detection and alignment vs edgewatch's: faces matched | 24 of 24 | 24 of 26 |
+| Same top emotion on matched faces | 20 of 24 | 19 of 24 |
+| Median largest probability difference | 0.05 | 0.12 |
+
+- **Given the same crop, the result is deepface's to 1e-7.**
+- **The whole path differs only in the crop.** When aligning, deepface pads the photo with a black
+  border of half its size before detection. Its detector therefore sees a large photo at about half the
+  resolution, and its face boxes differ from edgewatch's (overlap 0.82–0.99). On borderline expressions
+  the crop decides the label: one photo reads neutral with deepface's crop and happy with edgewatch's.
+- **Haar is the noisier detector.** In one photo it found a "face" in the lace of a dress, which the
+  model then read as fear. deepface's own Haar path finds it too; YuNet finds only the real face.
+
+## Speed on this laptop
+
+Surface Laptop 3 (i7-1065G7, 4 cores), on AC power at 20% charge, so possibly throttled. Measured on a
+29-second 1280×720 video at 15 fps made from those photos:
+
+| Setup | Face detector per frame (typical) | Emotion model per frame | Frames dropped |
+|---|---|---|---|
+| YuNet, 4 OpenCV threads (default without the VLM) | 29.8 ms | 6.5 ms | 1 of 435 |
+| YuNet, 2 OpenCV threads | 38.5 ms | 5.9 ms | 14 of 435 |
+| YuNet, 1 thread, with the VLM describing | 40.4 ms | 5.6 ms | 105 of 435 |
+
+- **Speed with the VLM:** each description took 1.9–2.8 s; 9 were made during the video.
+- **If the webcam can't keep up:** a webcam at 30 fps gets about 40 ms of work per frame here, so
+  expect roughly 20–25 fps (an estimate, not measured). `emotion.detect_max_side: 320` gives YuNet a
+  quarter of the pixels (not measured either); faces at webcam distance are large enough for it.
+
+The webcam itself was not run in these sessions, because that would switch on the user's camera.
+
+## Events on the test video
+
+| Video time | Event |
+|---|---|
+| 0.5 s | face #1 in view |
+| 0.8 s | #1 → happy (100%) |
+| 5.1 s | #1 happy → neutral (91%) |
+| 9.4 s | #1 neutral → sad (46%) |
+| 14.3 s | #1 sad → angry (42%) |
+| 18.6 s | #1 negative for 10 s (sad, then angry): check-in |
+| 21.5 s | faces #2–#4 in view; the group selfie, all happy |
+
+The sad photo shows the model's instability: as the video zooms in slowly, its top emotion moves from
+sad to angry. That is why a check-in counts a streak of any negative emotion, not of one.
+
+## Limits
+
+- **Tracking across cuts:** the tracker matches faces by overlap only. A video cut can hand one
+  face's track to another face, as happened at the selfie.
+- **What the model can read:** deepface's emotion model was trained on FER-2013, 48×48 grayscale
+  faces mostly in posed or exaggerated expressions. Subtle, natural expressions are read less
+  reliably, and glasses, side views and poor light make it worse. Smoothing hides frame-to-frame
+  flicker, not systematic errors.
+- **Haar needs a different OpenCV build:** OpenCV 5 keeps `CascadeClassifier` only in the contrib
+  build, so `detector: haar` needs `opencv-contrib-python-headless` in place of
+  `opencv-python-headless`. YuNet works with either.
+- **The VLM description is weak on faces:** the 450M VLM described the sad photo as "a neutral
+  facial expression". It describes what the person is doing; it doesn't judge emotions better than
+  the emotion model.
+- **Licenses:**
+  - `facial_reaction`'s own license allows non-commercial use only; no code was copied from it.
+  - deepface is MIT; YuNet is MIT (opencv_zoo); the Haar cascades ship with OpenCV.
+  - The emotion model was trained on FER-2013, a research dataset. Check its terms before any
+    commercial use.
+- **Privacy:** everything runs on the machine. The dashboard listens on 127.0.0.1 only, and the logs
+  are text (events, per-second emotions, timings); no images are written.

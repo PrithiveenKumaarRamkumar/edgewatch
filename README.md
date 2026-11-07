@@ -54,6 +54,25 @@ Measured on a 4-core laptop, VLM-direct confirms a fall about 8 s after the pers
 floor, and Laya adds its decision pass. See [docs/LOCAL.md](docs/LOCAL.md) for the benchmark
 results.
 
+## Facial emotion mode (branch `local-cpu-emotion`)
+
+The same streamed dashboard, with facial emotion recognition instead of fall detection:
+- **Faces:** OpenCV finds them: YuNet by default, or the Haar cascade like the
+  [facial_reaction](https://github.com/manish-9245/Facial-Emotion-Recognition-using-OpenCV-and-Deepface)
+  project.
+- **Emotions:** [deepface](https://github.com/serengil/deepface)'s emotion model reads each face,
+  in-process on ONNX Runtime with no TensorFlow. Given the same face crop it agrees with the deepface
+  package to 1e-7.
+- **Over time:** each face's emotions are smoothed, emotion changes become events, and a lasting
+  negative emotion prompts a spoken check-in.
+
+```powershell
+python -m edgewatch --config configs/emotion.yaml emotion install            # 7.4 MB
+python -m edgewatch --config configs/emotion.yaml emotion run --source 0     # webcam -> http://127.0.0.1:8765/
+```
+
+See [docs/EMOTION.md](docs/EMOTION.md).
+
 ## Design notes from the VisionLearning demo
 
 The original demo (a cloud pipeline over a 20 s window sampled at 4 fps) was measured frame by

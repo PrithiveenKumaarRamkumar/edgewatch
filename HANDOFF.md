@@ -38,10 +38,11 @@ edgewatch is an open, local re-implementation of that idea plus a benchmark harn
 |---|---|---|
 | `main` | `35d2593` | The Pi 5 + Hailo design: Hailo YOLO HEFs, llama.cpp / ONNX / Hailo-10H VLMs, OpenJev over HTTP, d1-2B, the benchmark harness |
 | `local-cpu` | `12d9c31` | Adds the CPU-only laptop profile (`configs/local.yaml`): YOLOv8n and LFM2.5-VL-450M in-process on ONNX Runtime, the live dashboard, the VLM-direct fallback with the tracker's fall rule, and fixes for late and stale decisions |
-| `local-cpu-laya` | `fefa8f2` + this handoff | Adds [Laya](https://huggingface.co/convaiinnovations/laya) as the in-process decision model, converted to ONNX without PyTorch. **Work here unless told otherwise.** |
+| `local-cpu-laya` | `78ba29f` | Adds [Laya](https://huggingface.co/convaiinnovations/laya) as the in-process decision model, converted to ONNX without PyTorch. **Fall work goes here.** |
+| `local-cpu-emotion` | on top of `local-cpu-laya` | Adds facial emotion recognition on a live camera, streamed like the fall profile (`configs/emotion.yaml`, [docs/EMOTION.md](docs/EMOTION.md)). **Emotion work goes here.** |
 
-History is linear: `main` ← `local-cpu` ← `local-cpu-laya`. Nothing has been merged into `main`; the
-user asked for each direction on its own branch.
+History is linear: `main` ← `local-cpu` ← `local-cpu-laya` ← `local-cpu-emotion`. Nothing has been
+merged into `main`; the user asked for each direction on its own branch.
 
 ## How the pipeline works
 
@@ -95,6 +96,7 @@ python -m venv .venv                                       # Python 3.11+; built
 .\.venv\Scripts\python -m edgewatch models download lfm25-vl-450m-ort-q4-vq8      # 0.7 GB
 .\.venv\Scripts\python -m edgewatch --config configs/local.yaml laya install       # 0.85 GB, ~3-5 min
 .\.venv\Scripts\python -m edgewatch --config configs/local.yaml laya check --model laya-en-fp32 --limit 3
+.\.venv\Scripts\python -m edgewatch --config configs/emotion.yaml emotion install       # local-cpu-emotion: 7.4 MB
 .\.venv\Scripts\python -m pytest -q
 .\.venv\Scripts\python -m edgewatch --config configs/local.yaml doctor
 ```
@@ -159,6 +161,31 @@ All on a Surface Laptop 3: i7-1065G7 (4 cores, 8 threads, 15 W), 16 GB, no GPU, 
     about 6.5 s per 5-question Laya decision. **Laya at full speed has not been measured.**
 - **Tests:** 64 pass. `tests/test_laya.py` checks the converter against an independent NumPy
   forward pass on a tiny random model. A real-checkpoint test runs when `models/laya/en` is installed.
+
+## The emotion profile (`local-cpu-emotion`)
+
+The user asked for the method of a cloned project, `facial_reaction`, streamed like the fall pipeline.
+That project is manish-9245's 47-line script: Haar faces, then `DeepFace.analyze(face,
+actions=['emotion'])` per frame, shown in an OpenCV window.
+
+- **Code:** `src/edgewatch/emotion/` (faces, classifier, tracking, pipeline, check), the dashboard
+  `web/emotion.html`, the settings `configs/emotion.yaml` and the command `python -m edgewatch emotion
+  install|run|check`.
+- **The model:** deepface's emotion model, as the ONNX graph deepface publishes, fed exactly as
+  `DeepFace.analyze` feeds it. No TensorFlow (none for Python 3.14 here), and no second OpenCV package.
+- **Checked against deepface 0.0.104**, installed in `.venv-deepface`, which is git-ignored. Given the
+  same crops it is identical to 1e-7. Through each one's own detection and alignment, the top emotion
+  agrees on 20 of 24 faces with YuNet and 19 of 24 with Haar; the crop decides borderline faces.
+- **Speed:** on a 1280×720, 15 fps video the loop keeps up: YuNet 30 ms and the emotion model 6 ms per
+  frame, with 1 frame in 435 dropped.
+- **Not yet run on the user's webcam:** it would switch on their camera, so that was left to them.
+- **Haar needs OpenCV's contrib build:** OpenCV 5 keeps `CascadeClassifier` only there. YuNet, the
+  default, works with the plain build.
+- **Possible next steps:**
+  - the webcam test;
+  - tuning `checkin_after_s` and `hold_s` on real footage;
+  - sending emotion events to Laya for a typed "distressed?" decision, as the fall profile does;
+  - a stronger emotion model if FER-2013's limits show on real faces.
 
 ## Decisions already made, with the reasons
 

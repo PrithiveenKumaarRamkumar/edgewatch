@@ -254,6 +254,53 @@ def cmd_laya(args) -> int:
     return 0
 
 
+def cmd_emotion(args) -> int:
+    s = _settings(args)
+    ecfg = s.pipeline.get("emotion", {}) or {}
+    models_dir = s.path(ecfg.get("models_dir", "models/emotion"))
+    if args.action == "install":
+        from .emotion.faces import install
+
+        for p in install(models_dir):
+            print(f"  {p.name}: {p.stat().st_size / 1e6:.2f} MB")
+        return 0
+    if args.action == "check":
+        from .emotion.check import compare
+
+        folder = Path(args.images)
+        images = sorted(p for p in folder.iterdir() if p.suffix.lower() in (".jpg", ".jpeg", ".png"))
+        r = compare(images, models_dir, args.detector or ecfg.get("detector", "yunet"))
+        rows = r["pipeline"].pop("rows")
+        print(json.dumps(r, indent=2))
+        for row in rows:
+            print(f"  {row['image']:28s} deepface {row['deepface_top']:9s} edgewatch {str(row['edgewatch_top']):9s} "
+                  f"iou {row['iou']}  max|dp| {row['max_abs_diff']}")
+        return 0
+    from .api import EMOTION_DASHBOARD, serve
+    from .emotion.pipeline import EmotionPipeline
+
+    p = EmotionPipeline(s, source=args.source, loop=args.loop, vlm_name=args.vlm)
+    api = s.pipeline.get("api", {})
+    if api.get("enabled", True) and not args.no_api:
+        serve(p, api.get("host", "127.0.0.1"), api.get("port", 8765), dashboard=EMOTION_DASHBOARD)
+        print(f"Dashboard: http://{api.get('host', '127.0.0.1')}:{api.get('port', 8765)}/", flush=True)
+    print(f"source={p.source_name} detector={p.detector.name} classifier={p.model.name} "
+          f"vlm={p.describer.name if p.describer else 'off'} logs={p.run_dir}", flush=True)
+    try:
+        summary = p.run(max_seconds=args.seconds)
+    except KeyboardInterrupt:
+        summary = p.summary()
+    print(json.dumps(summary, indent=2, default=str))
+    if args.hold and api.get("enabled", True) and not args.no_api:
+        print("Source finished; the dashboard stays up with the final state. Ctrl+C to exit.", flush=True)
+        try:
+            while True:
+                time.sleep(1)
+        except KeyboardInterrupt:
+            pass
+    return 0
+
+
 def cmd_doctor(args) -> int:
     from .doctor import run
 
@@ -347,6 +394,18 @@ def main(argv=None) -> int:
     p.add_argument("--limit", type=int, help="check: first N reference fixtures only")
     p.add_argument("--keep-source", action="store_true", help="install: keep the downloaded safetensors")
     p.set_defaults(fn=cmd_laya)
+
+    p = sub.add_parser("emotion", help="facial emotion recognition on a camera, streamed (configs/emotion.yaml)")
+    p.add_argument("action", choices=["install", "run", "check"])
+    p.add_argument("--source", help="run: camera index (0 = webcam), video file or URL")
+    p.add_argument("--seconds", type=float)
+    p.add_argument("--loop", action="store_true", help="loop a video file")
+    p.add_argument("--hold", action="store_true", help="keep the dashboard up after a video file ends")
+    p.add_argument("--no-api", action="store_true")
+    p.add_argument("--vlm", help="run: also describe the person with this VLM (e.g. lfm25-vl-450m-ort-q4-vq8)")
+    p.add_argument("--images", help="check: folder of face photos to compare with the deepface package")
+    p.add_argument("--detector", choices=["yunet", "haar"], help="check: detector to compare")
+    p.set_defaults(fn=cmd_emotion)
 
     p = sub.add_parser("doctor", help="check the setup")
     p.set_defaults(fn=cmd_doctor)

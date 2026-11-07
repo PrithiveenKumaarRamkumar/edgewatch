@@ -123,6 +123,20 @@ def run(settings) -> int:
         add(OK if r["present"] else WARN, f"VLM {r['name']} ({r['backend']}, {r['quant']})",
             f"{r['size_mb']} MB" if r["present"] else r["hint"])
 
+    ecfg = settings.pipeline.get("emotion")
+    if ecfg:  # configs/emotion.yaml
+        import cv2
+
+        from .emotion.faces import MODEL_FILES, model_path
+
+        d = settings.path(ecfg.get("models_dir", "models/emotion"))
+        for key in ("emotion", "yunet") if ecfg.get("detector", "yunet") == "yunet" else ("emotion", "haar_face", "haar_eye"):
+            p = model_path(d, key)
+            add(OK if p.exists() else FAIL, f"emotion model {MODEL_FILES[key][0]}",
+                f"{p.stat().st_size / 1e6:.2f} MB" if p.exists() else "python -m edgewatch emotion install")
+        if ecfg.get("detector") == "haar" and not hasattr(cv2, "CascadeClassifier"):
+            add(FAIL, "OpenCV Haar cascades", "OpenCV 5 needs opencv-contrib-python-headless for detector: haar")
+
     lcfg = settings.pipeline.get("laya", {}) or {}
     if lcfg.get("enabled"):
         from .decision.laya import MODEL_FILES

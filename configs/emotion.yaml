@@ -1,0 +1,60 @@
+# Facial emotion recognition on a live camera: the streamed dashboard of the fall profile, with
+# deepface's emotion model on each face instead of fall detection. CPU only, in-process (OpenCV +
+# ONNX Runtime): no TensorFlow, no PyTorch, no server.
+#
+#   python -m edgewatch --config configs/emotion.yaml emotion install            # 7.4 MB: emotion model, YuNet, Haar
+#   python -m edgewatch --config configs/emotion.yaml emotion run --source 0     # webcam -> http://127.0.0.1:8765/
+#   python -m edgewatch --config configs/emotion.yaml emotion run --source clip.mp4 --hold
+base: pipeline.yaml
+
+camera:
+  source: 0                          # the webcam; a video file or rtsp:// URL works too
+  width: 1280
+  height: 720
+  fps: 30
+  realtime_files: true
+  drop_late_frames: true             # like a live camera: skip frames rather than slow the clock
+
+emotion:
+  models_dir: models/emotion
+  detector: yunet                    # yunet: OpenCV's CNN face detector, finds the eyes (default)
+                                     # haar: OpenCV's frontal-face cascade, as the facial_reaction project
+  score_threshold: 0.9               # yunet, as deepface uses it
+  detect_max_side: 640               # yunet reads at most 640 px, as deepface feeds it
+  min_face_px: 40                    # smaller faces are tracked but not read (48 px is the model's input)
+  align: true                        # level the eyes first, as DeepFace.analyze(align=True)
+  expand_percentage: 0               # as DeepFace.analyze
+  backend: onnx                      # onnx: deepface's emotion graph in-process (default)
+                                     # deepface: the deepface package per face (pip install deepface)
+  threads: 1                         # the emotion model is tiny (a few ms per frame)
+  opencv_threads: auto               # the face detector: 4 threads, or 1 when describe.vlm runs
+                                     # (YuNet on 1280x720: 30 ms/frame with 4 threads, 38 ms with 2)
+  classify_fps: 15                   # per face
+  smoothing_s: 0.5                   # moving-average time constant of each face's probabilities
+  hold_s: 0.8                        # a new top emotion must hold this long to count (no flicker)
+  max_missed_s: 1.0                  # a face unseen this long has left
+  enter_after_s: 0.5
+  negative: [angry, disgust, fear, sad]
+  checkin_after_s: 10                # a negative emotion on top this long -> a spoken check-in
+  checkin_cooldown_s: 60
+  timeline_s: 120                    # the dashboard's emotion timeline
+  describe:                          # optional: a VLM describes the person on emotion events
+    vlm: none                        # e.g. lfm25-vl-450m-ort-q4-vq8 (3-5 s per description on 3 cores)
+    every_s: 20
+    threads: 3
+    image_max_side: 384
+    max_tokens: 48
+
+incident:
+  voice:
+    enabled: true
+    name: ""                         # e.g. Bryan -> "Bryan, you seem sad. Is everything alright?"
+
+stream:
+  fps: 15
+  max_side: 800
+
+api:
+  enabled: true
+  host: 127.0.0.1
+  port: 8765

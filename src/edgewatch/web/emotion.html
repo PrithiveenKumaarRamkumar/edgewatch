@@ -1,0 +1,256 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>edgewatch emotion</title>
+<style>
+  :root {
+    --bg: #000; --panel: #0d0d0d; --row: #161616; --line: #262626; --text: #e8e8e8; --dim: #8a8a8a;
+    --hi: #f2f2f2; --hi-text: #000; --red: #c8102e; --amber: #d98b00; --ok: #3fa34d;
+    --mono: ui-monospace, "Cascadia Mono", "Consolas", "SFMono-Regular", Menlo, monospace;
+    --angry: #e63c3c; --disgust: #3ca03c; --fear: #aa5abe; --happy: #f5d228; --sad: #3282d2;
+    --surprise: #ff9628; --neutral: #bebebe;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--text); font: 13px/1.45 var(--mono); }
+  header { display: flex; align-items: center; gap: 10px; padding: 8px 14px; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+  header .brand { font-weight: 700; letter-spacing: .08em; }
+  header .badge { color: var(--dim); }
+  header .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--red); }
+  header .dot.on { background: var(--ok); }
+  main { display: grid; grid-template-columns: minmax(0, 3fr) minmax(320px, 2fr); }
+  @media (max-width: 900px) { main { grid-template-columns: 1fr; } }
+  .video { background: #000; display: flex; align-items: flex-start; justify-content: center; }
+  .video img { width: 100%; height: auto; display: block; }
+  .panel { padding: 14px 16px; border-left: 1px solid var(--line); min-width: 0; }
+  @media (max-width: 900px) { .panel { border-left: 0; border-top: 1px solid var(--line); } }
+  .headline { font-size: 22px; letter-spacing: .04em; text-transform: uppercase; min-height: 1.4em; }
+  .meta { color: var(--dim); font-size: 11px; margin-top: 4px; }
+  .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px 12px; margin: 16px 0 14px; }
+  .stats div span { display: block; color: var(--dim); font-size: 11px; letter-spacing: .06em; }
+  .stats div b { font-weight: 400; }
+  .source { color: var(--dim); font-size: 11px; margin: 4px 0 6px; letter-spacing: .05em; }
+  .bars { display: flex; flex-direction: column; gap: 4px; }
+  .bar { position: relative; background: var(--row); padding: 7px 12px; overflow: hidden; }
+  .bar .fill { position: absolute; inset: 0 auto 0 0; opacity: .35; transition: width .4s ease; }
+  .bar .txt { position: relative; display: flex; gap: 18px; }
+  .bar .pct { width: 4.5em; text-align: right; }
+  .bar.top { background: var(--hi); color: var(--hi-text); }
+  .bar.top .fill { opacity: .55; }
+  .bar.alarm { background: var(--red); color: #fff; }
+  .timeline { display: flex; height: 18px; margin-top: 6px; background: var(--row); overflow: hidden; }
+  .timeline i { display: block; height: 100%; }
+  .legend { display: flex; flex-wrap: wrap; gap: 4px 12px; color: var(--dim); font-size: 11px; margin-top: 6px; }
+  .legend span::before { content: ""; display: inline-block; width: 9px; height: 9px; margin-right: 5px; background: var(--c); }
+  .card { background: var(--panel); border: 1px solid var(--line); padding: 10px 12px; margin-top: 10px; }
+  .card h3 { margin: 0 0 6px; font-size: 11px; color: var(--dim); font-weight: 400; letter-spacing: .08em; }
+  .card.alert { border-color: var(--red); }
+  .caption { font-size: 15px; color: #fff; }
+  .faces div { display: flex; gap: 12px; }
+  .log { list-style: none; margin: 0; padding: 0; max-height: 180px; overflow: auto; }
+  .log li { color: var(--dim); }
+  .log li b { color: var(--text); font-weight: 400; }
+  form { display: flex; gap: 6px; }
+  input[type=text] { flex: 1; background: #111; color: var(--text); border: 1px solid var(--line); padding: 6px 8px; font: inherit; }
+  button { background: #1d1d1d; color: var(--text); border: 1px solid var(--line); padding: 6px 10px; font: inherit; cursor: pointer; }
+  button:hover { border-color: #555; }
+  .answer { margin-top: 8px; white-space: pre-wrap; }
+  .muted { color: var(--dim); }
+  .hidden { display: none; }
+</style>
+</head>
+<body>
+<header>
+  <span class="brand">EDGEWATCH · EMOTION</span>
+  <span class="badge" id="hdr-source">connecting...</span>
+  <span class="badge" id="hdr-models"></span>
+  <a class="badge" href="/stream.mjpg" title="MJPEG stream for VLC, OpenCV ..." style="margin-left:auto">mjpeg</a>
+  <span class="dot" id="dot" title="live connection"></span>
+</header>
+<main>
+  <section class="video"><img id="stream" alt="live camera stream"></section>
+  <section class="panel">
+    <div class="headline" id="headline">Waiting for a face...</div>
+    <div class="meta" id="headline-meta"></div>
+
+    <div class="stats">
+      <div><span>TIME</span><b id="s-time">-</b></div>
+      <div><span>FRAMES</span><b id="s-frames">-</b></div>
+      <div><span>FPS</span><b id="s-fps">-</b></div>
+      <div><span>FACES</span><b id="s-faces">-</b></div>
+      <div><span>FACE DETECTOR</span><b id="s-det">-</b></div>
+      <div><span>EMOTION MODEL</span><b id="s-emo">-</b></div>
+      <div><span>CHECK-INS</span><b id="s-checkins">0</b></div>
+      <div><span>EST. COST / USD</span><b>$0.000000 (local)</b></div>
+    </div>
+
+    <div class="source" id="source">EMOTIONS</div>
+    <div class="bars" id="bars"></div>
+
+    <div class="source" id="tl-label" style="margin-top:12px">TIMELINE</div>
+    <div class="timeline" id="timeline"></div>
+    <div class="legend" id="legend"></div>
+
+    <div class="card faces hidden" id="others-card">
+      <h3>OTHER FACES</h3>
+      <div id="others"></div>
+    </div>
+
+    <div class="card" id="checkin">
+      <h3>CHECK-IN</h3>
+      <div id="checkin-body" class="muted">none</div>
+      <div class="caption" id="caption"></div>
+      <div style="margin-top:8px"><button id="voice" type="button">Enable voice</button>
+        <span class="muted" style="font-size:11px">prompts are spoken by this browser; nothing listens for a reply</span></div>
+    </div>
+
+    <div class="card hidden" id="scene-card">
+      <h3>SCENE (VISION MODEL)</h3>
+      <div id="scene"></div>
+      <div class="meta" id="scene-meta"></div>
+    </div>
+
+    <div class="card hidden" id="ask-card">
+      <h3>ASK ABOUT THE LIVE FEED</h3>
+      <form id="ask"><input type="text" id="q" placeholder="e.g. What is the person doing?" autocomplete="off">
+        <button type="submit">Ask</button></form>
+      <div class="answer muted" id="answer"></div>
+    </div>
+
+    <div class="card">
+      <h3>EVENTS</h3>
+      <ul class="log" id="log"></ul>
+    </div>
+  </section>
+</main>
+<script>
+const $ = (id) => document.getElementById(id);
+let voiceOn = false, lastSpoken = 0, legendDone = false;
+
+function fmtAge(s) { return s < 1 ? "just now" : s < 90 ? `${s.toFixed(1)} s ago` : `${(s / 60).toFixed(1)} min ago`; }
+function pct(p) { return p == null ? "  -  " : `${(100 * p).toFixed(1)}%`; }
+function esc(s) { return String(s ?? "").replace(/[&<>"]/g, (c) => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c])); }
+function bar(p, label, emo, cls) {
+  const w = p == null ? 0 : Math.max(0, Math.min(1, p)) * 100;
+  return `<div class="bar ${cls || ""}"><div class="fill" style="width:${w}%;background:var(--${emo})"></div>` +
+         `<div class="txt"><span class="pct">${pct(p)}</span><span>${label}</span></div></div>`;
+}
+
+function render(st) {
+  $("hdr-source").textContent = `${st.source}${st.finished ? " · ended" : ""}`;
+  $("hdr-models").textContent = `${st.detector} faces · ${st.classifier}${st.vlm ? " · " + st.vlm : ""}`;
+  $("s-time").textContent = `${st.t.toFixed(1)} s`;
+  $("s-frames").textContent = `${st.frames}${st.dropped ? ` (${st.dropped} dropped)` : ""}`;
+  $("s-fps").textContent = st.fps.toFixed(1);
+  $("s-faces").textContent = st.faces.length;
+  $("s-det").textContent = `${st.det_ms.toFixed(0)} ms`;
+  $("s-emo").textContent = `${st.emo_ms.toFixed(1)} ms`;
+  $("s-checkins").textContent = (st.events || []).filter((e) => e.type === "checkin").length || (st.prompts || []).length;
+
+  const f = (st.faces || []).find((x) => x.id === st.primary);
+  const neg = new Set(st.negative || []);
+  if (!f) {
+    $("headline").textContent = "No face in view";
+    $("headline-meta").textContent = "";
+  } else if (!f.dominant) {
+    $("headline").textContent = `#${f.id} reading...`;
+    $("headline-meta").textContent = `classified ${f.classified} times`;
+  } else {
+    $("headline").textContent = `#${f.id} ${f.dominant} · ${(100 * f.confidence).toFixed(0)}% · ${f.for_s.toFixed(1)} s`;
+    $("headline-meta").textContent = `this frame alone: ${f.raw} · smoothed over ${st.settings.smoothing_s} s, ` +
+      `a change must hold ${st.settings.hold_s} s · ${st.settings.classify_fps}/s per face` +
+      (f.negative_for_s != null ? ` · negative for ${f.negative_for_s.toFixed(0)} s (check-in at ${st.settings.checkin_after_s} s)` : "");
+  }
+  $("source").textContent = f ? `EMOTIONS · FACE #${f.id} (LARGEST IN VIEW) · deepface model, smoothed` : "EMOTIONS";
+  $("bars").innerHTML = (st.emotions || []).map((e) => {
+    const p = f && f.emotions ? f.emotions[e] : null;
+    const top = f && f.dominant === e;
+    return bar(p, e.toUpperCase(), e, top ? (neg.has(e) && f.negative_for_s >= st.settings.checkin_after_s / 2 ? "alarm" : "top") : "");
+  }).join("");
+
+  // [t, face id, dominant, confidence] of the largest face in view, once a second (gaps: nobody in view)
+  const tl = st.timeline || [], span = st.settings.timeline_s, t1 = st.t, t0 = Math.max(0, t1 - span);
+  $("tl-label").textContent = `TIMELINE · LARGEST FACE IN VIEW · LAST ${Math.min(span, Math.round(t1))} S`;
+  let html = "";
+  for (let i = 0; i < tl.length; i++) {
+    const a = Math.max(tl[i][0], t0), b = i + 1 < tl.length ? tl[i + 1][0] : t1;
+    if (b <= a) continue;
+    const emo = tl[i][2], bg = emo ? `var(--${emo})` : "transparent";
+    html += `<i style="width:${(100 * (b - a) / Math.max(1, t1 - t0)).toFixed(2)}%;background:${bg}" ` +
+            `title="${emo ? `#${tl[i][1]} ${emo}` : "nobody in view"} at ${tl[i][0].toFixed(1)} s"></i>`;
+  }
+  $("timeline").innerHTML = html;
+  if (!legendDone && st.emotions) {
+    $("legend").innerHTML = st.emotions.map((e) => `<span style="--c:var(--${e})">${e}</span>`).join("");
+    legendDone = true;
+  }
+
+  const others = (st.faces || []).filter((x) => x.id !== st.primary);
+  $("others-card").classList.toggle("hidden", !others.length);
+  $("others").innerHTML = others.map((x) => `<div><b>#${x.id}</b><span>${esc(x.dominant || "reading...")}</span>` +
+    `<span class="muted">${x.confidence != null ? (100 * x.confidence).toFixed(0) + "%" : ""} ${x.for_s != null ? x.for_s.toFixed(1) + " s" : ""}</span></div>`).join("");
+
+  const pr = (st.prompts || []).slice(-1)[0];
+  const checkins = (st.events || []).filter((e) => e.type === "checkin");
+  const lastCheck = checkins.slice(-1)[0];
+  $("checkin").classList.toggle("alert", !!(pr && st.now_wall - pr.wall < 30));
+  $("checkin-body").innerHTML = lastCheck ? `${esc(lastCheck.text)} at ${lastCheck.t.toFixed(1)} s` : "none";
+  $("caption").textContent = pr ? `“${pr.text}”` : "";
+  if (pr && voiceOn && pr.wall > lastSpoken && "speechSynthesis" in window) {
+    lastSpoken = pr.wall; speechSynthesis.speak(new SpeechSynthesisUtterance(pr.text));
+  }
+
+  const d = st.description;
+  $("scene-card").classList.toggle("hidden", !st.vlm);
+  $("ask-card").classList.toggle("hidden", !st.vlm);
+  if (d) {
+    $("scene").textContent = d.text || "(empty)";
+    $("scene-meta").textContent = `${st.vlm} on the frame at ${d.t.toFixed(1)} s (${d.why}) · ${fmtAge(st.now_wall - d.wall)} · ${(d.ms / 1000).toFixed(1)} s`;
+  } else if (st.vlm) {
+    $("scene").textContent = "Waiting for the first description...";
+  }
+  $("log").innerHTML = (st.events || []).slice().reverse().map((e) =>
+    `<li>${e.t.toFixed(1)}s <b>${esc(e.type.replace(/_/g, " "))}</b> ${esc(e.text)}</li>`).join("");
+}
+
+const SNAPSHOT = new URLSearchParams(location.search).has("snapshot");  // one render, no live connections
+function connect() {
+  const es = new EventSource("/events");
+  es.onopen = () => $("dot").classList.add("on");
+  es.onerror = () => $("dot").classList.remove("on");
+  es.onmessage = (m) => { try { render(JSON.parse(m.data)); } catch (e) { console.error(e); } };
+}
+let lastFrameUrl = null;
+async function loadFrame() {
+  try {
+    const r = await fetch(`/frame.jpg?ts=${Date.now()}`, {cache: "no-store"});
+    if (r.ok) {
+      const url = URL.createObjectURL(await r.blob());
+      $("stream").src = url;
+      if (lastFrameUrl) URL.revokeObjectURL(lastFrameUrl);
+      lastFrameUrl = url;
+    }
+  } catch (e) { /* the server may be restarting */ }
+}
+async function frameLoop() { await loadFrame(); setTimeout(frameLoop, 60); }
+$("voice").onclick = () => {
+  voiceOn = !voiceOn; $("voice").textContent = voiceOn ? "Voice on" : "Enable voice";
+  lastSpoken = Date.now() / 1000;
+  if (voiceOn && "speechSynthesis" in window) speechSynthesis.speak(new SpeechSynthesisUtterance("Voice check-ins enabled."));
+};
+$("ask").onsubmit = async (e) => {
+  e.preventDefault(); const q = $("q").value.trim(); if (!q) return;
+  $("answer").textContent = "asking the vision model..."; const t0 = performance.now();
+  try {
+    const r = await fetch("/ask", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({question: q})});
+    const d = await r.json();
+    $("answer").textContent = r.ok ? `${d.answer}\n(${((performance.now() - t0) / 1000).toFixed(1)} s, ${d.vlm.model})` : `error: ${d.detail}`;
+  } catch (err) { $("answer").textContent = `error: ${err}`; }
+};
+if (SNAPSHOT) {
+  loadFrame(); fetch("/state").then((r) => r.json()).then(render).then(() => $("dot").classList.add("on"));
+} else { connect(); frameLoop(); }
+</script>
+</body>
+</html>

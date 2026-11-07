@@ -1,12 +1,13 @@
 I'm continuing development of edgewatch on a new machine, in a fresh Claude Code session. The earlier
 sessions ran on another laptop, so you have no memory of them; the repo carries everything you need.
-Repo: https://github.com/PrithiveenKumaarRamkumar/edgewatch (private). The branch to work on is
-local-cpu-laya.
+Repo: https://github.com/PrithiveenKumaarRamkumar/edgewatch (private). Two branches are in use:
+local-cpu-laya (fall detection with Laya) and local-cpu-emotion (facial emotion recognition, built on
+local-cpu-laya). I'll say which one I want to work on; if I don't, ask.
 
 Please:
 
-1. If this folder does not contain the repo yet, clone it. Then check out local-cpu-laya and read
-   HANDOFF.md first, then CLAUDE.md, docs/LOCAL.md and README.md.
+1. If this folder does not contain the repo yet, clone it. Then check out the branch and read
+   HANDOFF.md first, then CLAUDE.md, docs/LOCAL.md (fall), docs/EMOTION.md (emotion) and README.md.
 
 2. Look at this machine: OS, CPU and GPU, RAM, free disk, Python version, whether a webcam is
    present, and whether PyTorch and llama.cpp binaries could run here. Tell me which of the old
@@ -16,7 +17,8 @@ Please:
    - a venv, then pip install -e ".[cv,dev,local]";
    - the YOLOv8n ONNX model;
    - the lfm25-vl-450m-ort-q4-vq8 VLM;
-   - laya install.
+   - laya install;
+   - on local-cpu-emotion: emotion install (7.4 MB).
    Ask me before any single download over 2 GB. The demo video is not in git: if
    ~/Downloads/VisionLearning_Project.mp4 is missing, ask me for it before running demo-set.
 
@@ -26,5 +28,5 @@ Please:
 5. Summarize what works here, recommend the next step from HANDOFF.md's list, and wait for my
    go-ahead before long benchmarks or big changes.
 
-Don't commit or push unless I ask. Keep new work on local-cpu-laya, or on a new branch for a new
+Don't commit or push unless I ask. Keep new work on the branch I picked, or on a new branch for a new
 direction.

@@ -5,8 +5,12 @@ then a typed decision model, then an incident state machine and a live dashboard
 harness. Read **HANDOFF.md** first: project state, branches, measured results, decisions already
 made, next steps. The numbers are in `docs/LOCAL.md`.
 
-- **Branch:** work on `local-cpu-laya` unless told otherwise. `main` is the Pi 5 + Hailo design, and
-  `local-cpu` is the CPU laptop profile without Laya.
+- **Branch:**
+  - `local-cpu-emotion` is the newest: facial emotion recognition (`configs/emotion.yaml`,
+    `docs/EMOTION.md`, `python -m edgewatch emotion ...`), built on `local-cpu-laya`.
+  - `local-cpu-laya` holds the fall pipeline with Laya.
+  - `local-cpu` is the CPU laptop profile without Laya.
+  - `main` is the Pi 5 + Hailo design.
 - **Run through `python -m edgewatch ...`.** Console-script `.exe` launchers were blocked on the
   machine this was written on. Profile: `--config configs/local.yaml`, which extends `pipeline.yaml`.
 - **Tests:** `python -m pytest -q`. They need no hardware and no models; the real-Laya parity test

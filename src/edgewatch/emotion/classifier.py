@@ -1,0 +1,107 @@
+"""Facial emotion classification with deepface's emotion model.
+
+deepface (serengil/deepface, MIT) classifies seven emotions with a small CNN trained on FER-2013,
+from a 48x48 grayscale face. deepface publishes that model as an ONNX graph and, since 0.0.104,
+runs it on onnxruntime when neither TensorFlow nor PyTorch is installed. `EmotionModel` runs the
+same graph in-process and feeds it exactly as DeepFace.analyze does (`preprocess`), so it needs
+neither the deepface package nor TensorFlow. `python -m edgewatch emotion check`, run where deepface
+is installed, compares the two face by face.
+
+`DeepFaceBackend` calls the deepface package itself on each face crop, as the facial_reaction script
+does (DeepFace.analyze(face, actions=["emotion"])); it needs `pip install deepface`.
+"""
+from __future__ import annotations
+
+import time
+from pathlib import Path
+
+import numpy as np
+
+EMOTIONS = ("angry", "disgust", "fear", "happy", "sad", "surprise", "neutral")  # deepface's EMOTION_LABELS order
+NEGATIVE = ("angry", "disgust", "fear", "sad")
+
+
+def preprocess(face_bgr: np.ndarray) -> np.ndarray:
+    """A face crop (BGR, uint8) -> the 48x48 float32 grayscale image the emotion model reads, by
+    DeepFace.analyze's steps: scale to [0, 1] (detection.extract_faces), fit into 224x224 with black
+    padding (preprocessing.resize_image), then grayscale and resize to 48x48
+    (EmotionClient._preprocess_image)."""
+    import cv2
+
+    img = face_bgr / 255  # float64, as extract_faces divides the uint8 crop
+    f = min(224 / img.shape[0], 224 / img.shape[1])
+    img = cv2.resize(img, (max(1, int(img.shape[1] * f)), max(1, int(img.shape[0] * f))))
+    d0, d1 = 224 - img.shape[0], 224 - img.shape[1]
+    img = np.pad(img, ((d0 // 2, d0 - d0 // 2), (d1 // 2, d1 - d1 // 2), (0, 0)), "constant")
+    if img.shape[:2] != (224, 224):
+        img = cv2.resize(img, (224, 224))
+    img = np.asarray(img, dtype=np.float32)
+    if img.max() > 1:  # never for crops scaled above; kept so the steps match deepface's
+        img = img / 255.0
+    gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
+    return cv2.resize(gray, (48, 48))
+
+
+class EmotionModel:
+    """deepface's emotion graph on ONNX Runtime. predict(crops) -> (n, 7) probabilities (rows sum to 1)."""
+
+    name = "deepface-emotion (onnx)"
+
+    def __init__(self, path: str | Path, threads: int = 1):
+        from .. import winrt
+
+        if not Path(path).exists():
+            raise FileNotFoundError(f"{path} missing: python -m edgewatch emotion install")
+        ort = winrt.import_onnxruntime()
+        so = ort.SessionOptions()
+        so.intra_op_num_threads = int(threads or 1)
+        so.inter_op_num_threads = 1
+        so.add_session_config_entry("session.intra_op.allow_spinning", "0")
+        t0 = time.perf_counter()
+        self.session = ort.InferenceSession(str(path), so, providers=["CPUExecutionProvider"])
+        self.load_s = time.perf_counter() - t0
+        self.input = self.session.get_inputs()[0].name
+
+    def predict(self, crops: list[np.ndarray]) -> np.ndarray:
+        if not crops:
+            return np.zeros((0, len(EMOTIONS)), np.float32)
+        x = np.stack([preprocess(c) for c in crops])[..., None].astype(np.float32)  # (n, 48, 48, 1)
+        p = np.asarray(self.session.run(None, {self.input: x})[0], dtype=np.float64)
+        return p / p.sum(axis=1, keepdims=True)  # DeepFace.analyze normalizes by the sum too
+
+
+class DeepFaceBackend:
+    """The deepface package itself, per crop: DeepFace.analyze(crop, actions=["emotion"]). detector
+    "skip" scores the crop as it is; "opencv" re-detects and aligns inside it, as facial_reaction's
+    script does (DeepFace's default detector with enforce_detection=False)."""
+
+    def __init__(self, detector: str = "skip", align: bool = True):
+        from .. import winrt
+
+        winrt.ensure_msvc_runtime()  # deepface imports onnxruntime itself
+        from deepface import DeepFace
+
+        self._df = DeepFace
+        self.detector, self.align = detector, bool(align)
+        self.name = f"deepface {getattr(__import__('deepface'), '__version__', '?')} (analyze, {detector})"
+
+    def predict(self, crops: list[np.ndarray]) -> np.ndarray:
+        rows = []
+        for c in crops:
+            r = self._df.analyze(c, actions=["emotion"], detector_backend=self.detector, enforce_detection=False,
+                                 align=self.align, silent=True)
+            e = r[0]["emotion"]
+            rows.append([float(e[k]) / 100.0 for k in EMOTIONS])
+        p = np.asarray(rows, dtype=np.float64).reshape(-1, len(EMOTIONS))
+        return p / np.maximum(p.sum(axis=1, keepdims=True), 1e-12)
+
+
+def make_classifier(ecfg: dict, models_dir: str | Path):
+    from .faces import model_path
+
+    backend = ecfg.get("backend", "onnx")
+    if backend == "onnx":
+        return EmotionModel(model_path(models_dir, "emotion"), ecfg.get("threads", 1))
+    if backend == "deepface":
+        return DeepFaceBackend(ecfg.get("deepface_detector", "skip"), ecfg.get("align", True))
+    raise ValueError(f"emotion.backend must be onnx or deepface, not {backend!r}")

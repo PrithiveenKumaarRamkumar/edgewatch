@@ -21,10 +21,14 @@ from pathlib import Path
 
 from .util import _json_default
 
-DASHBOARD =Path(__file__).with_name("web") / "dashboard.html"
+DASHBOARD = Path(__file__).with_name("web") / "dashboard.html"
+EMOTION_DASHBOARD = Path(__file__).with_name("web") / "emotion.html"
 
 
-def serve(pipeline, host: str = "127.0.0.1", port: int = 8765) -> ThreadingHTTPServer:
+def serve(pipeline, host: str = "127.0.0.1", port: int = 8765, dashboard: Path | None = None) -> ThreadingHTTPServer:
+    """dashboard: the page served at / (default web/dashboard.html; the emotion profile serves web/emotion.html)."""
+    page = Path(dashboard) if dashboard else DASHBOARD
+
     class Handler(BaseHTTPRequestHandler):
         protocol_version = "HTTP/1.1"
 
@@ -48,13 +52,14 @@ def serve(pipeline, host: str = "127.0.0.1", port: int = 8765) -> ThreadingHTTPS
             path = self.path.split("?", 1)[0]
             try:
                 if path in ("/", "/index.html"):
-                    return self._send(200, DASHBOARD.read_bytes(), "text/html; charset=utf-8")
+                    return self._send(200, page.read_bytes(), "text/html; charset=utf-8")
                 if path == "/state":
                     return self._json(200, pipeline.state())
                 if path == "/status":
                     return self._json(200, pipeline.status())
                 if path == "/incidents":
-                    return self._json(200, [i.to_dict() for i in pipeline.incidents.incidents])
+                    incidents = getattr(pipeline, "incidents", None)
+                    return self._json(200, [i.to_dict() for i in incidents.incidents] if incidents else [])
                 if path == "/frame.jpg":
                     jpeg, _ = pipeline.wait_frame(-1, timeout=0.0)
                     if jpeg is None:
