@@ -71,7 +71,8 @@ python -m edgewatch --config configs/emotion.yaml emotion install            # 7
 python -m edgewatch --config configs/emotion.yaml emotion run --source 0     # webcam -> http://127.0.0.1:8765/
 ```
 
-See [docs/EMOTION.md](docs/EMOTION.md).
+Add `--structure mediapipe|mtcnn|haar` to show a facial landmark / mesh view with head pose and movement
+next to the stream. See [docs/EMOTION.md](docs/EMOTION.md).
 
 A second flavour (branch `local-cpu-emotion-fer`, `configs/emotion_fer.yaml`) pairs MediaPipe's
 BlazeFace face detector (about 3× cheaper than YuNet here) with a custom FER-Plus model

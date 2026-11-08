@@ -38,6 +38,15 @@ emotion:
   checkin_after_s: 10                # a negative emotion on top this long -> a spoken check-in
   checkin_cooldown_s: 60
   timeline_s: 120                    # the dashboard's emotion timeline
+  structure:                         # optional: facial landmarks / mesh and movement beside the stream
+    enabled: false                   # or: emotion run --structure mediapipe|mtcnn|haar
+    backend: mediapipe               # mediapipe: 478-point mesh, head pose, blendshapes (pip mediapipe, --no-deps)
+                                     # mtcnn: box + 5 points (ONNX); haar: face/eye/smile boxes (opencv contrib)
+    fps: 5                           # its own thread on the newest frame; it shares the CPU (docs/EMOTION.md)
+    max_faces: 2
+    detect_max_side: 640
+    background: dim                  # dim (the frame at 25%) | dark | frame
+    trail_s: 3                       # path of the face centre
   describe:                          # optional: a VLM describes the person on emotion events
     vlm: none                        # e.g. lfm25-vl-450m-ort-q4-vq8 (3-5 s per description on 3 cores)
     every_s: 20

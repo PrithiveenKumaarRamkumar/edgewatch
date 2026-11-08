@@ -303,12 +303,13 @@ def cmd_emotion(args) -> int:
     from .api import EMOTION_DASHBOARD, serve
     from .emotion.pipeline import EmotionPipeline
 
-    p = EmotionPipeline(s, source=args.source, loop=args.loop, vlm_name=args.vlm)
+    p = EmotionPipeline(s, source=args.source, loop=args.loop, vlm_name=args.vlm, structure=args.structure)
     api = s.pipeline.get("api", {})
     if api.get("enabled", True) and not args.no_api:
         serve(p, api.get("host", "127.0.0.1"), api.get("port", 8765), dashboard=EMOTION_DASHBOARD)
         print(f"Dashboard: http://{api.get('host', '127.0.0.1')}:{api.get('port', 8765)}/", flush=True)
     print(f"source={p.source_name} detector={p.detector.name} classifier={p.model.name} "
+          f"structure={p.structure.name if p.structure else 'off'} "
           f"vlm={p.describer.name if p.describer else 'off'} logs={p.run_dir}", flush=True)
     try:
         summary = p.run(max_seconds=args.seconds)
@@ -429,6 +430,8 @@ def main(argv=None) -> int:
     p.add_argument("--hold", action="store_true", help="keep the dashboard up after a video file ends")
     p.add_argument("--no-api", action="store_true")
     p.add_argument("--vlm", help="run: also describe the person with this VLM (e.g. lfm25-vl-450m-ort-q4-vq8)")
+    p.add_argument("--structure", choices=["mediapipe", "mtcnn", "haar"],
+                   help="run: show facial landmarks / mesh and movement beside the stream, with this backend")
     p.add_argument("--images", help="check: folder of face photos to compare with the deepface package")
     p.add_argument("--detector", choices=["yunet", "haar"], help="check: detector to compare")
     p.set_defaults(fn=cmd_emotion)
