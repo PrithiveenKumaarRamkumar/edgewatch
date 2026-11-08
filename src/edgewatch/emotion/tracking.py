@@ -51,6 +51,7 @@ class FaceTrack:
     candidate_since: float | None = None
     negative_since: float | None = None
     negative_seen: list = field(default_factory=list)  # the negative emotions of the current streak
+    labels: tuple = EMOTIONS                           # the classifier's label order
     last_checkin_t: float = -math.inf
 
     @property
@@ -60,13 +61,13 @@ class FaceTrack:
     def confidence(self) -> float | None:
         if self.probs is None or self.dominant is None:
             return None
-        return float(self.probs[EMOTIONS.index(self.dominant)])
+        return float(self.probs[self.labels.index(self.dominant)])
 
     def to_dict(self, t: float) -> dict:
         return {"id": self.id, "box": list(self.box), "score": round(self.score, 3), "age_s": round(t - self.first_t, 1),
                 "visible": t - self.last_t < 0.3,
-                "emotions": None if self.probs is None else {k: round(float(p), 4) for k, p in zip(EMOTIONS, self.probs)},
-                "raw": None if self.raw is None else EMOTIONS[int(np.argmax(self.raw))],
+                "emotions": None if self.probs is None else {k: round(float(p), 4) for k, p in zip(self.labels, self.probs)},
+                "raw": None if self.raw is None else self.labels[int(np.argmax(self.raw))],
                 "dominant": self.dominant, "confidence": None if self.confidence() is None else round(self.confidence(), 3),
                 "for_s": None if self.dominant_since is None else round(t - self.dominant_since, 1),
                 "negative_for_s": None if self.negative_since is None else round(t - self.negative_since, 1),
@@ -74,8 +75,9 @@ class FaceTrack:
 
 
 class FaceTracker:
-    def __init__(self, cfg: dict | None = None):
+    def __init__(self, cfg: dict | None = None, labels=EMOTIONS):
         cfg = cfg or {}
+        self.labels = tuple(labels)
         self.iou_threshold = float(cfg.get("iou_threshold", 0.3))
         self.max_missed_s = float(cfg.get("max_missed_s", 1.0))
         self.enter_after_s = float(cfg.get("enter_after_s", 0.5))
@@ -104,7 +106,7 @@ class FaceTracker:
             out.append((tr, f))
         for i, f in enumerate(faces):
             if i not in used_f:
-                tr = FaceTrack(next(self._ids), f.box, t, t, f.score, f.eyes)
+                tr = FaceTrack(next(self._ids), f.box, t, t, f.score, f.eyes, labels=self.labels)
                 self.tracks[tr.id] = tr
                 out.append((tr, f))
         return out
@@ -124,7 +126,7 @@ class FaceTracker:
         track.raw, track.last_cls_t = probs, t
         track.n_cls += 1
         events = []
-        top = EMOTIONS[int(np.argmax(track.probs))]
+        top = track.labels[int(np.argmax(track.probs))]
         if top == track.dominant:
             track.candidate = None
         elif track.candidate != top:

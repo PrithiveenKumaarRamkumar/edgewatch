@@ -28,6 +28,10 @@ MODEL_FILES = {
         "https://github.com/opencv/opencv/raw/4.9.0/data/haarcascades/haarcascade_frontalface_default.xml"]),
     "haar_eye": ("haarcascade_eye.xml", [
         "https://github.com/opencv/opencv/raw/4.9.0/data/haarcascades/haarcascade_eye.xml"]),
+    # MediaPipe's BlazeFace short-range face detector (faces within ~2 m: webcam distance), Apache-2.0
+    "blazeface": ("blaze_face_short_range.tflite", [
+        "https://storage.googleapis.com/mediapipe-models/face_detector/blaze_face_short_range/float16/latest/"
+        "blaze_face_short_range.tflite"]),
 }
 
 
@@ -138,8 +142,62 @@ class HaarDetector:
         return (centers[0], centers[1])
 
 
+class MediaPipeDetector:
+    """MediaPipe Tasks FaceDetector (BlazeFace short range): a box, a score and 6 keypoints per face
+    (both eyes, nose tip, mouth, both ears); the eyes level the crop as with YuNet. Needs the
+    `mediapipe` package; on a machine with only opencv-python-headless install it with --no-deps
+    (docs/EMOTION_FER.md), since its declared opencv-contrib-python would clash with it."""
+
+    name = "mediapipe"
+
+    def __init__(self, path: str | Path, min_confidence: float = 0.5, max_side: int = 640):
+        import os
+
+        if not Path(path).exists():
+            raise FileNotFoundError(f"{path} missing: python -m edgewatch emotion install")
+        os.environ.setdefault("GLOG_minloglevel", "2")  # MediaPipe's native INFO lines
+        from .. import winrt
+
+        winrt.ensure_msvc_runtime()
+        try:
+            import mediapipe as mp
+            from mediapipe.tasks.python import BaseOptions, vision
+        except ImportError as e:
+            raise RuntimeError("emotion.detector: mediapipe needs the mediapipe package "
+                               "(pip install --no-deps mediapipe absl-py flatbuffers matplotlib sounddevice)") from e
+        import cv2
+
+        self._cv2, self._mp = cv2, mp
+        self.max_side = int(max_side)
+        self.det = vision.FaceDetector.create_from_options(vision.FaceDetectorOptions(
+            base_options=BaseOptions(model_asset_path=str(path)), min_detection_confidence=float(min_confidence)))
+
+    def detect(self, img: np.ndarray) -> list[Face]:
+        h, w = img.shape[:2]
+        r = min(1.0, self.max_side / max(h, w))
+        small = self._cv2.resize(img, (max(1, int(w * r)), max(1, int(h * r)))) if r < 1 else img
+        sh, sw = small.shape[:2]
+        rgb = np.ascontiguousarray(self._cv2.cvtColor(small, self._cv2.COLOR_BGR2RGB))
+        res = self.det.detect(self._mp.Image(image_format=self._mp.ImageFormat.SRGB, data=rgb))
+        faces = []
+        for d in res.detections:
+            b = d.bounding_box
+            kp = d.keypoints or []
+            eyes = sorted(((k.x * sw / r, k.y * sh / r) for k in kp[:2])) if len(kp) >= 2 else None
+            faces.append(Face(_clip(b.origin_x / r, b.origin_y / r, b.width / r, b.height / r, w, h),
+                              float(d.categories[0].score) if d.categories else 0.0,
+                              (eyes[0], eyes[1]) if eyes else None))
+        return [f for f in faces if f.box[2] > 0 and f.box[3] > 0]
+
+    def close(self) -> None:
+        self.det.close()
+
+
 def make_detector(ecfg: dict, models_dir: str | Path):
     kind = ecfg.get("detector", "yunet")
+    if kind == "mediapipe":
+        return MediaPipeDetector(model_path(models_dir, "blazeface"), ecfg.get("score_threshold", 0.5),
+                                 ecfg.get("detect_max_side", 640))
     if kind == "yunet":
         return YuNetDetector(model_path(models_dir, "yunet"), ecfg.get("score_threshold", 0.9),
                              ecfg.get("nms_threshold", 0.3), ecfg.get("detect_max_side", 640))
@@ -147,7 +205,7 @@ def make_detector(ecfg: dict, models_dir: str | Path):
         return HaarDetector(model_path(models_dir, "haar_face"), model_path(models_dir, "haar_eye"),
                             ecfg.get("haar_scale_factor", 1.1), ecfg.get("haar_min_neighbors", 5),
                             ecfg.get("min_face_px", 30))
-    raise ValueError(f"emotion.detector must be yunet or haar, not {kind!r}")
+    raise ValueError(f"emotion.detector must be yunet, mediapipe or haar, not {kind!r}")
 
 
 def eye_angle(face: Face) -> float:

@@ -41,7 +41,9 @@ edgewatch is an open, local re-implementation of that idea plus a benchmark harn
 | `local-cpu-laya` | `78ba29f` | Adds [Laya](https://huggingface.co/convaiinnovations/laya) as the in-process decision model, converted to ONNX without PyTorch. **Fall work goes here.** |
 | `local-cpu-emotion` | on top of `local-cpu-laya` | Adds facial emotion recognition on a live camera, streamed like the fall profile (`configs/emotion.yaml`, [docs/EMOTION.md](docs/EMOTION.md)). **Emotion work goes here.** |
 
-History is linear: `main` ← `local-cpu` ← `local-cpu-laya` ← `local-cpu-emotion`. Nothing has been
+| `local-cpu-emotion-fer` | on top of `local-cpu-emotion` | A second emotion flavour: MediaPipe BlazeFace + the user's FER-Plus model (vicksam/fer-model, converted to ONNX); `configs/emotion_fer.yaml`, [docs/EMOTION_FER.md](docs/EMOTION_FER.md). The ONNX file is not in git: rebuild it with `scripts/convert_fer_model.py` in a TensorFlow venv. |
+
+History is linear: `main` ← `local-cpu` ← `local-cpu-laya` ← `local-cpu-emotion` ← `local-cpu-emotion-fer`. Nothing has been
 merged into `main`; the user asked for each direction on its own branch.
 
 ## How the pipeline works

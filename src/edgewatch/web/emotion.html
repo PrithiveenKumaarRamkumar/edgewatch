@@ -10,7 +10,7 @@
     --hi: #f2f2f2; --hi-text: #000; --red: #c8102e; --amber: #d98b00; --ok: #3fa34d;
     --mono: ui-monospace, "Cascadia Mono", "Consolas", "SFMono-Regular", Menlo, monospace;
     --angry: #e63c3c; --disgust: #3ca03c; --fear: #aa5abe; --happy: #f5d228; --sad: #3282d2;
-    --surprise: #ff9628; --neutral: #bebebe;
+    --surprise: #ff9628; --neutral: #bebebe; --contempt: #466e96;
   }
   * { box-sizing: border-box; }
   html, body { margin: 0; background: var(--bg); color: var(--text); font: 13px/1.45 var(--mono); }
@@ -162,7 +162,7 @@ function render(st) {
       `a change must hold ${st.settings.hold_s} s · ${st.settings.classify_fps}/s per face` +
       (f.negative_for_s != null ? ` · negative for ${f.negative_for_s.toFixed(0)} s (check-in at ${st.settings.checkin_after_s} s)` : "");
   }
-  $("source").textContent = f ? `EMOTIONS · FACE #${f.id} (LARGEST IN VIEW) · deepface model, smoothed` : "EMOTIONS";
+  $("source").textContent = f ? `EMOTIONS · FACE #${f.id} (LARGEST IN VIEW) · ${esc(st.classifier)}, smoothed` : "EMOTIONS";
   $("bars").innerHTML = (st.emotions || []).map((e) => {
     const p = f && f.emotions ? f.emotions[e] : null;
     const top = f && f.dominant === e;

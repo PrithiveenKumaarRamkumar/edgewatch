@@ -30,7 +30,8 @@ from .tracking import FaceTracker
 
 # BGR colours per emotion for the stream overlay (the dashboard uses the same hues)
 COLORS = {"angry": (60, 60, 230), "disgust": (60, 160, 60), "fear": (190, 90, 170), "happy": (40, 210, 245),
-          "sad": (210, 130, 50), "surprise": (40, 150, 255), "neutral": (190, 190, 190)}
+          "sad": (210, 130, 50), "surprise": (40, 150, 255), "neutral": (190, 190, 190),
+          "contempt": (150, 110, 70)}
 FEELING = {"angry": "upset", "disgust": "uncomfortable", "fear": "worried", "sad": "sad"}
 CHECKIN = "{name}you seem {feeling}. Is everything alright?"
 DESCRIBE_PROMPT = ("This is a frame from a home camera. In one short sentence, describe the person's facial "
@@ -60,7 +61,7 @@ class EmotionPipeline:
         cv2.setNumThreads(int(threads) if str(threads) != "auto" else (1 if describe else 4))
         self.detector = make_detector(ecfg, self.models_dir)
         self.model = make_classifier(ecfg, self.models_dir)
-        self.tracker = FaceTracker(ecfg)
+        self.tracker = FaceTracker(ecfg, labels=getattr(self.model, "labels", EMOTIONS))
         self.min_face_px = int(ecfg.get("min_face_px", 40))
         self.align = bool(ecfg.get("align", True))
         self.expand = int(ecfg.get("expand_percentage", 0))
@@ -142,7 +143,7 @@ class EmotionPipeline:
             for tr in self.tracker.visible(t):
                 if tr.probs is not None:
                     self.logs["emotions"].write({"t": round(t, 2), "face": tr.id, "dominant": tr.dominant,
-                                                 "probs": {k: round(float(p), 4) for k, p in zip(EMOTIONS, tr.probs)}})
+                                                 "probs": {k: round(float(p), 4) for k, p in zip(self.tracker.labels, tr.probs)}})
         if t - self._last_perf >= 5.0:
             self._last_perf = t
             self.logs["perf"].write({"t": round(t, 1), "fps": round(self.fps.rate(), 2), "det_ms": summarize(list(self.det_ms)),
@@ -239,7 +240,7 @@ class EmotionPipeline:
                 "timeline": [list(x) for x in self.timeline if t - x[0] <= self.timeline_s],
                 "events": list(self.recent_events), "prompts": list(self.prompts),
                 "description": self.describer.last if self.describer else None,
-                "emotions": list(EMOTIONS), "negative": list(self.tracker.negative),
+                "emotions": list(self.tracker.labels), "negative": list(self.tracker.negative),
                 "settings": {"smoothing_s": self.tracker.smoothing_s, "hold_s": self.tracker.hold_s,
                              "checkin_after_s": self.tracker.checkin_after_s, "classify_fps": round(1 / self.cls_period, 1),
                              "timeline_s": self.timeline_s}}

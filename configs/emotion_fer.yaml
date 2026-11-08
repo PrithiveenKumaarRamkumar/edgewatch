@@ -1,0 +1,16 @@
+# Facial emotion recognition, FER-Plus flavour: MediaPipe's BlazeFace finds the faces and
+# vicksam/fer-model (FER-Plus, 8 emotions incl. contempt, 0.17M parameters) reads them. Same stream,
+# tracking, events and dashboard as configs/emotion.yaml (deepface's model + YuNet).
+#
+#   python -m edgewatch --config configs/emotion_fer.yaml emotion install         # BlazeFace + the others
+#   (once) convert the FER model: scripts/convert_fer_model.py  (docs/EMOTION_FER.md)
+#   python -m edgewatch --config configs/emotion_fer.yaml emotion run --source 0  # -> http://127.0.0.1:8765/
+base: emotion.yaml
+
+emotion:
+  detector: mediapipe                # BlazeFace short range (faces within ~2 m); yunet and haar still work
+  score_threshold: 0.5               # MediaPipe's default minimum detection confidence
+  backend: ferplus
+  ferplus_model: models/emotion/ferplus_pd.onnx   # or the author's .tflite where ai-edge-litert loads
+  expand_percentage: 0               # 0-30% margin changed 1-3 of 23 answers on test photos (docs/EMOTION_FER.md)
+  negative: [angry, disgust, fear, sad]

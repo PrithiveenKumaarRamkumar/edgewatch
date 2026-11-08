@@ -6,7 +6,9 @@ harness. Read **HANDOFF.md** first: project state, branches, measured results, d
 made, next steps. The numbers are in `docs/LOCAL.md`.
 
 - **Branch:**
-  - `local-cpu-emotion` is the newest: facial emotion recognition (`configs/emotion.yaml`,
+  - `local-cpu-emotion-fer` is the newest: the emotion profile with MediaPipe faces and the FER-Plus
+    model (`configs/emotion_fer.yaml`, `docs/EMOTION_FER.md`).
+  - `local-cpu-emotion`: facial emotion recognition (`configs/emotion.yaml`,
     `docs/EMOTION.md`, `python -m edgewatch emotion ...`), built on `local-cpu-laya`.
   - `local-cpu-laya` holds the fall pipeline with Laya.
   - `local-cpu` is the CPU laptop profile without Laya.

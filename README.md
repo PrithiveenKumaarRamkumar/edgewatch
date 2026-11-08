@@ -73,6 +73,11 @@ python -m edgewatch --config configs/emotion.yaml emotion run --source 0     # w
 
 See [docs/EMOTION.md](docs/EMOTION.md).
 
+A second flavour (branch `local-cpu-emotion-fer`, `configs/emotion_fer.yaml`) pairs MediaPipe's
+BlazeFace face detector (about 3× cheaper than YuNet here) with a custom FER-Plus model
+(vicksam/fer-model, 8 emotions including contempt, converted to ONNX). See
+[docs/EMOTION_FER.md](docs/EMOTION_FER.md).
+
 ## Design notes from the VisionLearning demo
 
 The original demo (a cloud pipeline over a 20 s window sampled at 4 fps) was measured frame by
