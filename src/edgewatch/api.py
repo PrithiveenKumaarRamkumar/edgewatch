@@ -65,6 +65,11 @@ def serve(pipeline, host: str = "127.0.0.1", port: int = 8765, dashboard: Path |
                     if jpeg is None:
                         return self._json(503, {"detail": "no frame yet"})
                     return self._send(200, jpeg, "image/jpeg")
+                if path == "/structure.jpg":  # the emotion profile's facial structure view
+                    jpeg = pipeline.structure_frame() if hasattr(pipeline, "structure_frame") else None
+                    if jpeg is None:
+                        return self._json(404, {"detail": "structure view is off (emotion.structure.enabled)"})
+                    return self._send(200, jpeg, "image/jpeg")
                 if path == "/events":
                     return self._events()
                 if path == "/stream.mjpg":

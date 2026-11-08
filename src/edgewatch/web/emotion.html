@@ -23,6 +23,13 @@
   @media (max-width: 900px) { main { grid-template-columns: 1fr; } }
   .video { background: #000; display: flex; align-items: flex-start; justify-content: center; }
   .video img { width: 100%; height: auto; display: block; }
+  .video.split { display: grid; grid-template-columns: 1fr 1fr; gap: 2px; }
+  @media (max-width: 900px) { .video.split { grid-template-columns: 1fr; } }
+  .video figure { margin: 0; position: relative; }
+  .video figcaption { padding: 4px 8px; color: var(--dim); font-size: 11px; letter-spacing: .06em; }
+  main.wide { grid-template-columns: minmax(0, 5fr) minmax(320px, 2fr); }
+  .metrics { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px 10px; }
+  .metrics span { display: block; color: var(--dim); font-size: 11px; }
   .panel { padding: 14px 16px; border-left: 1px solid var(--line); min-width: 0; }
   @media (max-width: 900px) { .panel { border-left: 0; border-top: 1px solid var(--line); } }
   .headline { font-size: 22px; letter-spacing: .04em; text-transform: uppercase; min-height: 1.4em; }
@@ -69,7 +76,11 @@
   <span class="dot" id="dot" title="live connection"></span>
 </header>
 <main>
-  <section class="video"><img id="stream" alt="live camera stream"></section>
+  <section class="video" id="video">
+    <figure><img id="stream" alt="live camera stream"><figcaption>CAMERA · EMOTIONS</figcaption></figure>
+    <figure class="hidden" id="structure-fig"><img id="structure" alt="facial landmarks and movement">
+      <figcaption id="structure-cap">FACIAL STRUCTURE</figcaption></figure>
+  </section>
   <section class="panel">
     <div class="headline" id="headline">Waiting for a face...</div>
     <div class="meta" id="headline-meta"></div>
@@ -103,6 +114,11 @@
       <div class="caption" id="caption"></div>
       <div style="margin-top:8px"><button id="voice" type="button">Enable voice</button>
         <span class="muted" style="font-size:11px">prompts are spoken by this browser; nothing listens for a reply</span></div>
+    </div>
+
+    <div class="card hidden" id="structure-card">
+      <h3 id="structure-title">FACE STRUCTURE</h3>
+      <div id="structure-faces" class="muted">no face</div>
     </div>
 
     <div class="card hidden" id="scene-card">
@@ -201,6 +217,21 @@ function render(st) {
     lastSpoken = pr.wall; speechSynthesis.speak(new SpeechSynthesisUtterance(pr.text));
   }
 
+  const sv = st.structure;
+  $("video").classList.toggle("split", !!sv);
+  document.querySelector("main").classList.toggle("wide", !!sv);
+  $("structure-fig").classList.toggle("hidden", !sv);
+  $("structure-card").classList.toggle("hidden", !sv);
+  if (sv) {
+    $("structure-cap").textContent = `FACIAL STRUCTURE · ${sv.name} · ${sv.fps}/s · ${sv.ms ?? "-"} ms`;
+    $("structure-title").textContent = `FACE STRUCTURE · ${sv.backend.toUpperCase()}`;
+    const names = {yaw: "YAW °", pitch: "PITCH °", roll: "ROLL °", motion: "MOTION (FACE W/S)", blink: "BLINK",
+                   jaw_open: "JAW OPEN", smile: "SMILE", brow_up: "BROW UP", eyes: "EYES FOUND", smiling: "SMILING", score: "SCORE"};
+    $("structure-faces").innerHTML = sv.error ? `error: ${esc(sv.error)}` : !sv.faces.length ? "no face" :
+      sv.faces.map((f, i) => `<div class="metrics">` + Object.keys(names).filter((k) => k in f).map((k) =>
+        `<div><span>${names[k]}</span>${esc(f[k])}</div>`).join("") + `</div>` +
+        (f.top ? `<div class="muted" style="margin:4px 0 8px">face ${i + 1}: ${f.top.map((b) => `  ${esc(b[0])} ${b[1]}`).join(", ")}</div>` : "")).join("");
+  }
   const d = st.description;
   $("scene-card").classList.toggle("hidden", !st.vlm);
   $("ask-card").classList.toggle("hidden", !st.vlm);
@@ -234,6 +265,20 @@ async function loadFrame() {
   } catch (e) { /* the server may be restarting */ }
 }
 async function frameLoop() { await loadFrame(); setTimeout(frameLoop, 60); }
+let lastStructUrl = null;
+async function loadStructure() {
+  if ($("structure-fig").classList.contains("hidden")) return;
+  try {
+    const r = await fetch(`/structure.jpg?ts=${Date.now()}`, {cache: "no-store"});
+    if (r.ok) {
+      const url = URL.createObjectURL(await r.blob());
+      $("structure").src = url;
+      if (lastStructUrl) URL.revokeObjectURL(lastStructUrl);
+      lastStructUrl = url;
+    }
+  } catch (e) { /* not ready yet */ }
+}
+async function structureLoop() { await loadStructure(); setTimeout(structureLoop, 80); }
 $("voice").onclick = () => {
   voiceOn = !voiceOn; $("voice").textContent = voiceOn ? "Voice on" : "Enable voice";
   lastSpoken = Date.now() / 1000;
@@ -249,8 +294,8 @@ $("ask").onsubmit = async (e) => {
   } catch (err) { $("answer").textContent = `error: ${err}`; }
 };
 if (SNAPSHOT) {
-  loadFrame(); fetch("/state").then((r) => r.json()).then(render).then(() => $("dot").classList.add("on"));
-} else { connect(); frameLoop(); }
+  loadFrame(); fetch("/state").then((r) => r.json()).then(render).then(loadStructure).then(() => $("dot").classList.add("on"));
+} else { connect(); frameLoop(); structureLoop(); }
 </script>
 </body>
 </html>

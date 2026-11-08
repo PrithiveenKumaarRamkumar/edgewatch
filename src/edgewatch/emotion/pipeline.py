@@ -39,7 +39,9 @@ DESCRIBE_PROMPT = ("This is a frame from a home camera. In one short sentence, d
 
 class EmotionPipeline:
     def __init__(self, settings, source=None, loop: bool = False, run_dir: str | Path | None = None,
-                 vlm_name: str | None = None):
+                 vlm_name: str | None = None, structure: str | None = None):
+        """structure: switch the facial structure view on with this backend (mediapipe | mtcnn | haar),
+        overriding emotion.structure."""
         cfg = settings.pipeline
         self.settings = settings
         self.ecfg = ecfg = cfg.get("emotion", {}) or {}
@@ -57,7 +59,9 @@ class EmotionPipeline:
         describe = bool(name) and str(name).lower() not in ("none", "off")
         threads = ecfg.get("opencv_threads", "auto")
         # measured on a 4-core laptop: YuNet 30 ms/frame with 4 threads, 38 ms with 2; a VLM needs 3 cores
-        cv2.setNumThreads(int(threads) if str(threads) != "auto" else (1 if describe else 4))
+        scfg_on = bool((ecfg.get("structure") or {}).get("enabled")) or bool(structure)
+        # a VLM needs 3 cores; the structure view's thread about one
+        cv2.setNumThreads(int(threads) if str(threads) != "auto" else (1 if describe else 2 if scfg_on else 4))
         self.detector = make_detector(ecfg, self.models_dir)
         self.model = make_classifier(ecfg, self.models_dir)
         self.tracker = FaceTracker(ecfg)
@@ -88,6 +92,14 @@ class EmotionPipeline:
         self._latest_img = None
         self._stop = threading.Event()
         self.describer = Describer(settings, name, dcfg, self) if describe else None
+        scfg = dict(ecfg.get("structure") or {})
+        if structure:
+            scfg.update(enabled=True, backend=structure)
+        self.structure = None
+        if scfg.get("enabled"):
+            from .structure import StructureView
+
+            self.structure = StructureView(scfg, self.models_dir, self.stream_max_side)
 
     # ------------------------------------------------------------ main loop
     def run(self, max_seconds: float | None = None) -> dict:
@@ -103,6 +115,8 @@ class EmotionPipeline:
         finally:
             self.finished = True
             self.camera.close()
+            if self.structure:
+                self.structure.close()
             if self.describer:
                 self.describer.close()
             for w in self.logs.values():
@@ -117,6 +131,8 @@ class EmotionPipeline:
         self.frames_seen += 1
         self.fps.tick()
         self._latest_img = img
+        if self.structure:  # its own thread; it takes the newest frame when it is free
+            self.structure.submit(img, t)
         t0 = time.perf_counter()
         faces = [f for f in self.detector.detect(img) if min(f.box[2], f.box[3]) >= self.min_face_px]
         self.det_ms.append((time.perf_counter() - t0) * 1e3)
@@ -214,6 +230,9 @@ class EmotionPipeline:
             self._frame_seq += 1
             self._frame_cv.notify_all()
 
+    def structure_frame(self) -> bytes | None:
+        return self.structure.jpeg if self.structure else None
+
     def wait_frame(self, last_seq: int, timeout: float = 1.0) -> tuple[bytes | None, int]:
         with self._frame_cv:
             if self._frame_seq <= last_seq:
@@ -239,6 +258,7 @@ class EmotionPipeline:
                 "timeline": [list(x) for x in self.timeline if t - x[0] <= self.timeline_s],
                 "events": list(self.recent_events), "prompts": list(self.prompts),
                 "description": self.describer.last if self.describer else None,
+                "structure": self.structure.state() if self.structure else None,
                 "emotions": list(EMOTIONS), "negative": list(self.tracker.negative),
                 "settings": {"smoothing_s": self.tracker.smoothing_s, "hold_s": self.tracker.hold_s,
                              "checkin_after_s": self.tracker.checkin_after_s, "classify_fps": round(1 / self.cls_period, 1),

@@ -61,6 +61,47 @@ optional, on a worker thread: the VLM (LFM2.5-VL-450M) describes the frame on em
 | `src/edgewatch/web/emotion.html` | The dashboard |
 | `configs/emotion.yaml` | Every setting, commented |
 
+## Facial structure view (optional)
+
+A second image next to the camera on the dashboard: facial landmarks or a face mesh, and how they
+move. Turn it on with `emotion run --structure mediapipe|mtcnn|haar`, or with
+`emotion.structure.enabled: true` in the config.
+
+```powershell
+python -m edgewatch --config configs/emotion.yaml emotion run --source 0 --structure mediapipe
+```
+
+| Backend | Draws | Numbers on the dashboard | Needs |
+|---|---|---|---|
+| `mediapipe` | MediaPipe Face Landmarker: a 478-point mesh (2,556 edges) | yaw, pitch and roll of the head (approximate), blink, jaw open, smile, brow up, the top 5 of its 52 blendshapes | `mediapipe` (installed with `--no-deps`, see EMOTION_FER.md on that branch); `face_landmarker.task`, 3.8 MB |
+| `mtcnn` | box and 5 points (eyes, nose tip, mouth corners) | roll, detection score | ONNX Runtime only. deepface's ONNX MTCNN networks (2 MB), with its NumPy pipeline vendored in `emotion/mtcnn.py` (MIT, attributed) |
+| `haar` | face, eye and smile boxes | eyes found, smiling | OpenCV's **contrib** build (`opencv-contrib-python-headless`); the cascades are downloaded |
+
+All three show movement:
+- each point's velocity since the last pass, as a short line that turns red as it speeds up;
+- the path of the face centre over the last 3 s;
+- `motion`, the mean point speed in face widths per second. Haar measures it from the face centre,
+  because its eye and smile boxes come and go.
+
+The model files are downloaded the first time a backend is used.
+
+**How it runs.** The view runs on its own thread: it takes the newest frame when it is free (5 passes a
+second by default) and never blocks the emotion loop. It does share the CPU, though. On the 4-core
+laptop, on battery, the 29-second test video gave:
+
+| `--structure` | Emotion-loop frames (of 435) | YuNet per frame (typical) | Structure pass |
+|---|---|---|---|
+| off | 337 | 43 ms | – |
+| mediapipe | 211 | 64 ms | 50 ms |
+| mtcnn | 229 | 64 ms | 151 ms |
+| haar | 215 | 65 ms | 153 ms |
+
+With the view on, `opencv_threads: auto` gives the face detector 2 threads instead of 4.
+
+**What each backend gets wrong.** On test photos, Haar's smile cascade was unreliable: it called a
+smiling face "not smiling" and a neutral one "smiling". MediaPipe's numbers were the most consistent;
+a smiling face scored 0.49–0.87 on smile.
+
 ## Why not call deepface directly
 
 The tracking and dashboard could wrap `DeepFace.analyze`. Two reasons to run deepface's model directly

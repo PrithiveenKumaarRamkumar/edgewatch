@@ -71,7 +71,8 @@ python -m edgewatch --config configs/emotion.yaml emotion install            # 7
 python -m edgewatch --config configs/emotion.yaml emotion run --source 0     # webcam -> http://127.0.0.1:8765/
 ```
 
-See [docs/EMOTION.md](docs/EMOTION.md).
+Add `--structure mediapipe|mtcnn|haar` to show a facial landmark / mesh view with head pose and movement
+next to the stream. See [docs/EMOTION.md](docs/EMOTION.md).
 
 ## Design notes from the VisionLearning demo
 
