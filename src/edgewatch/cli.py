@@ -259,13 +259,37 @@ def cmd_emotion(args) -> int:
     ecfg = s.pipeline.get("emotion", {}) or {}
     models_dir = s.path(ecfg.get("models_dir", "models/emotion"))
     if args.action == "install":
-        from .emotion.faces import install
+        from .emotion.faces import install, needed_files
 
-        for p in install(models_dir):
+        for p in install(models_dir, needed_files(ecfg)):
             print(f"  {p.name}: {p.stat().st_size / 1e6:.2f} MB")
+        if ecfg.get("backend") == "ferplus":
+            fer = s.path(ecfg.get("ferplus_model") or models_dir / "ferplus_pd.onnx")
+            print(f"  {fer.name}: " + (f"{fer.stat().st_size / 1e6:.2f} MB" if fer.exists() else
+                  "missing: convert it once with scripts/convert_fer_model.py (docs/EMOTION_FER.md)"))
+        return 0
+    if args.action == "record":
+        from .emotion.bench import record
+
+        record(s, args.source if args.source is not None else 0, args.seconds or 60,
+               Path(args.out or f"data/emotion/{time.strftime('%Y%m%d-%H%M%S')}.mp4"))
+        return 0
+    if args.action == "bench":
+        from .emotion.bench import bench
+
+        if not args.source:
+            sys.exit("emotion bench needs --source <video file> (record one with: emotion record)")
+        out = Path(args.out or s.path("runs") / f"{time.strftime('%Y%m%d-%H%M%S')}-emotion-bench")
+        r = bench(args.configs or ["configs/emotion.yaml", "configs/emotion_fer.yaml"], Path(args.source), s.root, out)
+        print((out / "report.md").read_text(encoding="utf-8"))
         return 0
     if args.action == "check":
         from .emotion.check import compare
+
+        if ecfg.get("backend", "onnx") != "onnx":
+            print("emotion check compares deepface's emotion graph with the deepface package (backend: onnx). "
+                  "For the ferplus model, scripts/convert_fer_model.py checks the ONNX file against its .tflite.")
+            return 1
 
         folder = Path(args.images)
         images = sorted(p for p in folder.iterdir() if p.suffix.lower() in (".jpg", ".jpeg", ".png"))
@@ -396,7 +420,9 @@ def main(argv=None) -> int:
     p.set_defaults(fn=cmd_laya)
 
     p = sub.add_parser("emotion", help="facial emotion recognition on a camera, streamed (configs/emotion.yaml)")
-    p.add_argument("action", choices=["install", "run", "check"])
+    p.add_argument("action", choices=["install", "run", "check", "record", "bench"])
+    p.add_argument("--configs", nargs="*", help="bench: configs to compare (default emotion.yaml and emotion_fer.yaml)")
+    p.add_argument("--out", help="record: the video file; bench: the report folder")
     p.add_argument("--source", help="run: camera index (0 = webcam), video file or URL")
     p.add_argument("--seconds", type=float)
     p.add_argument("--loop", action="store_true", help="loop a video file")

@@ -162,7 +162,7 @@ function render(st) {
       `a change must hold ${st.settings.hold_s} s · ${st.settings.classify_fps}/s per face` +
       (f.negative_for_s != null ? ` · negative for ${f.negative_for_s.toFixed(0)} s (check-in at ${st.settings.checkin_after_s} s)` : "");
   }
-  $("source").textContent = f ? `EMOTIONS · FACE #${f.id} (LARGEST IN VIEW) · ${esc(st.classifier)}, smoothed` : "EMOTIONS";
+  $("source").textContent = f ? `EMOTIONS · FACE #${f.id} (LARGEST IN VIEW) · ${st.classifier}, smoothed` : "EMOTIONS";
   $("bars").innerHTML = (st.emotions || []).map((e) => {
     const p = f && f.emotions ? f.emotions[e] : null;
     const top = f && f.dominant === e;

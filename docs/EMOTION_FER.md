@@ -102,6 +102,37 @@ only shows how the two models differ:
 **On the test video.** FER-Plus read the "sad" photo as neutral, about 97%. deepface had read it as
 sad, then angry. So this flavour made no check-in on that clip.
 
+## Comparing the two flavours
+
+This branch carries both configs, so one checkout compares them on identical frames:
+
+```powershell
+python -m edgewatch emotion record --source 0 --seconds 60 --out data/emotion/me.mp4
+python -m edgewatch emotion bench --source data/emotion/me.mp4
+#   default --configs configs/emotion.yaml configs/emotion_fer.yaml; report in runs/<time>-emotion-bench/
+```
+
+`emotion record` saves the webcam to a local video (`data/` is git-ignored). `emotion bench` plays that
+file through each config with every frame processed, no real-time skipping, and reports:
+- detector and model timings;
+- the frames a face was found in;
+- the emotion changes and check-ins;
+- the seconds per emotion;
+- the seconds on which the first two configs agree.
+
+Agreement is not accuracy: act emotions on purpose and note when, to score them.
+
+On the 29-second test video:
+
+| config | detector ms (typical) | emotion ms (typical) | fps, every frame | seconds by emotion |
+|---|---|---|---|---|
+| emotion.yaml (YuNet + deepface) | 43.0 | 9.9 | 11.6 | happy 12, angry 7, sad 5, neutral 4 |
+| emotion_fer.yaml (MediaPipe + FER-Plus) | 10.5 | 6.2 | 22.5 | neutral 16, happy 11 |
+
+They agreed on 15 of the 27 seconds that both read. `emotion check` compares only deepface's graph
+with the deepface package (`backend: onnx`). For the FER model, `scripts/convert_fer_model.py` is the
+check against its `.tflite`.
+
 ## Limits
 
 - **Not run on the webcam:** that would switch on the user's camera, so it is left to the user.

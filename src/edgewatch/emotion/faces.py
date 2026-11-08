@@ -39,6 +39,14 @@ def model_path(models_dir: str | Path, key: str) -> Path:
     return Path(models_dir) / MODEL_FILES[key][0]
 
 
+def needed_files(ecfg: dict) -> list[str]:
+    """The MODEL_FILES a profile uses: its face detector, and deepface's emotion graph for backend onnx
+    (the ferplus model is converted locally, the deepface backend downloads its own)."""
+    keys = {"yunet": ["yunet"], "mediapipe": ["blazeface"], "haar": ["haar_face", "haar_eye"]}.get(
+        ecfg.get("detector", "yunet"), [])
+    return (["emotion"] if ecfg.get("backend", "onnx") == "onnx" else []) + keys
+
+
 def install(models_dir: str | Path, keys=None) -> list[Path]:
     """Download the model files that are missing (each from its first URL that works)."""
     from ..models import download

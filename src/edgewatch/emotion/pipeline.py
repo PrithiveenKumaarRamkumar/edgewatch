@@ -32,7 +32,7 @@ from .tracking import FaceTracker
 COLORS = {"angry": (60, 60, 230), "disgust": (60, 160, 60), "fear": (190, 90, 170), "happy": (40, 210, 245),
           "sad": (210, 130, 50), "surprise": (40, 150, 255), "neutral": (190, 190, 190),
           "contempt": (150, 110, 70)}
-FEELING = {"angry": "upset", "disgust": "uncomfortable", "fear": "worried", "sad": "sad"}
+FEELING = {"angry": "upset", "disgust": "uncomfortable", "fear": "worried", "sad": "sad", "contempt": "displeased"}
 CHECKIN = "{name}you seem {feeling}. Is everything alright?"
 DESCRIBE_PROMPT = ("This is a frame from a home camera. In one short sentence, describe the person's facial "
                    "expression and what they are doing.")
@@ -60,7 +60,7 @@ class EmotionPipeline:
         # measured on a 4-core laptop: YuNet 30 ms/frame with 4 threads, 38 ms with 2; a VLM needs 3 cores
         cv2.setNumThreads(int(threads) if str(threads) != "auto" else (1 if describe else 4))
         self.detector = make_detector(ecfg, self.models_dir)
-        self.model = make_classifier(ecfg, self.models_dir)
+        self.model = make_classifier(ecfg, self.models_dir, root=settings.root)
         self.tracker = FaceTracker(ecfg, labels=getattr(self.model, "labels", EMOTIONS))
         self.min_face_px = int(ecfg.get("min_face_px", 40))
         self.align = bool(ecfg.get("align", True))
@@ -82,6 +82,7 @@ class EmotionPipeline:
         self.prompts: deque = deque(maxlen=10)
         self.counts: dict[str, int] = {}
         self.faces_seen = 0
+        self.frames_with_face = 0
         self._last_stream, self._last_perf, self._last_log = -1e9, -1e9, -1e9
         self._frame_cv = threading.Condition()
         self._frame_jpeg: bytes | None = None
@@ -104,6 +105,8 @@ class EmotionPipeline:
         finally:
             self.finished = True
             self.camera.close()
+            if hasattr(self.detector, "close"):  # MediaPipe holds a native graph and threads
+                self.detector.close()
             if self.describer:
                 self.describer.close()
             for w in self.logs.values():
@@ -121,6 +124,7 @@ class EmotionPipeline:
         t0 = time.perf_counter()
         faces = [f for f in self.detector.detect(img) if min(f.box[2], f.box[3]) >= self.min_face_px]
         self.det_ms.append((time.perf_counter() - t0) * 1e3)
+        self.frames_with_face += bool(faces)
         pairs = self.tracker.match(faces, t)
         due = [(tr, f) for tr, f in pairs if self.tracker.due(tr, t, self.cls_period)]
         crops = [(tr, face_crop(img, f, self.expand, self.align)) for tr, f in due]

@@ -162,7 +162,7 @@ def fake_pipeline(monkeypatch, tmp_path):
 
     monkeypatch.setattr(P, "open_camera", lambda cfg, source, loop=False: FakeCamera())
     monkeypatch.setattr(P, "make_detector", lambda ecfg, d: FakeDetector())
-    monkeypatch.setattr(P, "make_classifier", lambda ecfg, d: FakeModel())
+    monkeypatch.setattr(P, "make_classifier", lambda ecfg, d, **kw: FakeModel())
     s = Settings.load("configs/emotion.yaml", root=ROOT)
     s.pipeline["emotion"].update({"checkin_after_s": 2.0, "describe": {"vlm": "none"}})
     return P.EmotionPipeline(s, run_dir=tmp_path / "run")

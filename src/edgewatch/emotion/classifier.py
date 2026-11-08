@@ -45,6 +45,19 @@ def preprocess(face_bgr: np.ndarray) -> np.ndarray:
     return cv2.resize(gray, (48, 48))
 
 
+def ort_session(path: str | Path, threads: int = 1):
+    """A CPU session for a small model: few threads, no spinning, so it leaves the cores to the face
+    detector and the VLM (opencv_threads: auto)."""
+    from .. import winrt
+
+    ort = winrt.import_onnxruntime()
+    so = ort.SessionOptions()
+    so.intra_op_num_threads = int(threads or 1)
+    so.inter_op_num_threads = 1
+    so.add_session_config_entry("session.intra_op.allow_spinning", "0")
+    return ort.InferenceSession(str(path), so, providers=["CPUExecutionProvider"])
+
+
 class EmotionModel:
     """deepface's emotion graph on ONNX Runtime. predict(crops) -> (n, 7) probabilities (rows sum to 1)."""
 
@@ -52,17 +65,10 @@ class EmotionModel:
     labels = EMOTIONS
 
     def __init__(self, path: str | Path, threads: int = 1):
-        from .. import winrt
-
         if not Path(path).exists():
             raise FileNotFoundError(f"{path} missing: python -m edgewatch emotion install")
-        ort = winrt.import_onnxruntime()
-        so = ort.SessionOptions()
-        so.intra_op_num_threads = int(threads or 1)
-        so.inter_op_num_threads = 1
-        so.add_session_config_entry("session.intra_op.allow_spinning", "0")
         t0 = time.perf_counter()
-        self.session = ort.InferenceSession(str(path), so, providers=["CPUExecutionProvider"])
+        self.session = ort_session(path, threads)
         self.load_s = time.perf_counter() - t0
         self.input = self.session.get_inputs()[0].name
 
@@ -98,20 +104,18 @@ class FerPlusModel:
             raise FileNotFoundError(f"{path} missing: convert it with scripts/convert_fer_model.py (docs/EMOTION_FER.md)")
         t0 = time.perf_counter()
         if path.suffix == ".tflite":
-            from ai_edge_litert.interpreter import Interpreter
+            try:
+                from ai_edge_litert.interpreter import Interpreter
+            except ImportError as e:
+                raise RuntimeError("a .tflite ferplus_model needs LiteRT: pip install ai-edge-litert (it does not load on "
+                                   "every Windows machine; the converted .onnx always works)") from e
 
             self._it = Interpreter(model_path=str(path), num_threads=int(threads or 1))
             self._it.allocate_tensors()
             self._in, self._out = self._it.get_input_details()[0]["index"], self._it.get_output_details()[0]["index"]
             self.session, self.name = None, "fer-plus (tflite)"
         else:
-            from .. import winrt
-
-            ort = winrt.import_onnxruntime()
-            so = ort.SessionOptions()
-            so.intra_op_num_threads = int(threads or 1)
-            so.add_session_config_entry("session.intra_op.allow_spinning", "0")
-            self.session = ort.InferenceSession(str(path), so, providers=["CPUExecutionProvider"])
+            self.session = ort_session(path, threads)
             self.input, self.name = self.session.get_inputs()[0].name, "fer-plus (onnx)"
         self.load_s = time.perf_counter() - t0
 
@@ -161,7 +165,9 @@ class DeepFaceBackend:
         return p / np.maximum(p.sum(axis=1, keepdims=True), 1e-12)
 
 
-def make_classifier(ecfg: dict, models_dir: str | Path):
+def make_classifier(ecfg: dict, models_dir: str | Path, root: str | Path | None = None):
+    """root: the Settings root that a relative emotion.ferplus_model is resolved against (default: the
+    current directory)."""
     from .faces import model_path
 
     backend = ecfg.get("backend", "onnx")
@@ -170,8 +176,6 @@ def make_classifier(ecfg: dict, models_dir: str | Path):
     if backend == "deepface":
         return DeepFaceBackend(ecfg.get("deepface_detector", "skip"), ecfg.get("align", True))
     if backend == "ferplus":
-        from ..config import find_root
-
-        p = Path(ecfg.get("ferplus_model", Path(models_dir) / "ferplus_pd.onnx")).expanduser()
-        return FerPlusModel(p if p.is_absolute() else find_root() / p, ecfg.get("threads", 1))
+        p = Path(ecfg.get("ferplus_model") or Path(models_dir) / "ferplus_pd.onnx").expanduser()
+        return FerPlusModel(p if p.is_absolute() or root is None else Path(root) / p, ecfg.get("threads", 1))
     raise ValueError(f"emotion.backend must be onnx, ferplus or deepface, not {backend!r}")

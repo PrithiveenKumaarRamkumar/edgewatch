@@ -83,7 +83,14 @@ class FaceTracker:
         self.enter_after_s = float(cfg.get("enter_after_s", 0.5))
         self.smoothing_s = float(cfg.get("smoothing_s", 0.5))
         self.hold_s = float(cfg.get("hold_s", 0.8))
-        self.negative = tuple(cfg.get("negative", NEGATIVE))
+        wanted = tuple(cfg.get("negative", NEGATIVE))
+        unknown = [e for e in wanted if e not in self.labels]
+        if unknown:  # a typo or a label this model lacks would silently never trigger a check-in
+            import sys
+
+            print(f"[edgewatch] emotion.negative: {unknown} not among this model's labels {list(self.labels)}; "
+                  "ignored", file=sys.stderr)
+        self.negative = tuple(e for e in wanted if e in self.labels)
         self.checkin_after_s = float(cfg.get("checkin_after_s", 10))
         self.checkin_cooldown_s = float(cfg.get("checkin_cooldown_s", 60))
         self.tracks: dict[int, FaceTrack] = {}

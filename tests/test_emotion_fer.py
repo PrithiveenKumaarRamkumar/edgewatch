@@ -68,7 +68,7 @@ def test_pipeline_uses_the_classifiers_labels(monkeypatch, tmp_path):
 
     monkeypatch.setattr(P, "open_camera", lambda cfg, source, loop=False: FakeCamera())
     monkeypatch.setattr(P, "make_detector", lambda ecfg, d: FakeDetector())
-    monkeypatch.setattr(P, "make_classifier", lambda ecfg, d: Contempt())
+    monkeypatch.setattr(P, "make_classifier", lambda ecfg, d, **kw: Contempt())
     pipe = P.EmotionPipeline(Settings.load("configs/emotion_fer.yaml", root=ROOT), run_dir=tmp_path / "run")
     pipe.run()
     st = pipe.state()
@@ -86,3 +86,26 @@ def test_real_mediapipe_and_ferplus():
     assert MediaPipeDetector(MODELS / "blaze_face_short_range.tflite").detect(np.zeros((480, 640, 3), np.uint8)) == []
     p = FerPlusModel(MODELS / "ferplus_pd.onnx").predict([np.random.default_rng(1).integers(0, 256, (120, 100, 3), dtype=np.uint8)])
     assert p.shape == (1, 8) and abs(p.sum() - 1) < 1e-6
+
+
+def test_negative_labels_the_model_lacks_are_dropped_with_a_warning(capsys):
+    from edgewatch.emotion.tracking import FaceTracker
+
+    tk = FaceTracker({"negative": ["sad", "anger", "contempt"]})  # deepface labels: no "anger", no "contempt"
+    assert tk.negative == ("sad",) and "anger" in capsys.readouterr().err
+    assert FaceTracker({"negative": ["sad", "contempt"]}, labels=FERPLUS_LABELS).negative == ("sad", "contempt")
+
+
+def test_install_fetches_only_what_the_profile_uses():
+    from edgewatch.emotion.faces import needed_files
+
+    assert needed_files({"detector": "yunet", "backend": "onnx"}) == ["emotion", "yunet"]
+    assert needed_files({"detector": "mediapipe", "backend": "ferplus"}) == ["blazeface"]
+    assert needed_files({"detector": "haar", "backend": "deepface"}) == ["haar_face", "haar_eye"]
+
+
+def test_relative_ferplus_path_resolves_against_the_settings_root(mean_model):
+    from edgewatch.emotion.classifier import make_classifier
+
+    m = make_classifier({"backend": "ferplus", "ferplus_model": mean_model.name}, "unused", root=mean_model.parent)
+    assert m.name == "fer-plus (onnx)"
