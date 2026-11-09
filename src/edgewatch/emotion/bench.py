@@ -7,6 +7,11 @@ record saves webcam frames to a video (local only; data/ is git-ignored). bench 
 each config's whole pipeline with every frame processed (no real-time skipping), so both see identical
 frames, and reports speed, how often a face was found, and how often the flavours agree second by
 second. Agreement is not accuracy: label the clip (say which emotion you acted when) to score them.
+
+--states also saves, per config, what GET /state would have served every `states_every_s` of clip
+time (states.jsonl: faces with boxes and every emotion's probability, the events, the picture size).
+Consumers that poll /state live, such as IRO's decider (iro-autonomy: python -m iro laya-bench),
+replay those files to compare the flavours on identical frames.
 """
 from __future__ import annotations
 
@@ -43,7 +48,29 @@ def record(settings, source, seconds: float, out: Path) -> Path:
     return out
 
 
-def bench(config_paths: list[str], source: Path, root: Path, out_dir: Path) -> dict:
+STATE_SKIP = ("timeline", "prompts", "structure", "settings")  # not needed to replay /state
+
+
+def record_states(p, path: Path, every_s: float):
+    """Wrap p.step so the /state snapshot is appended to path every every_s of clip time."""
+    f = open(path, "w", encoding="utf-8")
+    step, last = p.step, [-1e9]
+
+    def stepped(img, frame_t):
+        events = step(img, frame_t)
+        if p.now_t - last[0] >= every_s - 1e-6:  # frame times are floats
+            last[0] = p.now_t
+            st = {k: v for k, v in p.state().items() if k not in STATE_SKIP}
+            h, w = img.shape[:2]
+            st["frame_size"] = [w, h]
+            f.write(json.dumps(st, default=str) + "\n")
+        return events
+
+    p.step = stepped
+    return f
+
+
+def bench(config_paths: list[str], source: Path, root: Path, out_dir: Path, states_every_s: float | None = None) -> dict:
     from ..config import Settings
     from .pipeline import EmotionPipeline
 
@@ -57,8 +84,13 @@ def bench(config_paths: list[str], source: Path, root: Path, out_dir: Path) -> d
         e.setdefault("describe", {})["vlm"] = "none"
         name = Path(cfg).stem
         p = EmotionPipeline(s, source=str(source), run_dir=out_dir / name)
+        states = record_states(p, out_dir / name / "states.jsonl", states_every_s) if states_every_s else None
         t0 = time.perf_counter()
-        summary = p.run()
+        try:
+            summary = p.run()
+        finally:
+            if states:
+                states.close()
         wall = time.perf_counter() - t0
         per_s = {int(t): emo for t, _, emo, _ in p.timeline}
         shares = Counter(v for v in per_s.values() if v)
@@ -67,7 +99,8 @@ def bench(config_paths: list[str], source: Path, root: Path, out_dir: Path) -> d
             "frames": summary["frames"], "frames_with_face": p.frames_with_face, "faces_seen": summary["faces_seen"],
             "detector_ms": summary["detector_ms"], "emotion_ms": summary["emotion_ms"],
             "fps": round(summary["frames"] / max(wall, 1e-9), 1), "events": summary["events"],
-            "seconds_by_emotion": dict(shares.most_common()), "per_second": per_s})
+            "seconds_by_emotion": dict(shares.most_common()), "per_second": per_s,
+            "states": str(out_dir / name / "states.jsonl") if states else None})
         print(f"{name}: {summary['frames']} frames in {wall:.1f} s", flush=True)
     agree = None
     if len(results) >= 2:

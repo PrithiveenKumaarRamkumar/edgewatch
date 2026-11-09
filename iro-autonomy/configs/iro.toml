@@ -1,0 +1,152 @@
+# IRO autonomy: the body service (python -m iro body).
+# It owns the boards, runs the reflexes and the decider (Laya picking scenes), tells the ZeroClaw
+# agent what matters, and arbitrates: teleop > agent > decider > reflex, with stop always allowed.
+
+[backend]
+kind = "pi"                      # pi: Vaidehi's ~/pi drivers and Director; sim: print only (laptop)
+pi_dir = "~/pi"
+head_speed = 55                  # scenes.py HEAD_SPEED (about PWM 199)
+
+[control]                        # used by the MCP server, the teleop client and ZeroClaw's replies
+host = "127.0.0.1"               # no authentication: keep it on loopback
+port = 8770
+
+[arbiter]
+teleop_hold_s = 30               # autonomy waits this long after the operator's last key
+agent_lease_s = 8                # after the agent's scene ends, reflexes still leave its expression alone
+allow_agent_drive = false        # keep false until IRO has safety sensors (architecture doc, phase 4)
+agent_drive_max_speed = 30       # when allowed: wheel speed (-100..100) and the longest move
+agent_drive_max_ms = 800
+teleop_drive_max_ms = 1500
+
+[perception]                     # edgewatch, emotion profile (branch local-cpu-emotion-fer). Which emotion
+                                 # model it runs is IRO_EMOTION_CONFIG in ~/.config/iro/iro.env:
+                                 # configs/emotion_fer.yaml (MediaPipe + FER-Plus, light) or
+                                 # configs/emotion.yaml (YuNet + deepface, wider spread of scores)
+enabled = true
+url = "http://127.0.0.1:8765"
+poll_hz = 10
+frame_width = 640                # fallback; the real size is read from edgewatch's /frame.jpg
+frame_height = 480
+stale_after_s = 2                # no new camera frame for this long: no faces
+
+[tracking]                       # reflex: keep the closest face in the middle of the picture
+enabled = true
+deadband = 0.12                  # |x| (0 = middle, 1 = edge of the picture) below this counts as centred
+eyes_band = 0.35                 # up to here only the eyes look; beyond it the head turns too
+step_gain_ms = 260               # head step = gain x |x| ms, between step_ms_min and step_ms_max
+step_ms_min = 70
+step_ms_max = 220
+min_step_interval_s = 0.7        # let the picture settle between head steps
+look_refresh_s = 2.5             # the firmware's LOOK lasts 3 s
+max_offset_ms = 1400             # dead-reckoned limit each side (the head has hard stops, no sensor)
+lost_recenter_s = 6              # face gone this long: head back to centre
+head_sign = 1                    # -1 if the head turns away from the face
+look_sign = 1                    # -1 if the eyes look away from the face
+
+[reflex]
+mirror = true                    # play a scene when the closest face settles on an emotion
+greet = true                     # small hello when a face arrives
+min_confidence = 0.55
+scene_gap_s = 4                  # at least this long between two reflex scenes
+same_emotion_cooldown_s = 20     # don't answer the same emotion again sooner than this
+greet_cooldown_s = 120
+checkin_fallback = true          # comfort by reflex when a check-in cannot reach the agent
+
+[reflex.scenes]                  # emotion -> IRO scene ("" = no reaction); also the decider's answer when Laya is unsure
+happy = "happy"
+surprise = "ooh"
+sad = "comfort"
+fear = "comfort"
+angry = "comfort"
+disgust = "huh"
+contempt = "huh"                 # FER-Plus only
+neutral = ""
+
+[decider]                        # Laya picks the scene from a short menu per situation (src/iro/decider.py)
+enabled = true                   # if Laya cannot start, the reflex table above picks scenes, as before
+edgewatch_dir = "~/edgewatch"    # its .venv runs Laya (laya_worker.py); its models/laya/en holds the model
+python = ""                      # default: <edgewatch_dir>/.venv/bin/python
+model_dir = ""                   # default: <edgewatch_dir>/models/laya/en
+precision = "int8"               # int8 (0.78 GB) or fp32 (1.58 GB, slower)
+threads = 2                      # leave cores for edgewatch and the listener
+load_timeout_s = 180
+decide_timeout_s = 20
+replace_reflex_scenes = true     # while Laya runs, greetings and mirroring are its job
+instructions = "IRO is a small, cute companion robot that only makes sounds and faces. Pick what IRO does now for the person."
+min_probability = 0.45           # Laya's top answer below this: unsure
+unsure = "table"                 # unsure or failed: play reflex.scenes' answer ("table") or nothing ("nothing")
+max_age_s = 6                    # an answer later than this after the situation is dropped (stale)
+min_gap_s = 6                    # between two decisions
+emotion_hold_s = 1.0             # a face must hold an emotion this long (after edgewatch's 0.8 s)
+emotion_min_confidence = 0.5
+watching_after_s = 15            # a calm face this long: "watching"
+alone_after_s = 600              # nobody this long: "alone"
+engaged_min_s = 30               # "left" only after a visit this long
+situation_cooldown_s = 60        # the same situation for the same face again after this
+log = "~/.local/share/iro/decisions.jsonl"   # decisions, and the operator's teleop scenes (training data)
+
+[decider.menus]                  # page 8's scenes per situation, plus "nothing"; sleep, wake, ack,
+                                 # tired_mind and answer are never offered
+arrived = ["hello", "happy", "ooh", "shy", "nothing"]
+happy = ["happy", "laugh", "excited", "cheer", "nothing"]
+sad = ["comfort", "listen", "shy", "nothing"]
+angry = ["shy", "comfort", "huh", "nothing"]
+fear = ["comfort", "listen", "shy", "nothing"]
+surprise = ["ooh", "surprised", "huh", "excited", "nothing"]
+disgust = ["huh", "shy", "nothing"]
+contempt = ["huh", "shy", "nothing"]
+watching = ["hello", "listen", "ooh", "think", "nothing"]
+left = ["bye", "sad", "nothing"]
+alone = ["idle", "tired", "nothing"]
+
+[decider.never]                  # never played at a face showing this emotion, whatever the menu or Laya says
+sad = ["annoyed", "huff", "no", "laugh", "cheer", "excited"]
+angry = ["annoyed", "huff", "no", "laugh", "cheer"]
+fear = ["annoyed", "huff", "no", "laugh", "cheer", "excited", "surprised"]
+disgust = ["annoyed", "huff"]
+contempt = ["annoyed", "huff"]
+
+[sound_direction]                # reflex: turn toward a voice when nobody is in view (both head mics)
+enabled = false                  # turn on after `python -m iro hear-where` shows sensible angles
+device = "iro_mics"              # ALSA capture device, stereo; configs/asound.conf.example shares the mics
+rate = 48000
+window_s = 0.128
+mic_spacing_m = 0.08             # MEASURE the distance between the two mic holes
+swap_channels = false            # true if voices from the right read as negative angles
+band_hz = [300, 3400]            # speech band
+min_snr = 3.0                    # louder than the background by this factor
+min_rms = 150                    # and above this absolute level (int16)
+min_sharpness = 12               # GCC-PHAT peak sharpness; noise scores 2-6
+consistent_windows = 3           # windows that must agree ...
+consistent_s = 0.6               # ... within this long ...
+spread_deg = 20                  # ... within this many degrees
+refractory_s = 1.5
+turn_min_deg = 20                # closer to straight ahead: leave it to the camera
+head_deg_per_s = 60              # CALIBRATE: degrees per second of head turn at head_speed
+max_turn_ms = 1500
+only_without_face = true         # don't turn away from someone already in view
+turn_cooldown_s = 4
+
+[speech]                         # ~/pi's Listener (Vosk) and emotion_bank, as companion.py used them
+enabled = true
+ack = true                       # react at once: the feeling's scene, else a blink and a boop
+wake_phrases = ["wake up", "hello iro", "hey iro", "hi iro", "good morning"]
+
+[bridge]                         # observations -> ZeroClaw's webhook channel; replies <- /agent/reply
+enabled = true
+webhook_url = "http://127.0.0.1:8771/iro"
+secret_env = "IRO_WEBHOOK_SECRET"
+secret_file = "~/.config/iro/webhook_secret"   # written by scripts/install_pi.sh; same as ZeroClaw's
+sender = "iro-senses"
+thread_id = "iro"
+timeout_s = 5
+reply_timeout_s = 120            # one turn at a time: wait this long for the agent's reply at most
+min_gap_s = 20                   # between two emotion observations
+emotion_hold_s = 3               # the closest face must hold an emotion this long to be worth a turn
+emotion_min_confidence = 0.6
+arrival_after_s = 300            # a face after nobody for this long is "someone came"
+left_after_s = 5
+engaged_min_s = 30               # "the person left" only after a visit at least this long
+quiet_after_s = 600              # nobody seen or heard for this long: tell the agent (it may sleep)
+speech_min_words = 2

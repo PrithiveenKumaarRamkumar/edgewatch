@@ -1,32 +1,53 @@
-I'm continuing development of edgewatch on a new machine, in a fresh Claude Code session. The earlier
-sessions ran on another laptop, so you have no memory of them; the repo carries everything you need.
-Repo: https://github.com/PrithiveenKumaarRamkumar/edgewatch (private). Two branches are in use:
-local-cpu-laya (fall detection with Laya) and local-cpu-emotion (facial emotion recognition, built on
-local-cpu-laya). I'll say which one I want to work on; if I don't, ask.
+I'm continuing development in a fresh Claude Code session on a new machine. The earlier sessions ran on another laptop, which I no longer have access to, so you have no memory of them. The repo carries everything you need.
 
-Please:
+Repo: https://github.com/PrithiveenKumaarRamkumar/edgewatch (private). The newest branch is iro-autonomy-handoff. It contains all the earlier branches' work plus:
+- my IRO robot's autonomy (iro-autonomy/);
+- the handoff from the old laptop (handoff/).
 
-1. If this folder does not contain the repo yet, clone it. Then check out the branch and read
-   HANDOFF.md first, then CLAUDE.md, docs/LOCAL.md (fall), docs/EMOTION.md (emotion) and README.md.
+Other branches, in history order: main (Pi 5 + Hailo design), local-cpu, local-cpu-laya (fall detection with Laya), local-cpu-emotion (facial emotion recognition), local-cpu-emotion-fer (FER-Plus flavour). Unless I say otherwise, work on iro-autonomy-handoff.
 
-2. Look at this machine: OS, CPU and GPU, RAM, free disk, Python version, whether a webcam is
-   present, and whether PyTorch and llama.cpp binaries could run here. Tell me which of the old
-   laptop's restrictions listed in HANDOFF.md still apply, and what new options this machine opens.
+Context in one paragraph: I'm building IRO, a replica of One Kind Artifact's Oka Mushroom Mori companion robot (Raspberry Pi 5 plus two ESP32 boards: wheels, head lift and turn, two round eye screens, a USB camera, two I2S mics, a speaker). Its existing teleop software is documented in handoff/assets/IRO_Architecture_pi.pdf, and that code (~/pi) lives only on the robot. We built autonomy with a manual teleop override, and IRO stays sounds-only (no speech, no conversation):
+- edgewatch's emotion profile is the eyes, with a switch between FER-Plus (light) and deepface (wider spread of emotion scores);
+- the iro-autonomy body service owns the boards, runs fast reflexes and an arbiter, and runs a Laya decider that picks one of IRO's 25 scenes from short per-situation menus;
+- an optional ZeroClaw agent on a local Ollama model sits off the reaction path.
 
-3. Set up the environment as HANDOFF.md describes. That means:
-   - a venv, then pip install -e ".[cv,dev,local]";
-   - the YOLOv8n ONNX model;
-   - the lfm25-vl-450m-ort-q4-vq8 VLM;
+Please do this, in order:
+
+1. If this folder doesn't contain the repo yet, clone it. Then: git checkout iro-autonomy-handoff
+2. Read, in this order:
+   - handoff/README.md (the main handoff: decisions and their reasons, measured numbers, what is unverified, setup on a new machine, next steps, how I like to work);
+   - HANDOFF.md (edgewatch itself: fall pipeline, Laya, emotion profile, the old laptop's restrictions);
+   - CLAUDE.md;
+   - iro-autonomy/README.md;
+   - iro-autonomy/CLAUDE.md;
+   - handoff/codex-review.md;
+   - the notes in handoff/memory/.
+   Docs for later, when a topic comes up: docs/LOCAL.md, docs/EMOTION.md, docs/EMOTION_FER.md.
+   Then save the memories that still apply into your own memory for this machine.
+3. Look at this machine: OS, CPU and GPU, RAM, free disk, Python version, whether a webcam is present, and whether PyTorch and llama.cpp binaries could run here. Tell me which of the old laptop's restrictions in HANDOFF.md still apply, and what new options this machine opens (for example, fine-tuning Laya with PyTorch).
+4. Set up the environment, following "Setting up the new machine" in handoff/README.md and HANDOFF.md:
+   - edgewatch's venv with pip install -e ".[cv,dev,local]", plus mediapipe as described;
+   - emotion install for configs/emotion.yaml and configs/emotion_fer.yaml;
+   - copy handoff/assets/ferplus_pd.onnx to models/emotion/;
    - laya install;
-   - on local-cpu-emotion: emotion install (7.4 MB).
-   Ask me before any single download over 2 GB. The demo video is not in git: if
-   ~/Downloads/VisionLearning_Project.mp4 is missing, ask me for it before running demo-set.
+   - iro-autonomy's own venv with pip install -e ".[test]".
+   For the fall pipeline, copy handoff/assets/VisionLearning_Project.mp4 to ~/Downloads/, then run demo-set, the YOLOv8n ONNX model and the lfm25-vl-450m-ort-q4-vq8 VLM. Ask me before any single download over 2 GB, or if disk or network looks tight.
+5. Verify, and report each result with its conditions (power, threads):
+   - edgewatch tests (python -m pytest -q);
+   - laya check --model laya-en-fp32 --limit 3 (must print PASS);
+   - iro-autonomy tests (83 must pass);
+   - in iro-autonomy: python -m iro --backend sim --set 'decider.edgewatch_dir=".."' doctor (it times one Laya decision);
+   - python -m iro --set 'decider.edgewatch_dir=".."' laya-bench --video ../handoff/assets/faces_test.mp4.
+   Compare with the old laptop's numbers in handoff/README.md.
+6. Summarize what works here and recommend the next step from "Next steps" in handoff/README.md. Wait for my go-ahead before long benchmarks or big changes.
 
-4. Verify: run the tests, `doctor` with configs/local.yaml, and
-   `laya check --model laya-en-fp32 --limit 3` (it must print PASS). Report the results.
-
-5. Summarize what works here, recommend the next step from HANDOFF.md's list, and wait for my
-   go-ahead before long benchmarks or big changes.
-
-Don't commit or push unless I ask. Keep new work on the branch I picked, or on a new branch for a new
-direction.
+Rules I work by:
+- Commit or push only when I ask; new directions get a new branch.
+- Measure before claiming, and record the conditions.
+- Never switch on my webcam or microphone without asking.
+- Keep arbiter.allow_agent_drive off, stop always allowed, and teleop always winning, unless I ask otherwise.
+- Keep the control API on 127.0.0.1.
+- Never put secrets in git.
+- Keep the repo private: handoff/assets holds unlicensed weights and footage of people.
+- Use LF line endings.
+- Don't work around security policies.

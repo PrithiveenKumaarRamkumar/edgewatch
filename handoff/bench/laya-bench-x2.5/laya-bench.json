@@ -1,0 +1,294 @@
+{
+  "video": null,
+  "laya": "laya-en-int8",
+  "latency_scale": 2.5,
+  "config": "C:\\Users\\ramkumar.pri\\iro-autonomy\\configs\\iro.toml",
+  "results": {
+    "deepface": {
+      "states": "C:\\Users\\ramkumar.pri\\AppData\\Local\\Temp\\claude\\cfb45bbe53f528f3\\bea0ccda-20a0-4021-bb1e-d85c8fc49f01\\scratchpad\\laya-bench-1\\edgewatch\\emotion\\states.jsonl",
+      "classifier": "deepface-emotion (onnx)",
+      "detector": "yunet",
+      "seconds": 28.8,
+      "snapshots": 145,
+      "faces": 5,
+      "seconds_by_emotion": {
+        "happy": 11.2,
+        "angry": 7.2,
+        "sad": 5.0,
+        "neutral": 4.2
+      },
+      "mean_top_probability": 0.712,
+      "mean_entropy": 0.356,
+      "situations": {
+        "arrived": 2,
+        "sad": 1,
+        "angry": 1
+      },
+      "outcomes": {
+        "played": 2,
+        "dropped": 2
+      },
+      "played": {
+        "happy": 1,
+        "comfort": 1
+      },
+      "played_by_laya": 1,
+      "played_by_table": 1,
+      "laya_ms_p50": 1168.6,
+      "laya_ms_p95": 1383.3,
+      "mean_confidence": 0.164,
+      "decisions": [
+        {
+          "kind": "decision",
+          "wall": 1794193091.38,
+          "t": 0.6,
+          "situation": "arrived",
+          "face": 1,
+          "emotion": null,
+          "state": "A person is near IRO, in front of IRO. They just came into view. Emotion scores: happy 100%.",
+          "menu": [
+            "hello",
+            "happy",
+            "ooh",
+            "shy",
+            "nothing"
+          ],
+          "laya_ms": 1117.8,
+          "details": {},
+          "answer": "happy",
+          "confidence": 0.3822,
+          "probabilities": {
+            "hello": 0.1505,
+            "happy": 0.6931,
+            "ooh": 0.0551,
+            "shy": 0.0325,
+            "nothing": 0.0687
+          },
+          "scene": "happy",
+          "by": "laya",
+          "outcome": "played",
+          "why": "playing happy at level 1"
+        },
+        {
+          "kind": "decision",
+          "wall": 1794193092.5,
+          "t": 11.4,
+          "situation": "sad",
+          "face": 1,
+          "emotion": "sad",
+          "state": "A person is near IRO, in front of IRO. They have been with IRO for 11 seconds. Their face looks sad for 3 seconds. Emotion scores: sad 51%, neutral 19%, fear 15%.",
+          "menu": [
+            "comfort",
+            "listen",
+            "shy",
+            "nothing"
+          ],
+          "laya_ms": 1120.4,
+          "details": {
+            "confidence": 0.511
+          },
+          "answer": "comfort",
+          "confidence": 0.0236,
+          "probabilities": {
+            "comfort": 0.3653,
+            "listen": 0.2091,
+            "shy": 0.219,
+            "nothing": 0.2066
+          },
+          "scene": "comfort",
+          "by": "table",
+          "outcome": "dropped",
+          "why": "stale: the face now looks angry"
+        },
+        {
+          "kind": "decision",
+          "wall": 1794193093.68,
+          "t": 17.6,
+          "situation": "angry",
+          "face": 1,
+          "emotion": "angry",
+          "state": "A person is near IRO, in front of IRO. They have been with IRO for 17 seconds. Their face looks angry for 4 seconds. Emotion scores: angry 59%, sad 25%, neutral 8%.",
+          "menu": [
+            "shy",
+            "comfort",
+            "huh",
+            "nothing"
+          ],
+          "laya_ms": 1168.6,
+          "details": {
+            "confidence": 0.591
+          },
+          "answer": "nothing",
+          "confidence": 0.0407,
+          "probabilities": {
+            "shy": 0.2103,
+            "comfort": 0.3166,
+            "huh": 0.136,
+            "nothing": 0.337
+          },
+          "scene": "comfort",
+          "by": "table",
+          "outcome": "played",
+          "why": "Laya unsure (nothing 34%); playing comfort at level 1"
+        },
+        {
+          "kind": "decision",
+          "wall": 1794193095.07,
+          "t": 23.6,
+          "situation": "arrived",
+          "face": 2,
+          "emotion": "happy",
+          "state": "A person is a little way from IRO, in front of IRO. They just came into view. Their face looks happy for 3 seconds. Emotion scores: happy 100%.",
+          "menu": [
+            "hello",
+            "happy",
+            "ooh",
+            "shy",
+            "nothing"
+          ],
+          "laya_ms": 1383.3,
+          "details": {},
+          "answer": "happy",
+          "confidence": 0.2103,
+          "probabilities": {
+            "hello": 0.1377,
+            "happy": 0.5645,
+            "ooh": 0.1053,
+            "shy": 0.0622,
+            "nothing": 0.1303
+          },
+          "scene": "happy",
+          "by": "laya",
+          "outcome": "dropped",
+          "why": "stale: that face left"
+        }
+      ]
+    },
+    "fer": {
+      "states": "C:\\Users\\ramkumar.pri\\AppData\\Local\\Temp\\claude\\cfb45bbe53f528f3\\bea0ccda-20a0-4021-bb1e-d85c8fc49f01\\scratchpad\\laya-bench-1\\edgewatch\\emotion_fer\\states.jsonl",
+      "classifier": "fer-plus (onnx)",
+      "detector": "mediapipe",
+      "seconds": 28.8,
+      "snapshots": 145,
+      "faces": 5,
+      "seconds_by_emotion": {
+        "neutral": 16.2,
+        "happy": 10.4
+      },
+      "mean_top_probability": 0.865,
+      "mean_entropy": 0.198,
+      "situations": {
+        "arrived": 2,
+        "watching": 1
+      },
+      "outcomes": {
+        "played": 1,
+        "waited": 1,
+        "dropped": 1
+      },
+      "played": {
+        "happy": 1
+      },
+      "played_by_laya": 1,
+      "played_by_table": 0,
+      "laya_ms_p50": 1295.0,
+      "laya_ms_p95": 1303.1,
+      "mean_confidence": 0.158,
+      "decisions": [
+        {
+          "kind": "decision",
+          "wall": 1794193096.32,
+          "t": 0.6,
+          "situation": "arrived",
+          "face": 1,
+          "emotion": null,
+          "state": "A person is near IRO, in front of IRO. They just came into view. Emotion scores: happy 77%, neutral 19%.",
+          "menu": [
+            "hello",
+            "happy",
+            "ooh",
+            "shy",
+            "nothing"
+          ],
+          "laya_ms": 1218.9,
+          "details": {},
+          "answer": "happy",
+          "confidence": 0.2601,
+          "probabilities": {
+            "hello": 0.1547,
+            "happy": 0.6087,
+            "ooh": 0.0814,
+            "shy": 0.0685,
+            "nothing": 0.0868
+          },
+          "scene": "happy",
+          "by": "laya",
+          "outcome": "played",
+          "why": "playing happy at level 1"
+        },
+        {
+          "kind": "decision",
+          "wall": 1794193097.63,
+          "t": 19.2,
+          "situation": "watching",
+          "face": 1,
+          "emotion": "neutral",
+          "state": "A person is near IRO, in front of IRO. They have been with IRO for 19 seconds. Their face looks calm for 15 seconds. Emotion scores: neutral 96%.",
+          "menu": [
+            "hello",
+            "listen",
+            "ooh",
+            "think",
+            "nothing"
+          ],
+          "laya_ms": 1295.0,
+          "details": {},
+          "answer": "listen",
+          "confidence": 0.0153,
+          "probabilities": {
+            "hello": 0.2314,
+            "listen": 0.2621,
+            "ooh": 0.1587,
+            "think": 0.1435,
+            "nothing": 0.2042
+          },
+          "scene": "nothing",
+          "by": "laya",
+          "outcome": "waited",
+          "why": "Laya unsure (listen 26%)"
+        },
+        {
+          "kind": "decision",
+          "wall": 1794193098.94,
+          "t": 25.2,
+          "situation": "arrived",
+          "face": 2,
+          "emotion": "happy",
+          "state": "A person is near IRO, in front of IRO. They just came into view. Their face looks happy for 4 seconds. Emotion scores: happy 100%.",
+          "menu": [
+            "hello",
+            "happy",
+            "ooh",
+            "shy",
+            "nothing"
+          ],
+          "laya_ms": 1303.1,
+          "details": {},
+          "answer": "happy",
+          "confidence": 0.1994,
+          "probabilities": {
+            "hello": 0.1596,
+            "happy": 0.5509,
+            "ooh": 0.1053,
+            "shy": 0.0634,
+            "nothing": 0.1209
+          },
+          "scene": "happy",
+          "by": "laya",
+          "outcome": "dropped",
+          "why": "stale: that face left"
+        }
+      ]
+    }
+  }
+}

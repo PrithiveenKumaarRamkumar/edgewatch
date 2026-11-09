@@ -1,0 +1,15 @@
+# IRO's brain: ZeroClaw with IRO's own config dir (webhook channel "senses", MCP server "iro", a local
+# model on Ollama). Ollama runs as its own system service (ollama.service).
+# Rendered into ~/.config/systemd/user/ by scripts/install_pi.sh (@...@ placeholders).
+[Unit]
+Description=IRO brain: ZeroClaw agent on a local model
+After=iro-body.service
+
+[Service]
+Type=simple
+ExecStart=@ZEROCLAW@ --config-dir %h/.config/iro/zeroclaw daemon
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=default.target

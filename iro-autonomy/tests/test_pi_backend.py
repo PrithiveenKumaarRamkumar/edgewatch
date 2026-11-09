@@ -1,0 +1,74 @@
+"""The pi backend against a fake ~/pi laid out as the architecture document describes it (folder map
+in section 9, calls in section 4). The real ~/pi may differ; `python -m iro doctor` on the robot is
+the check for that. This test pins down how the backend builds the Director and finds its drivers."""
+import os
+import sys
+
+import pytest
+from conftest import make_cfg, wait_for
+
+from iro.backend import BackendError
+
+def test_builds_the_director_and_reuses_its_drivers(fake_pi):
+    from iro.backend.pi import PiBackend
+
+    be = PiBackend(make_cfg(**{"backend.kind": "pi", "backend.pi_dir": str(fake_pi)}))
+    esp_link, sound_player = sys.modules["esp_link"], sys.modules["speaker.sound_player"]
+    assert be.eyes is be.director.parts.eyes and be.head is be.director.parts.head
+    assert be.sound is be.director.sound and sound_player.SoundPlayer.instances == 1
+    assert os.getcwd() == str(fake_pi.resolve())
+
+    be.play_scene("comfort", 3, False)
+    be.show_expression("HAPPY", 2, 3000)
+    be.look("left")
+    be.turn_head(-55, 156)
+    be.lift_to(90)
+    be.drive(45, 45, 600)
+    be.stop_wheels()
+    be.head_trim(1)
+    be.set_head_power(120)
+    be.nudge_rest(-5)
+    be.stop_all()
+    assert esp_link.CALLS == [
+        ("director", "play comfort 3 False"), ("EYES", "EMO:HAPPY:2:3000"), ("EYES", "LOOK:LEFT"),
+        ("BODY", "HEAD:-55,156"), ("BODY", "LIFT:POS:90"), ("BODY", "DRIVE:45,45,600"), ("BODY", "DRIVE:STOP"),
+        ("BODY", "HEAD:55,120"), ("director", "power 120"), ("director", "rest -5"), ("director", "stop")]
+    assert be.status()["boards"] == {"BODY": True, "EYES": True}
+    assert not be.sound_busy()
+
+
+def test_ears_and_the_feeling_bank(fake_pi):
+    from iro.backend.pi import PiBackend
+
+    be = PiBackend(make_cfg(**{"backend.kind": "pi", "backend.pi_dir": str(fake_pi)}))
+    heard = []
+    assert be.start_listener(heard.append)
+    wait_for(lambda: heard == ["hello robot"])
+    assert be.analyze_text("I had a bad day") == {"feeling": "sad", "scene": "comfort", "level": 2, "cue": "bad day"}
+    assert be.analyze_text("the sky") is None
+
+
+def test_an_unknown_constructor_argument_says_where_to_adapt(fake_pi):
+    (fake_pi / "scenes.py").write_text("class Director:\n    def __init__(self, robot_config): pass\n", encoding="utf-8")
+    from iro.backend.pi import PiBackend
+
+    with pytest.raises(BackendError, match="robot_config.*backend/pi.py"):
+        PiBackend(make_cfg(**{"backend.kind": "pi", "backend.pi_dir": str(fake_pi)}))
+
+
+def test_a_missing_pi_folder_is_a_clear_error(tmp_path):
+    from iro.backend.pi import PiBackend
+
+    with pytest.raises(BackendError, match="scenes.py not found"):
+        PiBackend(make_cfg(**{"backend.kind": "pi", "backend.pi_dir": str(tmp_path / "nowhere")}))
+
+
+def test_doctor_reports_the_pi_signatures(fake_pi, capsys):
+    from iro import doctor
+
+    report = doctor.Report()
+    doctor.check_pi(make_cfg(**{"backend.kind": "pi", "backend.pi_dir": str(fake_pi)}), report)
+    out = capsys.readouterr().out
+    assert report.fails == 0, out
+    assert "Director(parts, sound)" in out and "play(self, name, level=2, hold=False)" in out
+    assert "not on the class (fine if set in __init__): busy" in out

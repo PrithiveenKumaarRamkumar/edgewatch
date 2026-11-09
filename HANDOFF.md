@@ -1,5 +1,9 @@
 # Handoff: edgewatch, state as of 2026-11-06
 
+> **Newer (2026-11-09):** branch `iro-autonomy-handoff` adds the IRO robot work (`iro-autonomy/`) and
+> everything from the first laptop, which is no longer available. Start from
+> [handoff/README.md](handoff/README.md). The kickstart prompt for a new session is in `prompt.txt`.
+
 Written at the end of the Claude Code sessions that built this repo on a Surface Laptop 3, for whoever
 continues on another machine (a new Claude Code session has no memory of those sessions). The
 measured numbers are in [docs/LOCAL.md](docs/LOCAL.md). The Pi + Hailo design is in
@@ -42,8 +46,9 @@ edgewatch is an open, local re-implementation of that idea plus a benchmark harn
 | `local-cpu-emotion` | on top of `local-cpu-laya` | Adds facial emotion recognition on a live camera, streamed like the fall profile (`configs/emotion.yaml`, [docs/EMOTION.md](docs/EMOTION.md)). **Emotion work goes here.** |
 
 | `local-cpu-emotion-fer` | on top of `local-cpu-emotion` | A second emotion flavour: MediaPipe BlazeFace + the user's FER-Plus model (vicksam/fer-model, converted to ONNX); `configs/emotion_fer.yaml`, [docs/EMOTION_FER.md](docs/EMOTION_FER.md). The ONNX file is not in git: rebuild it with `scripts/convert_fer_model.py` in a TensorFlow venv. |
+| `iro-autonomy-handoff` | on top of `local-cpu-emotion-fer` | The IRO companion robot's autonomy (`iro-autonomy/`: body service, reflexes, arbiter, Laya decider, voice direction, ZeroClaw bridge, teleop), `emotion bench --states`, and the old laptop's handoff (`handoff/`: assets including the converted `ferplus_pd.onnx` and the demo video, benchmark reports, memory notes, Codex review). **IRO work goes here.** |
 
-History is linear: `main` ← `local-cpu` ← `local-cpu-laya` ← `local-cpu-emotion` ← `local-cpu-emotion-fer`. Nothing has been
+History is linear: `main` ← `local-cpu` ← `local-cpu-laya` ← `local-cpu-emotion` ← `local-cpu-emotion-fer` ← `iro-autonomy-handoff`. Nothing has been
 merged into `main`; the user asked for each direction on its own branch.
 
 ## How the pipeline works

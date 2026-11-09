@@ -1,0 +1,21 @@
+# IRO's body service: the one owner of the ESP32 boards, microphone and speaker; reflexes; the agent
+# bridge; the control API on 127.0.0.1:8770. teleop.py and companion.py must not run beside it.
+# Rendered into ~/.config/systemd/user/ by scripts/install_pi.sh (@...@ placeholders).
+[Unit]
+Description=IRO body service: boards, reflexes, agent bridge
+After=iro-perception.service
+Wants=iro-perception.service
+
+[Service]
+Type=simple
+EnvironmentFile=-%h/.config/iro/iro.env
+Environment=PYTHONUNBUFFERED=1
+ExecStart=@ROBOT_PYTHON@ -m iro --config @IRO_HOME@/configs/iro.toml body
+# SIGINT/SIGTERM: stop every motor and turn the head back before exiting
+KillSignal=SIGINT
+TimeoutStopSec=10
+Restart=always
+RestartSec=3
+
+[Install]
+WantedBy=default.target

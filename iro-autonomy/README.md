@@ -1,0 +1,340 @@
+# IRO autonomy
+
+IRO decides for itself how to react: fast reflexes handle tracking and the first reaction, Laya (a
+small decision model) picks which of IRO's scenes to play, an optional local LLM agent handles the
+rest, and a teleop operator can take over at any moment. It builds on IRO's
+existing software ("IRO Software Architecture", the `~/pi` folder, Vaidehi's version). The firmware,
+device drivers, Director and its 25 scenes stay as they are and become the output half, as the
+document's roadmap (section 8) proposes.
+
+```
+ USB camera ─► edgewatch emotion profile ──GET /state, 10×/s──►┐
+               (iro-perception, :8765, owns the camera;        │
+                FER-Plus or deepface: IRO_EMOTION_CONFIG)      │
+ 2 mics ─────► ~/pi Listener (Vosk) + emotion_bank ───────────►│   BODY SERVICE (iro-body, 127.0.0.1:8770)
+                                                               │   the one owner of the boards, mic, speaker
+ operator ───► python -m iro teleop ──────────────────────────►│   ├ reflexes: track face, mirror emotion,
+               (any key takes control; p hands it back)        │   │   greet, ack speech    (no model, <0.2 s)
+                                                               │   ├ decider: Laya picks the scene from a
+                                                               │   │   short menu (edgewatch's venv, ~1-2 s)
+                                                               │   ├ arbiter: stop > teleop > agent > decider > reflex
+ ZeroClaw agent ◄── signed webhook :8771 "what IRO noticed" ───┤   └ bridge: what is worth the agent's time
+ (iro-agent, local model on Ollama :11434)                     │
+       └──── MCP tools iro__* (stdio) ──► control API ────────►┘
+                                                               ▼
+                                   ~/pi Director (25 scenes), Eyes, Head, Wheels, SoundPlayer
+                                                               ▼
+                                              BODY ESP32 (wheels, lift, head)   EYES ESP32 (2 screens)
+```
+
+## Who decides what
+
+| Layer | How fast | What it decides |
+|---|---|---|
+| **Reflexes** (`reflex.py`) | one camera poll, under 0.2 s | eyes and head follow the closest face; a feeling scene or a blink-and-boop for heard speech; a wake phrase wakes IRO; a voice from the side while nobody is in view turns the eyes and head toward it, using both head mics (off until calibrated). Without the decider they also mirror a settled emotion (happy → happy, sad/fear/angry → comfort, surprise → ooh, disgust/contempt → huh) and greet arrivals |
+| **Decider** (`decider.py`, Laya) | about 1-2 s on the laptop; Pi not measured | which scene to play when someone arrives, holds an emotion, watches quietly, leaves, or nobody has come for 10 minutes: one of 3-5 scenes from page 8 of the architecture document, or nothing. When Laya is unsure or fails, the reflex table's scene |
+| **Agent** (ZeroClaw + local model) | seconds per turn | what reflexes can't: comforting someone who stays sad (edgewatch's 10 s check-in), answering what was said, celebrating, sleeping when nobody is around and waking on a greeting, switching reflexes off when they misfire |
+| **Teleop** (`python -m iro teleop`) | instant | anything. The operator overrides both until they hand control back, or 30 s after their last key |
+
+### The arbiter (`body.py`)
+
+Every action from any source goes through `Body.request()`:
+
+- `stop` is always allowed, from anyone.
+- **Teleop** takes control with its first key and stops the wheels. Agent and reflexes are refused
+  until 30 s after the operator's last key (`arbiter.teleop_hold_s`) or until they press `p`.
+  `l` locks control with no timeout.
+- **The agent** gets a lease after each scene: for the scene's length plus 8 s, reflexes don't
+  overwrite its expression. When the agent points the eyes or head, face tracking pauses. It
+  cannot drive while `arbiter.allow_agent_drive = false` (the default).
+- **The decider** only plays scenes. It is refused while teleop is in control, during the agent's
+  lease and while IRO sleeps; while its scene plays, reflexes leave IRO's expression alone.
+- **Reflexes** wait for scenes that move the head and do nothing while IRO sleeps, except wake.
+
+### The decider (`decider.py`)
+
+Laya answers a typed "choice" question in one forward pass of a ModernBERT encoder. It is run by
+edgewatch's ONNX code in edgewatch's venv (`laya_worker.py`, over pipes), so the body service stays
+standard-library only. A probe on 2026-11-08 showed that, zero-shot, it is a poor 25-way chooser:
+it matched the emotion word to the scene of the same name (an angry face got `annoyed`), ignored
+instructions, and read every answer as 100% confident. So the decider narrows the choice:
+
+- **Situations:** someone arrived, the closest face holding an emotion for 1 s (each emotion is its
+  own situation), a calm face watching for 15 s, someone leaving after a visit of 30 s or more,
+  nobody for 10 minutes. Each fires once per face; emotions may fire again after 60 s.
+- **Menus** (`[decider.menus]`): 3-5 of page 8's scenes per situation, plus `nothing`. Together they
+  reach every expressive scene. `sleep`, `wake` (held states the body manages), `ack`, `tired_mind`
+  (the companion's) and `answer` (IRO doesn't talk) are never offered.
+- **What Laya reads:** a few sentences built from edgewatch's state. They include the emotion
+  model's whole reading ("Emotion scores: sad 51%, neutral 19%, fear 15%"), not just its top word,
+  and never the model's name, since a name alone moved Laya's answers on edgewatch's footage.
+- **Unsure:** if Laya's top answer is under 45% (`min_probability`), IRO plays what the reflex table
+  would (sad → comfort, an arrival → hello), or nothing with `unsure = "nothing"`. The same happens
+  if Laya fails.
+- **Never** (`[decider.never]`): no `annoyed`, `huff`, `no` or laughing at a sad, angry or scared
+  face, whatever the menu or Laya says.
+- **Stale:** an answer is dropped if that face has left, its emotion changed, or more than 6 s
+  passed.
+- **Log** (`decider.log`, `~/.local/share/iro/decisions.jsonl`): every decision, and every scene the
+  operator picks in teleop next to what IRO saw. The operator's rows are the training data for
+  fine-tuning Laya to choose the way the operator does; zero-shot it can't.
+
+If Laya can't start, or `decider.enabled = false`, the reflexes greet and mirror as before.
+
+### Choosing the emotion model: `python -m iro laya-bench`
+
+edgewatch's branch `local-cpu-emotion-fer` has both models: `configs/emotion.yaml` (YuNet +
+deepface's FER-2013 model, 7 emotions) and `configs/emotion_fer.yaml` (MediaPipe BlazeFace +
+FER-Plus, 8 emotions, about 3 times cheaper per frame). The robot runs the one named by
+`IRO_EMOTION_CONFIG` in `~/.config/iro/iro.env`; the installer writes it from
+`IRO_EMOTION=fer|deepface` (default fer).
+
+The benchmark compares them as inputs to Laya, on identical frames:
+
+```powershell
+python -m edgewatch emotion record --source 0 --seconds 60 --out data/emotion/me.mp4   # in edgewatch, once
+python -m iro laya-bench --video C:\path\to\me.mp4                  # --emotion deepface|fer|both (default both)
+python -m iro laya-bench --states deepface=...\emotion\states.jsonl --states fer=...\emotion_fer\states.jsonl
+python -m iro laya-bench --video me.mp4 --latency-scale 2.5          # Laya's time x 2.5, for a slower CPU
+```
+
+It works in three steps:
+1. edgewatch plays the clip through each model, saving its `/state` every 0.2 s
+   (`emotion bench --states`).
+2. Each saved state is replayed on the clip's clock through the code IRO runs: `Perception`, then
+   the decider with real Laya, then the arbiter with the sim backend. Laya's measured time passes
+   on the clip's clock before its answer is acted on, so the stale check sees what IRO would.
+3. `report.md` compares the models:
+   - the spread of their emotion scores (mean top probability and entropy);
+   - the situations each produced;
+   - Laya's top three answers;
+   - what was played (by Laya or by the table), waited or dropped, and why;
+   - Laya's time.
+
+**First run** (2026-11-08, this laptop on battery, the 29-second test video made from edgewatch's
+test photos, Laya int8 with 2 threads):
+
+| | deepface | FER-Plus |
+|---|---|---|
+| Mean top probability / entropy of the closest face's scores | 0.71 / 0.36 | 0.86 / 0.20 |
+| Situations | arrived 2, sad 1, angry 1 | arrived 2, watching 1 (it read the sad photo as neutral) |
+| Laya's arrivals | happy 69% and 56% | happy 61% and 55% |
+| Laya on the sad / angry face | comfort 37% / nothing 34%: unsure, so the table's comfort | (no such situation) |
+| Laya on the watching face | (no such situation) | listen 26%: unsure, nothing |
+
+- **Speed:** Laya took 1.1-1.7 s per decision when the CPU was free, and up to 6 s when it was
+  busy (on battery).
+- **Stale drops:** this clip changes expression every 5 s, so at 2.5 times that speed most answers
+  came too late and were dropped. Real faces usually hold longer.
+- **Spread:** deepface spreads its scores more, which gives Laya more to read. FER-Plus is lighter
+  and surer.
+- **Not accuracy:** both were measured on photos, not on IRO's camera, and without labels. Act the
+  emotions on purpose and note when, to score them.
+
+### What the agent is told (`bridge.py`)
+
+The bridge sends only these, signed with HMAC as ZeroClaw's webhook channel requires:
+- heard sentences;
+- check-ins;
+- an emotion that the closest face has held for 3 s;
+- arrivals, departures, and 10 quiet minutes.
+
+**One turn at a time.** News that arrives while the model is still thinking is merged into the next
+message. That message goes out when the agent's reply comes back, or after 120 s. Nothing goes to
+the agent while teleop is in control.
+
+### What the agent can do (`mcp_server.py`, tools `iro__*`)
+
+`get_world_state`, `play_scene` (23 scenes, level 1-3), `show_expression`, `look` (eyes, or the
+head too), `set_head_height`, `set_sleep`, `set_reflexes`, `drive` (refused unless allowed), `stop`,
+and `ask_camera` (edgewatch's VLM, if one is configured). The agent's persona and rules are in
+`zeroclaw/workspace/`: IDENTITY, SOUL, AGENTS, TOOLS and USER.md. Its risk profile allows only
+these tools plus memory: no shell, no files, no web.
+
+## Try it on a laptop (no robot)
+
+The `sim` backend prints what IRO would do. Everything is standard-library Python 3.11+.
+
+```powershell
+python -m venv .venv; .venv\Scripts\python -m pip install -e ".[test]"
+.venv\Scripts\python -m pytest                                                # 83 tests, no hardware
+
+# terminal 1: the body service, printing instead of moving
+.venv\Scripts\python -m iro --backend sim --set bridge.enabled=false body
+# terminal 2 (edgewatch checkout, branch local-cpu-emotion-fer): the eyes, on the webcam
+.venv\Scripts\python -m edgewatch --config configs/emotion_fer.yaml emotion run --source 0   # or emotion.yaml (deepface)
+# terminal 3
+.venv\Scripts\python -m iro say "I had such a bad day"      # speech without a microphone
+.venv\Scripts\python -m iro state                           # what IRO knows (what the agent reads)
+.venv\Scripts\python -m iro cmd scene name=comfort level=2  # one command, as the agent
+.venv\Scripts\python -m iro teleop                          # the keyboard; p hands control back
+```
+
+With Laya installed in edgewatch (`python -m edgewatch --config configs/local.yaml laya install`), add
+`--set 'decider.edgewatch_dir="C:/Users/you/edgewatch"'` to the body service to run the decider.
+
+## Install on IRO (Raspberry Pi 5)
+
+**What it expects:**
+- `~/pi` with `~/robot-venv`, as installed on 2026-11-02;
+- `~/edgewatch` on branch `iro-autonomy-handoff`, with this folder inside it at
+  `~/edgewatch/iro-autonomy` (both emotion models, and Laya);
+- ZeroClaw: its `install.sh`, or `cargo build --release` from your clone at `~/zeroclaw/zeroclaw`;
+- [Ollama](https://ollama.com/download/linux).
+
+8 GB of RAM is advisable: Laya int8 takes about 0.8 GB, and a 3B agent model about 2.5 GB, next to
+edgewatch and Vosk. With the decider choosing scenes, the agent is optional (`iro-agent`).
+
+```bash
+cd ~/edgewatch/iro-autonomy && ./scripts/install_pi.sh   # IRO_EMOTION=deepface for deepface; IRO_MODEL=qwen3:1.7b for a smaller agent model
+```
+
+**What it sets up** (it never overwrites an existing secret or config, and starts nothing):
+- installs `iro` into `~/robot-venv`;
+- sets up edgewatch's venv and the emotion model you chose. For FER-Plus it also installs mediapipe;
+  copy `models/emotion/ferplus_pd.onnx` from the laptop, since converting it needs TensorFlow;
+- converts Laya to ONNX for the decider (`laya install`, about 2.4 GB of downloads and files);
+- writes a random webhook secret to `~/.config/iro/webhook_secret`;
+- picks the camera from `/dev/v4l/by-id` and records the emotion model, both in `~/.config/iro/iro.env`;
+- renders `configs/zeroclaw.toml` into `~/.config/iro/zeroclaw/config.toml`, a config dir of its own,
+  so an existing `~/.zeroclaw` is untouched;
+- links the persona files into the agent's workspace;
+- pulls the model;
+- installs three systemd user units.
+
+**Then:**
+1. Stop `teleop.py`, `companion.py` and `camera/live_view.py`. Only one program may own the boards
+   and the camera.
+2. Start: `systemctl --user start iro-perception iro-body iro-agent`
+3. Check: `~/robot-venv/bin/python -m iro doctor`. Read its `~/pi` section carefully on the first
+   run (see "Verified, and not yet" below).
+4. Calibrate: stand off to one side and watch edgewatch's dashboard (`http://127.0.0.1:8765/` over
+   an SSH tunnel).
+   - If the eyes look away from you, set `tracking.look_sign = -1` in `configs/iro.toml`.
+   - If the head turns away, set `tracking.head_sign = -1`.
+   - Restart `iro-body`.
+   - **Voice direction** (optional, `[sound_direction]`):
+     1. Measure the distance between the two mic holes and set `mic_spacing_m`.
+     2. Set up the shared mic device from `configs/asound.conf.example` as `~/.asoundrc`. Otherwise
+        set `speech.enabled = false`, since IRO doesn't converse.
+     3. Run `python -m iro hear-where` and speak from IRO's left, then its right. Left should read
+        negative; if it doesn't, set `swap_channels = true`.
+     4. Time a head turn at the normal speed and set `head_deg_per_s`.
+     5. Set `enabled = true` and restart `iro-body`.
+5. Drive by hand at any time: `~/robot-venv/bin/python -m iro teleop`.
+6. Optional:
+   - no LLM agent, only the decider and reflexes: `systemctl --user stop iro-agent`;
+   - switch the emotion model: edit `IRO_EMOTION_CONFIG` in `~/.config/iro/iro.env`, then
+     `systemctl --user restart iro-perception`.
+7. At boot: `systemctl --user enable iro-perception iro-body iro-agent && sudo loginctl enable-linger $USER`
+
+**Logs:**
+- `journalctl --user -fu iro-body`: reflexes, the decider's choices, what was heard, the agent's replies
+- `~/.local/share/iro/decisions.jsonl`: every decision and every operator scene
+- `journalctl --user -fu iro-agent`
+- `iro state --json`: everything at once
+
+## Verified, and not yet
+
+**Verified on this laptop** (Windows 11, Python 3.14 and 3.12, sim backend):
+- **83 tests:**
+  - arbiter rules;
+  - the decider: situations, menus, the unsure fallback, the never rule, stale answers, the arbiter,
+    the hand-over from the reflexes, operator logging, the worker protocol through a stand-in
+    edgewatch, and the replay benchmark;
+  - reflex decisions;
+  - bridge signing, merging and policy;
+  - the edgewatch client;
+  - the MCP server as a child process speaking ZeroClaw's protocol;
+  - the whole service over HTTP;
+  - the pi backend and `doctor` against a fake `~/pi`, laid out as the architecture document describes it;
+  - voice direction on synthetic two-mic signals: within 3 deg from -70 to +60 deg at 6 dB SNR; the
+    voice gate; the turn reflex; and the arecord reader fed by a stand-in process.
+- **A live run against the real edgewatch emotion pipeline,** started with the same overrides as
+  `iro-perception.service` on a demo clip:
+  - IRO read edgewatch's real `/state`;
+  - it took the picture size from `/frame.jpg` (720×406, the clip's true size);
+  - a heard sentence went through the reflex and a signed webhook to a stand-in agent, whose reply
+    came back;
+  - MCP calls over stdio moved the sim body.
+
+  That clip has no close-up faces, so the face and emotion path was exercised with edgewatch's state
+  format in the tests, not with real faces.
+- **`laya-bench` with real models, end to end:**
+  - edgewatch ran both emotion models on a 29-second video of faces;
+  - real Laya made the decisions, through the decider and the arbiter;
+  - `iro doctor` timed it at 1.1-1.2 s per decision on this laptop.
+
+  The results are above.
+
+**Not verified yet:**
+- **Anything on IRO itself.** `backend/pi.py` was written from the architecture document, not the
+  `~/pi` code.
+  - The method calls follow its documented signatures: `Director.play(name, level, hold)`,
+    `Eyes.show(name, level, hold, ms)`, `Listener(on_heard, on_speech, is_muted)`, and so on.
+  - Constructors are filled in by parameter name.
+  - `doctor` prints every signature it relies on. If one differs, the fix belongs in that one file.
+  - Also check how `Eyes.show` / `Eyes.look` expect names (lower or upper case), and what
+    `set_head_power` / `nudge_rest` take.
+- **ZeroClaw itself.** Unsigned executables are blocked on this laptop. `configs/zeroclaw.toml` was
+  written from ZeroClaw's docs and config schema in your clone (commit a0c90482e):
+  - the webhook channel and its HMAC header;
+  - `[[mcp.servers]]` plus `mcp_bundles`;
+  - the risk and runtime profiles;
+  - Ollama's `num_ctx`;
+  - the openclaw persona files.
+
+  Before relying on it, run `zeroclaw --config-dir ~/.config/iro/zeroclaw doctor` on the Pi;
+  `iro doctor` also runs it.
+- **Speed on the Pi 5.** None of these were measured:
+  - edgewatch at 640×480 with YuNet at 320 px;
+  - how long the local model takes per turn: expect seconds to tens of seconds, and the first turn
+    is the slowest;
+  - whether a 3B model calls the tools well. If not, try another model, or Ollama on a LAN machine
+    (`uri` in the ZeroClaw config).
+- **The decider on the Pi:**
+  - Laya's time on the Pi 5 (`iro doctor` measures it);
+  - whether MediaPipe has a wheel for the Pi (if not: `IRO_EMOTION=deepface`, or
+    `--set emotion.detector=yunet` with FER-Plus);
+  - the menus and the 45% threshold are first guesses from one clip.
+- **The tracking gains** (`[tracking]`) are starting points.
+- **Voice direction on the real mics:**
+  - room echoes, IRO's motor noise and the real mic spacing aren't tested;
+  - `min_sharpness` and `head_deg_per_s` are guesses until `hear-where` and a timed head turn on the
+    robot;
+  - whether `~/pi`'s Listener can share the mics depends on how it opens them.
+
+## Next, from the architecture document's roadmap
+
+- **Phase 3, hear where:** done in software (`doa.py`, GCC-PHAT on both microphones); it needs
+  calibrating on the robot. Two mics can't tell front from back, so a voice from behind reads as
+  coming from the side.
+- **Phase 4, be safe:** read the wheel-drop switches, add a front ToF sensor and fix the encoders.
+  Only after that, consider `allow_agent_drive`.
+- **Phase 5, follow:** drive to keep the face centred at about 1 m, as a reflex the agent switches
+  on and off.
+- **Head angle:** a centre switch or an AS5600 on the head axis would replace the dead-reckoned head
+  offset.
+
+## Files
+
+| Path | What |
+|---|---|
+| `src/iro/service.py` | the body service: wiring, control API, world summary |
+| `src/iro/body.py` | the arbiter and every action |
+| `src/iro/reflex.py` | tracking, mirroring, greeting, speech reflexes |
+| `src/iro/decider.py` | Laya picks scenes: situations, menus, fallback, never rule, stale check, log |
+| `src/iro/laya_worker.py` | Laya in edgewatch's venv, JSON lines over pipes |
+| `src/iro/laya_bench.py` | `python -m iro laya-bench`: the emotion models as inputs to Laya |
+| `src/iro/bridge.py` | what goes to the agent, signing, one turn at a time |
+| `src/iro/perception.py` | edgewatch client |
+| `src/iro/doa.py` | voice direction from the two head mics (GCC-PHAT), `python -m iro hear-where` |
+| `src/iro/mcp_server.py` | the agent's tools (stdio MCP, no SDK) |
+| `src/iro/teleop.py` | the keyboard |
+| `src/iro/backend/pi.py`, `sim.py` | ~/pi on the robot; print-only for laptops |
+| `src/iro/doctor.py` | setup checks and the ~/pi signature report |
+| `configs/iro.toml` | every setting, commented |
+| `configs/asound.conf.example` | sharing the I2S mics between the Listener and voice direction |
+| `configs/zeroclaw.toml` | ZeroClaw config template (agent, model, webhook, MCP, risk profile) |
+| `zeroclaw/workspace/*.md` | the agent's identity, character, rules and scene guide |
+| `systemd/`, `scripts/install_pi.sh` | services and setup on the Pi |

@@ -1,0 +1,278 @@
+{
+  "video": "C:/Users/ramkumar.pri/AppData/Local/Temp/claude/cfb45bbe53f528f3/bea0ccda-20a0-4021-bb1e-d85c8fc49f01/scratchpad/faces_test.mp4",
+  "laya": "laya-en-int8",
+  "latency_scale": 1.0,
+  "config": "C:\\Users\\ramkumar.pri\\iro-autonomy\\configs\\iro.toml",
+  "results": {
+    "deepface": {
+      "states": "C:\\Users\\ramkumar.pri\\AppData\\Local\\Temp\\claude\\cfb45bbe53f528f3\\bea0ccda-20a0-4021-bb1e-d85c8fc49f01\\scratchpad\\laya-bench-1\\edgewatch\\emotion\\states.jsonl",
+      "classifier": "deepface-emotion (onnx)",
+      "detector": "yunet",
+      "seconds": 28.8,
+      "snapshots": 145,
+      "faces": 5,
+      "seconds_by_emotion": {
+        "happy": 11.2,
+        "angry": 7.2,
+        "sad": 5.0,
+        "neutral": 4.2
+      },
+      "mean_top_probability": 0.712,
+      "mean_entropy": 0.356,
+      "situations": {
+        "arrived": 2,
+        "sad": 1,
+        "angry": 1
+      },
+      "outcomes": {
+        "played": 1,
+        "waited": 3
+      },
+      "played": {
+        "happy": 1
+      },
+      "laya_ms_p50": 1624.7,
+      "laya_ms_p95": 1664.2,
+      "mean_confidence": 0.164,
+      "decisions": [
+        {
+          "kind": "decision",
+          "wall": 1794192592.3,
+          "t": 0.6,
+          "situation": "arrived",
+          "face": 1,
+          "emotion": null,
+          "state": "A person is near IRO, in front of IRO. They just came into view. Emotion scores: happy 100%.",
+          "menu": [
+            "hello",
+            "happy",
+            "ooh",
+            "shy",
+            "nothing"
+          ],
+          "laya_ms": 1664.2,
+          "details": {},
+          "answer": "happy",
+          "confidence": 0.3822,
+          "probabilities": {
+            "hello": 0.1505,
+            "happy": 0.6931,
+            "ooh": 0.0551,
+            "shy": 0.0325,
+            "nothing": 0.0687
+          },
+          "scene": "happy",
+          "outcome": "played",
+          "why": "playing happy at level 1"
+        },
+        {
+          "kind": "decision",
+          "wall": 1794192593.65,
+          "t": 11.4,
+          "situation": "sad",
+          "face": 1,
+          "emotion": "sad",
+          "state": "A person is near IRO, in front of IRO. They have been with IRO for 11 seconds. Their face looks sad for 3 seconds. Emotion scores: sad 51%, neutral 19%, fear 15%.",
+          "menu": [
+            "comfort",
+            "listen",
+            "shy",
+            "nothing"
+          ],
+          "laya_ms": 1326.1,
+          "details": {
+            "confidence": 0.511
+          },
+          "answer": "comfort",
+          "confidence": 0.0236,
+          "probabilities": {
+            "comfort": 0.3653,
+            "listen": 0.2091,
+            "shy": 0.219,
+            "nothing": 0.2066
+          },
+          "scene": "nothing",
+          "outcome": "waited",
+          "why": "unsure (confidence 0.02)"
+        },
+        {
+          "kind": "decision",
+          "wall": 1794192594.96,
+          "t": 17.6,
+          "situation": "angry",
+          "face": 1,
+          "emotion": "angry",
+          "state": "A person is near IRO, in front of IRO. They have been with IRO for 17 seconds. Their face looks angry for 4 seconds. Emotion scores: angry 59%, sad 25%, neutral 8%.",
+          "menu": [
+            "shy",
+            "comfort",
+            "huh",
+            "nothing"
+          ],
+          "laya_ms": 1312.6,
+          "details": {
+            "confidence": 0.591
+          },
+          "answer": "nothing",
+          "confidence": 0.0407,
+          "probabilities": {
+            "shy": 0.2103,
+            "comfort": 0.3166,
+            "huh": 0.136,
+            "nothing": 0.337
+          },
+          "scene": "nothing",
+          "outcome": "waited",
+          "why": "unsure (confidence 0.04)"
+        },
+        {
+          "kind": "decision",
+          "wall": 1794192596.59,
+          "t": 23.6,
+          "situation": "arrived",
+          "face": 2,
+          "emotion": "happy",
+          "state": "A person is a little way from IRO, in front of IRO. They just came into view. Their face looks happy for 3 seconds. Emotion scores: happy 100%.",
+          "menu": [
+            "hello",
+            "happy",
+            "ooh",
+            "shy",
+            "nothing"
+          ],
+          "laya_ms": 1624.7,
+          "details": {},
+          "answer": "happy",
+          "confidence": 0.2103,
+          "probabilities": {
+            "hello": 0.1377,
+            "happy": 0.5645,
+            "ooh": 0.1053,
+            "shy": 0.0622,
+            "nothing": 0.1303
+          },
+          "scene": "nothing",
+          "outcome": "waited",
+          "why": "unsure (confidence 0.21)"
+        }
+      ]
+    },
+    "fer": {
+      "states": "C:\\Users\\ramkumar.pri\\AppData\\Local\\Temp\\claude\\cfb45bbe53f528f3\\bea0ccda-20a0-4021-bb1e-d85c8fc49f01\\scratchpad\\laya-bench-1\\edgewatch\\emotion_fer\\states.jsonl",
+      "classifier": "fer-plus (onnx)",
+      "detector": "mediapipe",
+      "seconds": 28.8,
+      "snapshots": 145,
+      "faces": 5,
+      "seconds_by_emotion": {
+        "neutral": 16.2,
+        "happy": 10.4
+      },
+      "mean_top_probability": 0.865,
+      "mean_entropy": 0.198,
+      "situations": {
+        "arrived": 2,
+        "watching": 1
+      },
+      "outcomes": {
+        "waited": 3
+      },
+      "played": {},
+      "laya_ms_p50": 1721.3,
+      "laya_ms_p95": 1770.0,
+      "mean_confidence": 0.158,
+      "decisions": [
+        {
+          "kind": "decision",
+          "wall": 1794192598.06,
+          "t": 0.6,
+          "situation": "arrived",
+          "face": 1,
+          "emotion": null,
+          "state": "A person is near IRO, in front of IRO. They just came into view. Emotion scores: happy 77%, neutral 19%.",
+          "menu": [
+            "hello",
+            "happy",
+            "ooh",
+            "shy",
+            "nothing"
+          ],
+          "laya_ms": 1402.3,
+          "details": {},
+          "answer": "happy",
+          "confidence": 0.2601,
+          "probabilities": {
+            "hello": 0.1547,
+            "happy": 0.6087,
+            "ooh": 0.0814,
+            "shy": 0.0685,
+            "nothing": 0.0868
+          },
+          "scene": "nothing",
+          "outcome": "waited",
+          "why": "unsure (confidence 0.26)"
+        },
+        {
+          "kind": "decision",
+          "wall": 1794192599.81,
+          "t": 19.2,
+          "situation": "watching",
+          "face": 1,
+          "emotion": "neutral",
+          "state": "A person is near IRO, in front of IRO. They have been with IRO for 19 seconds. Their face looks calm for 15 seconds. Emotion scores: neutral 96%.",
+          "menu": [
+            "hello",
+            "listen",
+            "ooh",
+            "think",
+            "nothing"
+          ],
+          "laya_ms": 1721.3,
+          "details": {},
+          "answer": "listen",
+          "confidence": 0.0153,
+          "probabilities": {
+            "hello": 0.2314,
+            "listen": 0.2621,
+            "ooh": 0.1587,
+            "think": 0.1435,
+            "nothing": 0.2042
+          },
+          "scene": "nothing",
+          "outcome": "waited",
+          "why": "unsure (confidence 0.02)"
+        },
+        {
+          "kind": "decision",
+          "wall": 1794192601.6,
+          "t": 25.2,
+          "situation": "arrived",
+          "face": 2,
+          "emotion": "happy",
+          "state": "A person is near IRO, in front of IRO. They just came into view. Their face looks happy for 4 seconds. Emotion scores: happy 100%.",
+          "menu": [
+            "hello",
+            "happy",
+            "ooh",
+            "shy",
+            "nothing"
+          ],
+          "laya_ms": 1770.0,
+          "details": {},
+          "answer": "happy",
+          "confidence": 0.1994,
+          "probabilities": {
+            "hello": 0.1596,
+            "happy": 0.5509,
+            "ooh": 0.1053,
+            "shy": 0.0634,
+            "nothing": 0.1209
+          },
+          "scene": "nothing",
+          "outcome": "waited",
+          "why": "unsure (confidence 0.20)"
+        }
+      ]
+    }
+  }
+}

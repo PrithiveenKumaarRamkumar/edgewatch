@@ -1,0 +1,12 @@
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+.pytest_cache/
+build/
+dist/
+runs/
+# secrets and rendered per-machine files never belong in git
+*.secret
+webhook_secret
+iro.env

@@ -6,7 +6,10 @@ harness. Read **HANDOFF.md** first: project state, branches, measured results, d
 made, next steps. The numbers are in `docs/LOCAL.md`.
 
 - **Branch:**
-  - `local-cpu-emotion-fer` is the newest: the emotion profile with MediaPipe faces and the FER-Plus
+  - `iro-autonomy-handoff` is the newest: everything below plus the IRO robot's autonomy
+    (`iro-autonomy/`, its own CLAUDE.md and tests) and the handoff from the first laptop
+    (`handoff/README.md`, `prompt.txt`). Start there.
+  - `local-cpu-emotion-fer`: the emotion profile with MediaPipe faces and the FER-Plus
     model (`configs/emotion_fer.yaml`, `docs/EMOTION_FER.md`).
   - `local-cpu-emotion`: facial emotion recognition (`configs/emotion.yaml`,
     `docs/EMOTION.md`, `python -m edgewatch emotion ...`), built on `local-cpu-laya`.
@@ -24,8 +27,9 @@ made, next steps. The numbers are in `docs/LOCAL.md`.
   to ONNX without PyTorch. `laya check --model laya-en-fp32` must print PASS.
 - **Benchmarks:** `bench detector|vlm|openjev|replay --bench configs/bench_local.yaml`, on AC power,
   with the conditions written next to the numbers.
-- **Not in git:** `models/`, `data/` (`edgewatch demo-set`), `runs/`, and the demo video
-  (`~/Downloads/VisionLearning_Project.mp4`).
+- **Not in git:** `models/`, `data/` (`edgewatch demo-set`) and `runs/`. Exception, chosen by the
+  user: `handoff/assets/` holds the demo video, the converted `ferplus_pd.onnx`, the face test
+  video and the IRO architecture PDF (force-added; keep the repo private).
 - **Commits:** commit or push only when the user asks; new directions get a new branch. Python and
   YAML files use LF line endings.
 - **Zero-shot Laya is unreliable on two questions.** Its `fell` and `person_present` answers are

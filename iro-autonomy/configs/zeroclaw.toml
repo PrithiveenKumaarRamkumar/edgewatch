@@ -1,0 +1,85 @@
+schema_version = 4
+
+# IRO's brain: a local model on Ollama, IRO's senses through an HMAC webhook, IRO's body as MCP tools.
+# scripts/install_pi.sh renders this template into ~/.config/iro/zeroclaw/config.toml (the @...@
+# placeholders), and the iro-agent service runs
+#   zeroclaw --config-dir ~/.config/iro/zeroclaw daemon
+# so an existing ~/.zeroclaw setup is left alone.
+
+# ---------------------------------------------------------------- the model (local, on the Pi)
+# A 3B model with tool calling. On a Pi 5 CPU expect seconds to tens of seconds per turn (not
+# measured here); qwen3:1.7b is faster, a bigger model on a LAN machine is smarter (set uri).
+[providers.models.ollama.local]
+uri = "http://127.0.0.1:11434"
+model = "@MODEL@"
+temperature = 0.4
+num_ctx = 8192                   # Ollama's default context is too small for the tools + persona
+context_window = 8192            # tell ZeroClaw the same, so its history trimming fits
+num_predict = 256
+timeout_secs = 300               # the first turn evaluates the whole prompt on the CPU
+
+# ---------------------------------------------------------------- the agent
+[agents.iro]
+enabled = true
+model_provider = "ollama.local"
+risk_profile = "iro"
+runtime_profile = "iro"
+channels = ["webhook.senses"]
+mcp_bundles = ["iro"]
+
+# The agent's workspace lives outside the git checkout (ZeroClaw keeps memory and session files
+# there); install_pi.sh links IDENTITY.md, SOUL.md, AGENTS.md, TOOLS.md and USER.md into it from
+# zeroclaw/workspace/ in this repo, so edits there take effect on the next session.
+[agents.iro.workspace]
+path = "@WORKSPACE@"
+
+[agents.iro.identity]
+format = "openclaw"
+
+# ---------------------------------------------------------------- senses in, replies out
+# The body service posts observations here, signed with the shared secret, and receives the
+# agent's reply text at send_url. The channel binds 0.0.0.0; the secret is what protects it.
+[channels.webhook.senses]
+enabled = true
+port = 8771
+listen_path = "/iro"
+secret = "@WEBHOOK_SECRET@"
+send_url = "http://127.0.0.1:8770/agent/reply"
+max_retries = 1
+
+# ---------------------------------------------------------------- IRO's body as tools (iro__*)
+[mcp]
+enabled = true
+
+[[mcp.servers]]
+name = "iro"
+command = "@PYTHON@"
+args = ["-m", "iro.mcp_server", "--control", "http://127.0.0.1:8770"]
+tool_timeout_secs = 30
+
+[mcp_bundles.iro]
+servers = ["iro"]
+
+# ---------------------------------------------------------------- what the agent may do
+# Nobody is there to approve tool calls, so the level is full, and the reach is narrow instead:
+# with a non-empty allowed_tools only these built-ins plus the MCP tools (iro__*) are callable.
+# No shell, no file writes outside memory, no web.
+[risk_profiles.iro]
+level = "full"
+allowed_tools = ["memory_store", "memory_recall"]
+workspace_only = true
+
+[runtime_profiles.iro]
+max_tool_iterations = 6
+max_history_messages = 24
+max_context_tokens = 7000
+max_actions_per_hour = 1000      # observations arrive every ~20 s while someone is there
+parallel_tools = false
+
+[tools]
+optional = []                    # minimal built-in tool set
+
+[memory]
+backend = "sqlite"
+embedding_provider = "none"      # keyword search only: no cloud embeddings
+auto_save = false                # observations are not worth remembering one by one

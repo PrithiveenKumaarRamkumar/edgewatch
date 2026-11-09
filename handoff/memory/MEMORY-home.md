@@ -1,0 +1,3 @@
+- [Eldercare fall-detection camera](eldercare-fall-camera.md) — user's team project (Jev by Typesafe AI); demo video measurements from 2026-11-05
+- [edgewatch repo](edgewatch-project.md) — C:\Users\ramkumar.pri\edgewatch: OpenJev/Laya + Hailo YOLO + small VLMs pipeline/benchmark; branches local-cpu / local-cpu-laya run it on this laptop
+- [This PC's limits](windows-old-vcruntime.md) — app control blocks unsigned .exe; VC++ 14.24 breaks PyTorch/onnxruntime; use python -m

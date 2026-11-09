@@ -1,0 +1,26 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "iro"
+version = "0.1.0"
+description = "IRO autonomy: one body service that owns the boards, fast local reflexes, and a ZeroClaw agent bridge, with teleop always in charge."
+readme = "README.md"
+requires-python = ">=3.11"
+# Standard library only, so it installs into ~/robot-venv next to Vaidehi's ~/pi code without
+# touching its packages. The camera side (edgewatch) and the brain (ZeroClaw + Ollama) are
+# separate processes with their own installs.
+dependencies = []
+
+[project.optional-dependencies]
+doa = ["numpy"]            # voice direction (already in ~/robot-venv)
+test = ["pytest>=8", "numpy"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+pythonpath = ["src"]

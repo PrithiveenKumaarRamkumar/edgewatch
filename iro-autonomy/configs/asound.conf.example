@@ -1,0 +1,27 @@
+# ~/.asoundrc for IRO: lets two programs read the I2S microphones at once (dsnoop), e.g. the Vosk
+# Listener and the voice-direction reflex. Find the card's name with `arecord -l` (the architecture
+# document calls it the googlevoicehat card) and put it in CARD= below.
+#
+#   arecord -D iro_mics -f S16_LE -c 2 -r 48000 -d 3 /tmp/test.wav     # both channels, both mics
+#
+# The Listener in ~/pi must then record from "iro_mics_16k" (or "default") instead of the card itself;
+# if it opens the card directly, only one of the two can run. IRO doesn't converse yet, so setting
+# speech.enabled = false in configs/iro.toml is the simple alternative.
+
+pcm.iro_mics {
+    type dsnoop
+    ipc_key 5978293
+    ipc_perm 0660
+    slave {
+        pcm "hw:CARD=sndrpigooglevoi,DEV=0"
+        channels 2
+        rate 48000
+        format S16_LE
+    }
+}
+
+# 16 kHz mono-or-stereo view of the same mics for Vosk
+pcm.iro_mics_16k {
+    type plug
+    slave.pcm "iro_mics"
+}

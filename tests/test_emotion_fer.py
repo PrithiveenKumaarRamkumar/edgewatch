@@ -109,3 +109,32 @@ def test_relative_ferplus_path_resolves_against_the_settings_root(mean_model):
 
     m = make_classifier({"backend": "ferplus", "ferplus_model": mean_model.name}, "unused", root=mean_model.parent)
     assert m.name == "fer-plus (onnx)"
+
+
+def test_bench_states_dump_what_state_serves_every_interval(tmp_path):
+    """emotion bench --states: /state snapshots at clip-time intervals, with the picture size."""
+    import json
+
+    import numpy as np
+
+    from edgewatch.emotion.bench import record_states
+
+    class FakePipe:
+        now_t = 0.0
+
+        def step(self, img, frame_t):
+            self.now_t = frame_t
+            return []
+
+        def state(self):
+            return {"t": self.now_t, "faces": [{"id": 1, "emotions": {"happy": 0.9}}], "events": [],
+                    "timeline": [1, 2], "settings": {}}
+
+    p = FakePipe()
+    f = record_states(p, tmp_path / "states.jsonl", every_s=0.2)
+    for i in range(10):  # 10 frames at 0.1 s
+        p.step(np.zeros((48, 64, 3), np.uint8), i * 0.1)
+    f.close()
+    rows = [json.loads(line) for line in (tmp_path / "states.jsonl").read_text().splitlines()]
+    assert [round(r["t"], 1) for r in rows] == [0.0, 0.2, 0.4, 0.6, 0.8]
+    assert rows[0]["frame_size"] == [64, 48] and "timeline" not in rows[0] and rows[0]["faces"][0]["id"] == 1

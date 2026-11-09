@@ -1,0 +1,1 @@
+- [IRO robot autonomy](iro-robot-autonomy.md) — IRO (Oka Mushroom Mori replica), its ~/pi architecture PDF, and the iro-autonomy repo (edgewatch + body service + ZeroClaw, teleop override), 2026-11-07

@@ -122,6 +122,12 @@ file through each config with every frame processed, no real-time skipping, and 
 
 Agreement is not accuracy: act emotions on purpose and note when, to score them.
 
+`--states [SECONDS]` also saves, per config, what `GET /state` would have served every 0.2 s (or
+SECONDS) of clip time, to `<out>/<config>/states.jsonl`: the faces with their boxes and every
+emotion's probability, the events, and the picture size. Programs that poll `/state` live can replay
+these files to compare the flavours on identical frames. IRO's decider does this with
+`python -m iro laya-bench` (iro-autonomy), which feeds each flavour's states to Laya.
+
 On the 29-second test video:
 
 | config | detector ms (typical) | emotion ms (typical) | fps, every frame | seconds by emotion |

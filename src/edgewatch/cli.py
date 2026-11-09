@@ -280,7 +280,8 @@ def cmd_emotion(args) -> int:
         if not args.source:
             sys.exit("emotion bench needs --source <video file> (record one with: emotion record)")
         out = Path(args.out or s.path("runs") / f"{time.strftime('%Y%m%d-%H%M%S')}-emotion-bench")
-        r = bench(args.configs or ["configs/emotion.yaml", "configs/emotion_fer.yaml"], Path(args.source), s.root, out)
+        r = bench(args.configs or ["configs/emotion.yaml", "configs/emotion_fer.yaml"], Path(args.source), s.root, out,
+                  states_every_s=args.states)
         print((out / "report.md").read_text(encoding="utf-8"))
         return 0
     if args.action == "check":
@@ -423,6 +424,9 @@ def main(argv=None) -> int:
     p = sub.add_parser("emotion", help="facial emotion recognition on a camera, streamed (configs/emotion.yaml)")
     p.add_argument("action", choices=["install", "run", "check", "record", "bench"])
     p.add_argument("--configs", nargs="*", help="bench: configs to compare (default emotion.yaml and emotion_fer.yaml)")
+    p.add_argument("--states", type=float, nargs="?", const=0.2, metavar="SECONDS",
+                   help="bench: also save each config's /state every SECONDS of clip time (default 0.2) to "
+                        "<out>/<config>/states.jsonl, for replay by /state consumers such as IRO's decider")
     p.add_argument("--out", help="record: the video file; bench: the report folder")
     p.add_argument("--source", help="run: camera index (0 = webcam), video file or URL")
     p.add_argument("--seconds", type=float)
