@@ -34,6 +34,8 @@ This branch is `local-cpu-emotion-fer` plus:
 | `iro-autonomy/` | The robot-side repo, previously separate (never committed on its own). The body service, reflexes, arbiter, the Laya decider, voice direction, ZeroClaw bridge and MCP tools, teleop client, Pi installer, systemd units. 83 tests. |
 | `src/edgewatch/emotion/bench.py`, `cli.py` | `emotion bench --states [SECONDS]`: saves each config's `/state` every 0.2 s of clip time, which `python -m iro laya-bench` replays. Test in `tests/test_emotion_fer.py`; documented in `docs/EMOTION_FER.md`. |
 | `handoff/` | This file, the assets that were only on the old laptop, the benchmark reports, small tools, the Codex review record, and copies of the Claude memory notes. |
+| `handoff/iro-architecture.excalidraw` | The drawing: which model runs where, and every measured performance and latency number with its conditions. Open it at excalidraw.com (File > Open) or with the VS Code Excalidraw extension. Regenerate it with `python handoff/tools/make_architecture_drawing.py handoff/iro-architecture.excalidraw`. |
+| `handoff/iro-architecture.png` | The user's edited version of that drawing (photo of the robot, logos, doodles), exported as PNG. Its edits are not in the `.excalidraw` file. |
 | `prompt.txt` | The kickstart prompt for the next Claude Code session. |
 
 ## The architecture that was built (the user chose it)
@@ -117,8 +119,13 @@ edgewatch's 20 test photos, 1280×720, 15 fps), every frame processed:
   - up to 6 s when it was busy;
   - `iro doctor` measured 1.1-1.2 s.
 - **Stale drops:** the clip changes expression every ~5 s, so some answers came after the face had
-  changed and were dropped. At 2.5 times the latency, roughly what the Pi may need (unmeasured),
-  almost all were.
+  changed and were dropped. How many depends on Laya's delay:
+  - CPU busy, Laya ~6 s: 3 of 4 deepface answers dropped;
+  - Laya 1.2-1.4 s times 2.5 (about 3 s, a guess at the Pi): 2 of 4 dropped.
+
+  (Corrected 2026-11-09: an earlier version said almost all were dropped at 2.5 times. That came
+  from a replay bug, since fixed, which applied the clip's last answers 60 s late.) The drawing
+  `iro-architecture.excalidraw` charts these delays.
 - **Scale:** no labels, one clip, photos rather than IRO's camera. These numbers show how the two
   models differ, not which is more accurate.
 

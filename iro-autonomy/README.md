@@ -124,8 +124,9 @@ test photos, Laya int8 with 2 threads):
 
 - **Speed:** Laya took 1.1-1.7 s per decision when the CPU was free, and up to 6 s when it was
   busy (on battery).
-- **Stale drops:** this clip changes expression every 5 s, so at 2.5 times that speed most answers
-  came too late and were dropped. Real faces usually hold longer.
+- **Stale drops:** this clip changes expression every 5 s, so slow answers often arrived after the
+  face had changed. With the CPU busy (Laya about 6 s), 3 of 4 deepface answers were dropped. At
+  Laya's free-CPU time times 2.5 (about 3 s), 2 of 4 were dropped. Real faces usually hold longer.
 - **Spread:** deepface spreads its scores more, which gives Laya more to read. FER-Plus is lighter
   and surer.
 - **Not accuracy:** both were measured on photos, not on IRO's camera, and without labels. Act the
