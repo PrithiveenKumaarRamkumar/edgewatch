@@ -34,7 +34,7 @@ from .reflex import Reflex
 
 class Service:
     def __init__(self, cfg: dict, backend=None, clock=time.monotonic, laya=None):
-        self.cfg = cfg
+        self.cfg = config_mod.anchor_paths(cfg)  # before the pi backend moves into ~/pi
         self.clock = clock
         self.backend = backend if backend is not None else make_backend(cfg)
         self.body = Body(self.backend, cfg, clock)

@@ -40,6 +40,7 @@ from collections import Counter, deque
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from . import config
 from .catalog import SCENES
 
 NOTHING = "nothing"
@@ -50,11 +51,18 @@ class LayaError(RuntimeError):
     pass
 
 
+def edgewatch_dir(d: dict) -> Path:
+    """decider.edgewatch_dir, absolute. config.load() and Service anchor it where iro was started; the
+    Laya worker and edgewatch then run in it, so nothing relative is handed to them."""
+    return config.absolute(d["edgewatch_dir"])
+
+
 def edgewatch_python(d: dict) -> Path:
-    """decider.python, else edgewatch's venv: .venv/bin/python (Pi), .venv/Scripts/python.exe (Windows)."""
+    """decider.python (a bare name is found on PATH, a relative path is under edgewatch_dir), else
+    edgewatch's venv: .venv/bin/python (Pi), .venv/Scripts/python.exe (Windows)."""
     if d.get("python"):
-        return Path(str(d["python"])).expanduser()
-    venv = Path(str(d["edgewatch_dir"])).expanduser() / ".venv"
+        return config.interpreter(d["python"], edgewatch_dir(d))
+    venv = edgewatch_dir(d) / ".venv"
     return venv / "Scripts" / "python.exe" if (venv / "Scripts").is_dir() else venv / "bin" / "python"
 
 
@@ -65,9 +73,9 @@ class LayaProcess:
 
     def __init__(self, cfg: dict):
         d = cfg["decider"]
-        ew = Path(str(d["edgewatch_dir"])).expanduser()
+        ew = edgewatch_dir(d)
         self.python = str(edgewatch_python(d))
-        self.model_dir = str(Path(str(d.get("model_dir") or ew / "models" / "laya" / "en")).expanduser())
+        self.model_dir = str(config.absolute(d.get("model_dir") or Path("models") / "laya" / "en", base=ew))
         self.cwd = str(ew)
         self.precision = str(d["precision"])
         self.threads = int(d["threads"])

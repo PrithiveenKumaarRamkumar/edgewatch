@@ -31,7 +31,7 @@ This branch is `local-cpu-emotion-fer` plus:
 
 | Path | What |
 |---|---|
-| `iro-autonomy/` | The robot-side repo, previously separate (never committed on its own). The body service, reflexes, arbiter, the Laya decider, voice direction, ZeroClaw bridge and MCP tools, teleop client, Pi installer, systemd units. 83 tests. |
+| `iro-autonomy/` | The robot-side repo, previously separate (never committed on its own). The body service, reflexes, arbiter, the Laya decider, voice direction, ZeroClaw bridge and MCP tools, teleop client, Pi installer, systemd units. 89 tests. |
 | `src/edgewatch/emotion/bench.py`, `cli.py` | `emotion bench --states [SECONDS]`: saves each config's `/state` every 0.2 s of clip time, which `python -m iro laya-bench` replays. Test in `tests/test_emotion_fer.py`; documented in `docs/EMOTION_FER.md`. |
 | `handoff/` | This file, the assets that were only on the old laptop, the benchmark reports, small tools, the Codex review record, and copies of the Claude memory notes. |
 | `handoff/iro-architecture.excalidraw` | The drawing: which model runs where, and every measured performance and latency number with its conditions. Open it at excalidraw.com (File > Open) or with the VS Code Excalidraw extension. Regenerate it with `python handoff/tools/make_architecture_drawing.py handoff/iro-architecture.excalidraw`. |
@@ -162,7 +162,7 @@ mkdir -p models/emotion && cp handoff/assets/ferplus_pd.onnx models/emotion/    
 
 cd iro-autonomy
 python -m venv .venv && .venv/bin/python -m pip install -e ".[test]"
-.venv/bin/python -m pytest                                                            # 83 tests
+.venv/bin/python -m pytest                                                            # 89 tests
 .venv/bin/python -m iro --backend sim --set 'decider.edgewatch_dir=".."' doctor       # times one Laya decision
 .venv/bin/python -m iro --set 'decider.edgewatch_dir=".."' laya-bench --video ../handoff/assets/faces_test.mp4
 ```

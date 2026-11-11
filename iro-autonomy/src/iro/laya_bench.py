@@ -30,7 +30,7 @@ from pathlib import Path
 
 from .backend.sim import SimBackend
 from .body import Body
-from .decider import Decider, LayaProcess, edgewatch_python, spread
+from .decider import Decider, LayaProcess, edgewatch_dir, edgewatch_python, spread
 from .perception import Perception
 
 EMOTION_CONFIGS = {"deepface": "configs/emotion.yaml", "fer": "configs/emotion_fer.yaml"}
@@ -51,7 +51,7 @@ def models_for(choice: str) -> list[str]:
 def run_edgewatch(cfg: dict, video: Path, models: list[str], out_dir: Path, every_s: float) -> dict[str, Path]:
     """edgewatch emotion bench --states on the clip; returns {model: states.jsonl}."""
     d = cfg["decider"]
-    ew = Path(str(d["edgewatch_dir"])).expanduser()
+    ew = edgewatch_dir(d)
     python = edgewatch_python(d)
     configs = [EMOTION_CONFIGS[m] for m in models]
     missing = [c for c in configs if not (ew / c).is_file()]

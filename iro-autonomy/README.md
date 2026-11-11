@@ -158,7 +158,7 @@ The `sim` backend prints what IRO would do. Everything is standard-library Pytho
 
 ```powershell
 python -m venv .venv; .venv\Scripts\python -m pip install -e ".[test]"
-.venv\Scripts\python -m pytest                                                # 83 tests, no hardware
+.venv\Scripts\python -m pytest                                                # 89 tests, no hardware
 
 # terminal 1: the body service, printing instead of moving
 .venv\Scripts\python -m iro --backend sim --set bridge.enabled=false body
@@ -238,8 +238,10 @@ cd ~/edgewatch/iro-autonomy && ./scripts/install_pi.sh   # IRO_EMOTION=deepface 
 ## Verified, and not yet
 
 **Verified on this laptop** (Windows 11, Python 3.14 and 3.12, sim backend):
-- **83 tests:**
+- **89 tests:**
   - arbiter rules;
+  - config paths: relative ones are read from where iro was started, also after the pi backend moves
+    into `~/pi`; `model_dir` and `python` are under `edgewatch_dir`, a bare `python3` is found on PATH;
   - the decider: situations, menus, the unsure fallback, the never rule, stale answers, the arbiter,
     the hand-over from the reflexes, operator logging, the worker protocol through a stand-in
     edgewatch, and the replay benchmark;

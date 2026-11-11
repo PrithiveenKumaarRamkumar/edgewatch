@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import copy
 import os
+import shutil
 import tomllib
 from pathlib import Path
 from typing import Any
@@ -182,6 +183,39 @@ def load(path: str | Path | None = None, overrides: list[str] | tuple = ()) -> d
         if not sep or not key.strip():
             raise ValueError(f"override {item!r} is not key=value")
         set_dotted(cfg, key.strip(), parse_value(raw.strip()))
+    return anchor_paths(cfg)
+
+
+# Paths read from where iro was started. The pi backend moves the body service into ~/pi before the
+# decider and the bridge are built (service.py), so these are made absolute up front, by load() and by
+# Service before it builds the backend. decider.model_dir and decider.python are relative to
+# decider.edgewatch_dir instead (LayaProcess), where the Laya worker runs.
+START_PATHS = (("backend", "pi_dir"), ("decider", "edgewatch_dir"), ("decider", "log"), ("bridge", "secret_file"))
+
+
+def absolute(value, base: str | Path | None = None) -> Path:
+    """A configured path with ~ expanded, made absolute against base (default: the working directory
+    now). No symlinks are resolved and '..' is kept for the OS to follow: resolving would turn a venv's
+    bin/python symlink into the base interpreter, without the venv's packages."""
+    p = Path(str(value)).expanduser()
+    return p if p.is_absolute() else (Path(base) if base is not None else Path.cwd()) / p
+
+
+def interpreter(value, base: str | Path) -> Path:
+    """decider.python: a bare name (python3) is looked up on PATH, as a shell would; any other relative
+    path is relative to base (decider.edgewatch_dir), like decider.model_dir."""
+    raw = str(value)
+    if not any(sep and sep in raw for sep in (os.sep, os.altsep)) and not raw.startswith("~"):
+        return Path(shutil.which(raw) or raw)
+    return absolute(raw, base)
+
+
+def anchor_paths(cfg: dict) -> dict:
+    """Make START_PATHS absolute against the working directory now, in place; empty values stay empty."""
+    for section, key in START_PATHS:
+        node = cfg.get(section)
+        if isinstance(node, dict) and node.get(key):
+            node[key] = str(absolute(node[key]))
     return cfg
 
 

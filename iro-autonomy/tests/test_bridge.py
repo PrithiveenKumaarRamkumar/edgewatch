@@ -43,6 +43,7 @@ def test_messages_are_signed_the_way_zeroclaw_checks_them(webhook):
         msg = post["json"]
         assert msg["sender"] == "iro-senses" and msg["thread_id"] == "iro"
         assert "hello there" in msg["content"] and msg["content"].endswith(INSTRUCTION)
+        wait_for(lambda: bridge.sent == 1)  # counted when the answer arrives, after the webhook recorded the post
         assert bridge.healthy() and bridge.sent == 1
     finally:
         bridge.close()

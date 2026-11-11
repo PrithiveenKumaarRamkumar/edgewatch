@@ -65,9 +65,9 @@ neutral = ""
 
 [decider]                        # Laya picks the scene from a short menu per situation (src/iro/decider.py)
 enabled = true                   # if Laya cannot start, the reflex table above picks scenes, as before
-edgewatch_dir = "~/edgewatch"    # its .venv runs Laya (laya_worker.py); its models/laya/en holds the model
-python = ""                      # default: <edgewatch_dir>/.venv/bin/python
-model_dir = ""                   # default: <edgewatch_dir>/models/laya/en
+edgewatch_dir = "~/edgewatch"    # its .venv runs Laya (laya_worker.py); its models/laya/en holds the model. Relative: from where iro starts
+python = ""                      # default: <edgewatch_dir>/.venv/bin/python. Relative: under edgewatch_dir; a bare name (python3): on PATH
+model_dir = ""                   # default: <edgewatch_dir>/models/laya/en. Relative: under edgewatch_dir
 precision = "int8"               # int8 (0.78 GB) or fp32 (1.58 GB, slower)
 threads = 2                      # leave cores for edgewatch and the listener
 load_timeout_s = 180
