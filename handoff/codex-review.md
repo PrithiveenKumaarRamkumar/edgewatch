@@ -60,3 +60,45 @@ Or use `/codex:adversarial-review` for a more probing read. These areas deserve 
 | The installer's path detection | `iro-autonomy/scripts/install_pi.sh` |
 
 Record the findings in this file.
+
+## Second laptop (2026-11-10 and 11): still no Codex verdict on the code
+
+The second laptop is the same model as the first, with the same application control.
+
+- **`/codex:review` was blocked twice.** It ran once on 2026-11-10, on the two fixes that became
+  commit 405c2c9, and once on 2026-11-11, on the vision-benchmark design. Both times it failed the
+  same way. Its output on 2026-11-11, verbatim:
+
+  ```
+  # Codex Review
+
+  Target: working tree diff
+
+  Review could not be completed because environment policy blocked repository inspection. No changes were examined; the required verdict is therefore unverified, not an approval. Please provide the staged and unstaged diffs, untracked files, and applicable AGENTS.md instructions.
+  ```
+
+- **`/codex:adversarial-review` ran to completion** on 2026-11-11. Its prompt carries the diff, so it
+  doesn't depend on the sandbox reading the repo. Its target was the working tree, which held only
+  the design doc `docs/superpowers/specs/2026-11-10-iro-vision-benchmark-design.md`. Its output,
+  verbatim:
+
+  ```
+  # Codex Adversarial Review
+
+  Target: working tree diff
+  Verdict: approve
+
+  No substantive blocking finding supported by this documentation-only change. Pi performance and colour-model suitability remain explicitly provisional; no implementation changes are present to assess.
+
+  No material findings.
+  ```
+
+- **Claude's own `/code-review` stood in for the code.** It ran on 2026-11-10 over the two fixes and
+  their surroundings, with 10 finder angles and a verifier per finding. The fixes were reworked
+  after it, then committed as 405c2c9. The older bugs it found nearby are listed under "Known
+  issues" in `handoff/README.md`.
+
+**On the next machine:** try `/codex:review --base local-cpu-emotion-fer` first, for the iro code
+and the areas in the table above. Where the sandbox is blocked, `/codex:adversarial-review --base
+local-cpu-emotion-fer` may still work, because it sends the diff itself. That diff is large, since
+the branch adds all of `iro-autonomy/`, so it is untested whether it fits.

@@ -1,0 +1,27 @@
+laya-en-fp32: model.onnx, loaded in 13.8 s
+{
+  "rows": 12,
+  "fixtures": 3,
+  "token_ids_equal": 12,
+  "markers_equal": 12,
+  "argmax_equal": 12,
+  "answers_equal_4dp": 12,
+  "max_abs_dlogit": 1.3e-05,
+  "max_abs_dp": 1e-06,
+  "worst": {
+    "row": "A02/urgency",
+    "dp": 1.1324882507324219e-06,
+    "ours": [
+      0.6922,
+      0.2404,
+      0.0674
+    ],
+    "ref": [
+      0.6922,
+      0.2404,
+      0.0674
+    ]
+  },
+  "model_s": 13.0
+}
+PASS: matches official laya 0.3.4

@@ -6,9 +6,13 @@ harness. Read **HANDOFF.md** first: project state, branches, measured results, d
 made, next steps. The numbers are in `docs/LOCAL.md`.
 
 - **Branch:**
-  - `iro-autonomy-handoff` is the newest: everything below plus the IRO robot's autonomy
-    (`iro-autonomy/`, its own CLAUDE.md and tests) and the handoff from the first laptop
-    (`handoff/README.md`, `prompt.txt`). Start there.
+  - `iro-vision-bench` is the newest, so start there. It is `iro-autonomy-handoff` plus two things:
+    - **The vision-benchmark design**
+      (`docs/superpowers/specs/2026-11-10-iro-vision-benchmark-design.md`). It is **waiting for the
+      user's approval; build nothing for it before they approve.**
+    - **The second laptop's handoff:** `handoff/README.md` (read it first) and `prompt.txt`.
+  - `iro-autonomy-handoff`: everything below plus the IRO robot's autonomy (`iro-autonomy/`, its
+    own CLAUDE.md and tests) and the handoff from the first laptop.
   - `local-cpu-emotion-fer`: the emotion profile with MediaPipe faces and the FER-Plus
     model (`configs/emotion_fer.yaml`, `docs/EMOTION_FER.md`).
   - `local-cpu-emotion`: facial emotion recognition (`configs/emotion.yaml`,

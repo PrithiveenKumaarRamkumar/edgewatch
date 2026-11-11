@@ -1,8 +1,12 @@
 # Handoff: edgewatch, state as of 2026-11-06
 
-> **Newer (2026-11-09):** branch `iro-autonomy-handoff` adds the IRO robot work (`iro-autonomy/`) and
-> everything from the first laptop, which is no longer available. Start from
-> [handoff/README.md](handoff/README.md). The kickstart prompt for a new session is in `prompt.txt`.
+> **Newer (2026-11-11):** branch `iro-vision-bench` is the newest. It holds:
+> - the IRO robot work (`iro-autonomy/`, from `iro-autonomy-handoff`);
+> - everything from the two laptops that worked on it, neither of which is available any more;
+> - the design for a vision benchmark, which is waiting for the user's approval.
+>
+> Start from [handoff/README.md](handoff/README.md). The kickstart prompt for a new session is in
+> `prompt.txt`.
 
 Written at the end of the Claude Code sessions that built this repo on a Surface Laptop 3, for whoever
 continues on another machine (a new Claude Code session has no memory of those sessions). The
@@ -47,8 +51,9 @@ edgewatch is an open, local re-implementation of that idea plus a benchmark harn
 
 | `local-cpu-emotion-fer` | on top of `local-cpu-emotion` | A second emotion flavour: MediaPipe BlazeFace + the user's FER-Plus model (vicksam/fer-model, converted to ONNX); `configs/emotion_fer.yaml`, [docs/EMOTION_FER.md](docs/EMOTION_FER.md). The ONNX file is not in git: rebuild it with `scripts/convert_fer_model.py` in a TensorFlow venv. |
 | `iro-autonomy-handoff` | on top of `local-cpu-emotion-fer` | The IRO companion robot's autonomy (`iro-autonomy/`: body service, reflexes, arbiter, Laya decider, voice direction, ZeroClaw bridge, teleop), `emotion bench --states`, and the old laptop's handoff (`handoff/`: assets including the converted `ferplus_pd.onnx` and the demo video, benchmark reports, memory notes, Codex review). **IRO work goes here.** |
+| `iro-vision-bench` | on top of `iro-autonomy-handoff` | The design for an indicative vision benchmark: memory, latency and accuracy of the face detectors, emotion classifiers and person detector that could run on IRO's Pi 5 (`docs/superpowers/specs/`, waiting for the user's approval; nothing built yet). Also the second laptop's handoff: updated `handoff/README.md`, the user's requests, research notes and scripts, benchmark reports and memory notes. **Vision-benchmark work goes here.** |
 
-History is linear: `main` ← `local-cpu` ← `local-cpu-laya` ← `local-cpu-emotion` ← `local-cpu-emotion-fer` ← `iro-autonomy-handoff`. Nothing has been
+History is linear: `main` ← `local-cpu` ← `local-cpu-laya` ← `local-cpu-emotion` ← `local-cpu-emotion-fer` ← `iro-autonomy-handoff` ← `iro-vision-bench`. Nothing has been
 merged into `main`; the user asked for each direction on its own branch.
 
 ## How the pipeline works
