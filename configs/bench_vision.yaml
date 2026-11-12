@@ -1,0 +1,32 @@
+# IRO vision benchmark: face detectors, emotion classifiers and a person check, for IRO's Pi 5.
+#   python -m edgewatch bench vision --bench configs/bench_vision.yaml                    # every phase
+#   python -m edgewatch bench vision --bench configs/bench_vision.yaml --out runs/vision \
+#       --bench-set "vision.phases=[speed,report]"                                         # some phases again
+# Results merge into <out>/vision_results.json after each phase; the report phase writes <out>/report.md.
+# Rerunning a phase into the same --out replaces that phase's results entirely, so rerun it with its full model lists.
+# Run on AC power. The same command runs unchanged on IRO's Pi.
+vision:
+  phases: [prepare, accuracy, speed, detectors, person, e2e, report]
+  data_dir: data/vision_bench
+  models_dir: models/emotion
+  yolo_dir: models/yolo
+  classifiers: [deepface, ferplus, mini_xception, mini_xception_int8, ferplus_vgg13, ferplus_vgg13_int8,
+                mobilenetv3_small, mobilenetv3_small_int8, efficientnet_lite0, efficientnet_lite0_int8,
+                mobilefacenet, mobilefacenet_int8, hsemotion_b0]
+  # key@threshold: the same detector with its score threshold overridden (WIDER only; speed ignores it).
+  # The int8 YuNet scored the test face 0.89, under YuNet's 0.9 operating threshold.
+  detectors: [yunet, yunet_int8, "yunet_int8@0.5", mediapipe, ultraface, retinaface, yoloface]
+  person: [yolov8n_hailo_640, yolov8n_640, yolov8n_320]
+  threads: [1, 2, 4]
+  detector_sides: [320, 640]           # ultraface and yoloface take a fixed input: their native size only
+  timing: {warmup: 20, min_runs: 200, min_seconds: 5, max_seconds: 60}
+  accuracy: {batch: 64}
+  wider: {limit: null}                 # e.g. 200 for a quick look; null = all 3,226 validation images
+  e2e:
+    configs: [configs/emotion.yaml, configs/emotion_fer.yaml, configs/vision/yunet_mobilefacenet.yaml,
+              configs/vision/ultraface_mini_xception.yaml, configs/vision/retinaface_efficientnet_lite0.yaml,
+              configs/vision/retinaface_hsemotion.yaml, configs/vision/yoloface_mobilenetv3_small.yaml]
+    clips: [data/vision_bench/clips/faces_640x480.mp4, data/vision_bench/clips/eldercare_640x480.mp4]
+    max_sides: [320, 640]              # the ultraface and yoloface configs run once, at their native size
+    person_check: {configs: [configs/emotion.yaml, configs/emotion_fer.yaml], model: yolov8n_320, every_s: 0.5}
+  pi: {anchor: yolov8n_640, anchor_threads: 4, band: 0.5}

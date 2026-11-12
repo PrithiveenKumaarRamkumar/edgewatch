@@ -85,3 +85,10 @@ All mirrors are ungated. Sizes are decimal MB.
 The second laptop's local copies of the FER+ label file and the Mini-Xception weights were not
 kept: download them again from the URLs above. The verification scripts (`rows.py`, `pqpages.py`,
 `onnxtail.py`, `ferplus_check.py`) are in [`handoff/tools/research/`](../../../handoff/tools/research/).
+
+**Correction (2026-11-11).** The Caveats above say Mini-Xception's 3×3 stride-2 "same" max-pooling pads
+only the bottom and right. That is true on even sizes only. TensorFlow's SAME rule pads bottom/right only
+on even sizes; on odd sizes it pads one pixel each side (total padding max((out − 1) × stride + k − in, 0),
+the smaller half before). The third module pools a 15×15 map, so it is padded on both sides there. The
+NumPy reference (`src/edgewatch/emotion/mini_xception.py`) and the ONNX port follow the full rule: the
+port matches the reference to 1e-6 and scores 65.5% on PublicTest against the published 66%.

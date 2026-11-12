@@ -143,7 +143,8 @@ class EmotionPipeline:
         self.frames_with_face += bool(faces)
         pairs = self.tracker.match(faces, t)
         due = [(tr, f) for tr, f in pairs if self.tracker.due(tr, t, self.cls_period)]
-        crops = [(tr, face_crop(img, f, self.expand, self.align)) for tr, f in due]
+        own_crop = getattr(self.model, "crop", None)  # a classifier may align its own crop (MobileFaceNet)
+        crops = [(tr, own_crop(img, f) if own_crop else face_crop(img, f, self.expand, self.align)) for tr, f in due]
         crops = [(tr, c) for tr, c in crops if c.size and min(c.shape[:2]) >= 8]
         events: list[Event] = []
         if crops:

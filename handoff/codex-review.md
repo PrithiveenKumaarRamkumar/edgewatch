@@ -102,3 +102,51 @@ The second laptop is the same model as the first, with the same application cont
 and the areas in the table above. Where the sandbox is blocked, `/codex:adversarial-review --base
 local-cpu-emotion-fer` may still work, because it sends the diff itself. That diff is large, since
 the branch adds all of `iro-autonomy/`, so it is untested whether it fits.
+
+## Second laptop (2026-11-12): the vision-benchmark code, still no Codex verdict
+
+- **`/codex:adversarial-review` was blocked this time.** It ran over the working tree just before this commit:
+  69 staged files, about 18,500 added lines (the benchmark's code and tests, the plan, `docs/VISION_BENCH.md`
+  and `handoff/bench/vision-bench-2026-11-12/`). The diff was too large to travel in its prompt, as the design
+  doc's did, so Codex tried to read the repo itself, and the policy stopped it. Its output, verbatim:
+
+  ```
+  # Codex Adversarial Review
+
+  Target: working tree diff
+  Verdict: needs-attention
+
+  Review blocked: execution policy rejected read-only git commands, so I could not inspect the diff. The supplied file list and statistics cannot support substantive findings or shipping approval.
+
+  No material findings.
+
+  Next steps:
+  - Provide the actual diff and relevant source context, or enable read-only repository inspection, then rerun the review.
+  ```
+
+- **Nothing was done to get around it,** so there is still no Codex verdict on the benchmark code.
+- **What reviewed the code instead:**
+  - **Per-task reviews:** each of the 14 build tasks got a fresh reviewer for spec and quality before the next
+    task started, with fix rounds where needed.
+  - **A whole-branch review** (Claude Opus) over all 14 tasks, run before the benchmark on purpose.
+    - It found 2 Critical issues. EfficientNet-Lite0 and MobileNetV3 were normalised twice. The speed
+      worker's memory sampler inflated p95 by 2.2–3.6×.
+    - It also found 5 Important issues and some minor ones.
+    - One fix wave followed, then a scoped re-review: every finding was addressed, with no new Critical or
+      Important breakage. Its residual minors are ruled on in `vision-bench-rulings.md`.
+  - **The full suite:** 256 passed, 3 skipped (edgewatch's `.venv`, on AC, with the fine-tuned models present).
+  - **An adversarial reviewer argued against the recommendation.** Its points are fixed or listed in
+    `docs/VISION_BENCH.md`, after its numbers were rerun.
+- **On the next machine,** where Codex's sandbox can read the repo, run
+  `/codex:review --base iro-autonomy-handoff` (this branch against its parent), or
+  `/codex:adversarial-review --base iro-autonomy-handoff`. These areas deserve the closest look:
+
+  | Area | Files |
+  |---|---|
+  | The timing worker and the conditions around each timed loop | `src/edgewatch/bench/vision_worker.py`, `vision_speed.py`, `sysmon.py` |
+  | The Pi factor and the phases | `src/edgewatch/bench/vision.py` |
+  | Detector matching and width bins | `src/edgewatch/bench/vision_metrics.py` |
+  | The ONNX face decoders | `src/edgewatch/emotion/onnx_faces.py` |
+  | The fine-tuning export and the quantizer's float check | `scripts/train_fer_cnn.py`, `src/edgewatch/emotion/quantize.py` |
+
+  Record the findings in this file.

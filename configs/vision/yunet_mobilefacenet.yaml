@@ -1,0 +1,7 @@
+# Pairing: YuNet faces + MobileFaceNet (OpenCV zoo) emotions.
+base: ../emotion.yaml
+
+emotion:
+  detector: yunet
+  backend: catalog
+  model: mobilefacenet

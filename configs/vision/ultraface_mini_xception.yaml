@@ -1,0 +1,10 @@
+# Pairing: UltraFace-320 faces + Mini-Xception emotions (no eyes, so no alignment).
+base: ../emotion.yaml
+
+emotion:
+  detector: ultraface
+  score_threshold: 0.7
+  nms_threshold: 0.3
+  align: false
+  backend: catalog
+  model: mini_xception

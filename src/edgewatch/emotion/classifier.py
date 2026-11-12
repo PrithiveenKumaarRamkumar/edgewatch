@@ -178,4 +178,8 @@ def make_classifier(ecfg: dict, models_dir: str | Path, root: str | Path | None 
     if backend == "ferplus":
         p = Path(ecfg.get("ferplus_model") or Path(models_dir) / "ferplus_pd.onnx").expanduser()
         return FerPlusModel(p if p.is_absolute() or root is None else Path(root) / p, ecfg.get("threads", 1))
-    raise ValueError(f"emotion.backend must be onnx, ferplus or deepface, not {backend!r}")
+    if backend == "catalog":
+        from .onnx_classifier import classifier_for  # imports the catalog, which imports this module
+
+        return classifier_for(ecfg["model"], Path(models_dir), ecfg.get("threads", 1))
+    raise ValueError(f"emotion.backend must be onnx, ferplus, deepface or catalog, not {backend!r}")

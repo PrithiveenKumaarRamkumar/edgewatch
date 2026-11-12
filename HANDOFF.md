@@ -1,9 +1,10 @@
 # Handoff: edgewatch, state as of 2026-11-06
 
-> **Newer (2026-11-11):** branch `iro-vision-bench` is the newest. It holds:
+> **Newer (2026-11-12):** branch `iro-vision-bench` is the newest. It holds:
 > - the IRO robot work (`iro-autonomy/`, from `iro-autonomy-handoff`);
 > - everything from the two laptops that worked on it, neither of which is available any more;
-> - the design for a vision benchmark, which is waiting for the user's approval.
+> - a vision benchmark for IRO's Pi 5, built and run on the second laptop, with a recommendation
+>   (`docs/VISION_BENCH.md`) that waits for the user's consensus.
 >
 > Start from [handoff/README.md](handoff/README.md). The kickstart prompt for a new session is in
 > `prompt.txt`.
@@ -51,7 +52,7 @@ edgewatch is an open, local re-implementation of that idea plus a benchmark harn
 
 | `local-cpu-emotion-fer` | on top of `local-cpu-emotion` | A second emotion flavour: MediaPipe BlazeFace + the user's FER-Plus model (vicksam/fer-model, converted to ONNX); `configs/emotion_fer.yaml`, [docs/EMOTION_FER.md](docs/EMOTION_FER.md). The ONNX file is not in git: rebuild it with `scripts/convert_fer_model.py` in a TensorFlow venv. |
 | `iro-autonomy-handoff` | on top of `local-cpu-emotion-fer` | The IRO companion robot's autonomy (`iro-autonomy/`: body service, reflexes, arbiter, Laya decider, voice direction, ZeroClaw bridge, teleop), `emotion bench --states`, and the old laptop's handoff (`handoff/`: assets including the converted `ferplus_pd.onnx` and the demo video, benchmark reports, memory notes, Codex review). **IRO work goes here.** |
-| `iro-vision-bench` | on top of `iro-autonomy-handoff` | The design for an indicative vision benchmark: memory, latency and accuracy of the face detectors, emotion classifiers and person detector that could run on IRO's Pi 5 (`docs/superpowers/specs/`, waiting for the user's approval; nothing built yet). Also the second laptop's handoff: updated `handoff/README.md`, the user's requests, research notes and scripts, benchmark reports and memory notes. **Vision-benchmark work goes here.** |
+| `iro-vision-bench` | on top of `iro-autonomy-handoff` | An indicative vision benchmark: memory, latency and accuracy of the face detectors, emotion classifiers and person detector that could run on IRO's Pi 5. Design approved 2026-11-11 (`docs/superpowers/specs/`), plan in `docs/superpowers/plans/`, code in `src/edgewatch/bench/vision*.py`, `src/edgewatch/emotion/` and `scripts/`. Run on 2026-11-12 (`handoff/bench/vision-bench-2026-11-12/`); the recommendation (`docs/VISION_BENCH.md`) waits for the user's consensus, and the Pi run waits for IRO. Also the second laptop's handoff: `handoff/README.md`, the user's requests, research notes and scripts, benchmark reports, rulings and memory notes. **Vision-benchmark work goes here.** |
 
 History is linear: `main` ← `local-cpu` ← `local-cpu-laya` ← `local-cpu-emotion` ← `local-cpu-emotion-fer` ← `iro-autonomy-handoff` ← `iro-vision-bench`. Nothing has been
 merged into `main`; the user asked for each direction on its own branch.

@@ -1,0 +1,9 @@
+# Pairing: RetinaFace faces + EfficientNet-Lite0 emotions.
+base: ../emotion.yaml
+
+emotion:
+  detector: retinaface
+  score_threshold: 0.6
+  nms_threshold: 0.4
+  backend: catalog
+  model: efficientnet_lite0

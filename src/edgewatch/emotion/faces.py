@@ -72,6 +72,46 @@ class Face:
     box: tuple[int, int, int, int]                                  # x, y, w, h in frame pixels
     score: float
     eyes: tuple[tuple[float, float], tuple[float, float]] | None = None  # image-left eye, image-right eye
+    # five points: image-left eye, image-right eye, nose tip, image-left mouth corner, image-right mouth corner
+    landmarks: tuple[tuple[float, float], ...] | None = None
+
+
+# the five-point template of opencv_zoo's facial_fer_model.py, for a 112x112 aligned face
+ARCFACE_112 = np.array([[38.2946, 51.6963], [73.5318, 51.5014], [56.0252, 71.7366],
+                        [41.5493, 92.3655], [70.7299, 92.2041]], np.float32)
+
+
+def order_landmarks(points) -> tuple[tuple[float, float], ...]:
+    """Eyes sorted by x, the nose third, the mouth corners sorted by x (detectors differ in their order)."""
+    p = [(float(x), float(y)) for x, y in points]
+    return (*sorted(p[0:2]), p[2], *sorted(p[3:5]))
+
+
+def similarity_transform(src: np.ndarray, dst: np.ndarray) -> np.ndarray:
+    """The 2x3 least-squares scale + rotation + translation (no reflection) taking src onto dst
+    (Umeyama 1991): dst ~ M @ [src; 1]. Source points that all coincide define no scale or rotation: ValueError."""
+    src, dst = np.asarray(src, np.float64), np.asarray(dst, np.float64)
+    mu_s, mu_d = src.mean(0), dst.mean(0)
+    s0, d0 = src - mu_s, dst - mu_d
+    if not s0.var(0).sum() > 1e-12:
+        raise ValueError("similarity_transform: the source points coincide")
+    u, s, vt = np.linalg.svd(d0.T @ s0 / len(src))
+    r = u @ vt
+    if np.linalg.det(r) < 0:
+        u[:, -1] *= -1
+        s[-1] *= -1
+        r = u @ vt
+    scale = s.sum() / s0.var(0).sum()
+    t = mu_d - scale * r @ mu_s
+    return np.hstack([scale * r, t[:, None]])
+
+
+def align_five_point(img: np.ndarray, landmarks, size: int = 112) -> np.ndarray:
+    """The face warped so its five landmarks sit on the ArcFace template, as a size x size image."""
+    import cv2
+
+    m = similarity_transform(np.asarray(landmarks, np.float64), ARCFACE_112.astype(np.float64) * size / 112)
+    return cv2.warpAffine(img, m, (size, size))
 
 
 def _clip(x: float, y: float, w: float, h: float, width: int, height: int) -> tuple[int, int, int, int]:
@@ -95,8 +135,13 @@ class YuNetDetector:
             pass
         self._cv2 = cv2
         self.max_side = int(max_side)
-        self.det = cv2.FaceDetectorYN.create(str(path), "", (320, 320), float(score_threshold), float(nms_threshold), 5000)
+        self.score_threshold = float(score_threshold)
+        self.det = cv2.FaceDetectorYN.create(str(path), "", (320, 320), self.score_threshold, float(nms_threshold), 5000)
         self._size = None
+
+    def input_scale(self, h: int, w: int) -> float:
+        """The x-scale of the image the model reads."""
+        return min(1.0, self.max_side / max(h, w))
 
     def detect(self, img: np.ndarray) -> list[Face]:
         h, w = img.shape[:2]
@@ -110,7 +155,9 @@ class YuNetDetector:
         faces = []
         for f in rows if rows is not None else []:
             eyes = sorted(((float(f[4]) / r, float(f[5]) / r), (float(f[6]) / r, float(f[7]) / r)))
-            faces.append(Face(_clip(f[0] / r, f[1] / r, f[2] / r, f[3] / r, w, h), float(f[-1]), (eyes[0], eyes[1])))
+            landmarks = order_landmarks(np.asarray(f[4:14], np.float64).reshape(5, 2) / r)
+            faces.append(Face(_clip(f[0] / r, f[1] / r, f[2] / r, f[3] / r, w, h), float(f[-1]), (eyes[0], eyes[1]),
+                              landmarks))
         return [f for f in faces if f.box[2] > 0 and f.box[3] > 0]
 
 
@@ -130,6 +177,9 @@ class HaarDetector:
             raise FileNotFoundError(f"{face_xml} missing or unreadable: python -m edgewatch emotion install")
         self.eye = cv2.CascadeClassifier(str(eye_xml)) if eye_xml and Path(eye_xml).exists() else None
         self.scale_factor, self.min_neighbors, self.min_size = float(scale_factor), int(min_neighbors), int(min_size)
+
+    def input_scale(self, h: int, w: int) -> float:
+        return 1.0
 
     def detect(self, img: np.ndarray) -> list[Face]:
         gray = self._cv2.cvtColor(img, self._cv2.COLOR_BGR2GRAY)
@@ -177,8 +227,13 @@ class MediaPipeDetector:
 
         self._cv2, self._mp = cv2, mp
         self.max_side = int(max_side)
+        self.score_threshold = float(min_confidence)
         self.det = vision.FaceDetector.create_from_options(vision.FaceDetectorOptions(
-            base_options=BaseOptions(model_asset_path=str(path)), min_detection_confidence=float(min_confidence)))
+            base_options=BaseOptions(model_asset_path=str(path)), min_detection_confidence=self.score_threshold))
+
+    def input_scale(self, h: int, w: int) -> float:
+        """The x-scale of the image the model reads."""
+        return min(1.0, self.max_side / max(h, w))
 
     def detect(self, img: np.ndarray) -> list[Face]:
         h, w = img.shape[:2]
@@ -206,14 +261,32 @@ def make_detector(ecfg: dict, models_dir: str | Path):
     if kind == "mediapipe":
         return MediaPipeDetector(model_path(models_dir, "blazeface"), ecfg.get("score_threshold", 0.5),
                                  ecfg.get("detect_max_side", 640))
+    if kind in ("ultraface", "retinaface", "yoloface"):
+        from . import catalog, onnx_faces
+
+        path = Path(models_dir) / catalog.DETECTORS[kind].file.name
+        if not path.exists():
+            raise FileNotFoundError(f"{path} missing: python -m edgewatch emotion install --catalog")
+        cls = {"ultraface": onnx_faces.UltraFaceDetector, "retinaface": onnx_faces.RetinaFaceDetector,
+               "yoloface": onnx_faces.YoloFaceDetector}[kind]
+        threads = int(ecfg.get("detector_threads", 2))
+        if kind == "ultraface":  # a fixed 320x240 input: detect_max_side does not apply
+            return cls(path, ecfg.get("score_threshold", 0.7), ecfg.get("nms_threshold", 0.3), threads)
+        defaults = {"retinaface": (0.6, 0.4), "yoloface": (0.5, 0.45)}[kind]
+        return cls(path, ecfg.get("score_threshold", defaults[0]), ecfg.get("nms_threshold", defaults[1]),
+                   ecfg.get("detect_max_side", 640), threads)
     if kind == "yunet":
-        return YuNetDetector(model_path(models_dir, "yunet"), ecfg.get("score_threshold", 0.9),
+        name = ecfg.get("yunet_model", MODEL_FILES["yunet"][0])
+        path = Path(models_dir) / name
+        if name != MODEL_FILES["yunet"][0] and not path.exists():
+            raise FileNotFoundError(f"{path} missing: python -m edgewatch emotion install --catalog")
+        return YuNetDetector(path, ecfg.get("score_threshold", 0.9),
                              ecfg.get("nms_threshold", 0.3), ecfg.get("detect_max_side", 640))
     if kind == "haar":
         return HaarDetector(model_path(models_dir, "haar_face"), model_path(models_dir, "haar_eye"),
                             ecfg.get("haar_scale_factor", 1.1), ecfg.get("haar_min_neighbors", 5),
                             ecfg.get("min_face_px", 30))
-    raise ValueError(f"emotion.detector must be yunet, mediapipe or haar, not {kind!r}")
+    raise ValueError(f"emotion.detector must be yunet, mediapipe, haar, ultraface, retinaface or yoloface, not {kind!r}")
 
 
 def eye_angle(face: Face) -> float:

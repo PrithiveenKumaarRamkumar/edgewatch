@@ -103,7 +103,14 @@ def cmd_bench(args) -> int:
         set_dotted(bcfg, *parse_override(item))
     if args.tags:
         bcfg["sample_tags"] = list(args.tags)
-    out = bench.new_run_dir(s, args.kind, args.out)
+    out = bench.new_run_dir(s, "vision-bench" if args.kind == "vision" else args.kind, args.out)
+    if args.kind == "vision":  # writes its own report.md (bench/vision_report.py), phase by phase
+        from .bench import vision
+
+        vision.run(s, bcfg, out)
+        print(f"\nresults: {out / 'vision_results.json'}"
+              + (f"\nreport: {out / 'report.md'}" if (out / "report.md").exists() else ""))
+        return 0
     if args.kind == "detector":
         from .bench.detector_bench import run
         run(s, bcfg, out)
@@ -261,8 +268,33 @@ def cmd_emotion(args) -> int:
     if args.action == "install":
         from .emotion.faces import install, needed_files
 
-        for p in install(models_dir, needed_files(ecfg)):
+        from .emotion import catalog
+
+        if args.catalog:  # every catalog file with a source; built and copied files say how to get them
+            files = [c.file for c in catalog.CLASSIFIERS.values()] + [d.file for d in catalog.DETECTORS.values()]
+            files += list(catalog.SOURCES.values())
+            failed = []
+            for f in files:
+                if not f.urls and not (models_dir / f.name).exists():
+                    print(f"  {f.name}: missing: {f.how}")
+                    continue
+                try:  # one bad file is reported and the others still come
+                    p = catalog.fetch(f, models_dir)
+                except Exception as e:
+                    print(f"  {f.name}: failed: {type(e).__name__}: {e}", flush=True)
+                    failed.append(f.name)
+                    continue
+                print(f"  {p.name}  {p.stat().st_size / 1e6:.2f} MB  {catalog.sha256_file(p)}", flush=True)
+            if failed:
+                print(f"{len(failed)} file(s) failed: {', '.join(failed)}")
+            return 1 if failed else 0
+        installed = install(models_dir, needed_files(ecfg))
+        for p in installed:
             print(f"  {p.name}: {p.stat().st_size / 1e6:.2f} MB")
+        for f in catalog.needed(ecfg):  # the config's catalog files that are not faces.MODEL_FILES (installed above)
+            if f.urls and f.name not in {p.name for p in installed}:
+                p = catalog.fetch(f, models_dir)
+                print(f"  {p.name}: {p.stat().st_size / 1e6:.2f} MB")
         if ecfg.get("backend") == "ferplus":
             fer = s.path(ecfg.get("ferplus_model") or models_dir / "ferplus_pd.onnx")
             print(f"  {fer.name}: " + (f"{fer.stat().st_size / 1e6:.2f} MB" if fer.exists() else
@@ -373,7 +405,7 @@ def main(argv=None) -> int:
     p.set_defaults(fn=cmd_capture)
 
     p = sub.add_parser("bench", help="run a benchmark")
-    p.add_argument("kind", choices=["detector", "vlm", "openjev", "replay"])
+    p.add_argument("kind", choices=["detector", "vlm", "openjev", "replay", "vision"])
     p.add_argument("--bench", default="configs/bench.yaml")
     p.add_argument("--out")
     p.add_argument("--models", nargs="*", help="VLMs to run (default: bench.yaml)")
@@ -423,6 +455,8 @@ def main(argv=None) -> int:
 
     p = sub.add_parser("emotion", help="facial emotion recognition on a camera, streamed (configs/emotion.yaml)")
     p.add_argument("action", choices=["install", "run", "check", "record", "bench"])
+    p.add_argument("--catalog", action="store_true",
+                   help="install: fetch every catalog model (detectors, classifiers, porting sources), verified by sha256")
     p.add_argument("--configs", nargs="*", help="bench: configs to compare (default emotion.yaml and emotion_fer.yaml)")
     p.add_argument("--states", type=float, nargs="?", const=0.2, metavar="SECONDS",
                    help="bench: also save each config's /state every SECONDS of clip time (default 0.2) to "

@@ -1,6 +1,6 @@
 ---
 name: second-laptop
-description: "The second laptop (used 2026-11-10/11) — Surface Laptop 3 like the first laptop; application control still blocks unsigned .exe (llama.cpp, launchers); /codex:review was blocked but /codex:adversarial-review ran (2026-11-11); but VC++ 14.50 is present and PyTorch 2.15 CPU works; measured speeds"
+description: "The second laptop (used 2026-11-10 to 12) — Surface Laptop 3 like the first laptop; application control still blocks unsigned .exe (llama.cpp, launchers); /codex:review blocked, /codex:adversarial-review ran only on a small diff; PyTorch 2.15 CPU works; 4-thread speed halves after ~20 s (15 W limit); measured speeds"
 metadata:
   type: project
 ---
@@ -14,6 +14,13 @@ Surveyed 2026-11-10. Microsoft Surface Laptop 3, i7-1065G7 (4 cores / 8 threads)
 **No longer a problem:** the old VC++ runtime. System32 has 14.50.35719 incl. `vcruntime140_threads.dll`. **PyTorch 2.15.0+cpu (cp314) imports and trains** (backward + AdamW OK; 71 GFLOP/s fp32 1024² matmul, 4 threads) in `edgewatch\.venv-torch` (git-ignored; a venv under the deep scratchpad path would exceed 260 chars). mediapipe 1.2.2 works with protobuf 7.36.2. Network is fine: Hugging Face ~5 MB/s with 6 ranges, PyPI 4–5 MB/s.
 
 **Measured there 2026-11-10** (battery 78–86%, Balanced, CPU 40–70% busy with Chrome): Laya int8 2 threads 1.17–1.40 s per decision (`iro doctor`), laya-bench p50 1244 ms (deepface) / 1305 ms (FER); emotion bench deepface 11.5 fps, FER-Plus 22.4 fps — all matching the first laptop.
+
+**2026-11-12:**
+- `/codex:adversarial-review` was **blocked** on the 18,500-line benchmark diff: it was too big to embed, so Codex tried to read the repo and the policy stopped it.
+- **The sustained clock, measured on AC:** multi-core work runs at full turbo for ~20 s, then drops to the 15 W limit. YOLOv8n 640 ORT at 4 threads went from 64–71 to ~132 ms per call; 1 thread barely changes (184 → 194 ms).
+  - Back-to-back benchmark rows there are all "sustained", and a short standalone timing reads ~2× faster.
+  - psutil's `cpu_freq()` doesn't show it; the `% Processor Performance` counter does.
+- **The memory kill:** Claude Code killed the idle session's background training job (EfficientNet-Lite0, ~3.6 GB RSS) when RAM ran critically low, with Chrome holding 5.3 GB of 16.7. Close big apps before long jobs, and never restart a killed job without asking.
 
 Hardware present (enumerated only, never opened): Surface Camera Front, Surface IR Camera Front, Realtek Microphone Array. **Ask before opening any of them** ([[user-work-rules]]).
 

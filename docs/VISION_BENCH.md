@@ -1,0 +1,424 @@
+# IRO vision benchmark: results and recommendation
+
+Status: measured on 2026-11-12 on the second laptop, then argued against by a fresh reviewer, whose numbers were
+rerun before they went in here. **The recommendation is a proposal for the user to agree or change**; the next
+branch (IRO as a companion) starts from what they decide. Nothing here has run on IRO's Pi yet.
+
+Design: `docs/superpowers/specs/2026-11-10-iro-vision-benchmark-design.md`. The generated report, raw results and
+every extra check are in `handoff/bench/vision-bench-2026-11-12/` (section 8 lists the files).
+
+## 1. Conditions
+
+- **Machine:** Surface Laptop 3, Intel i7-1065G7 (4 cores / 8 threads, 15 W class), 16.7 GB RAM, Windows 11.
+  It was on AC with the Balanced plan and the default power mode.
+- **Software:** Python 3.14.10, ONNX Runtime 1.31.1, OpenCV 5.0.0 (`opencv-python-headless` 5.0.0.93),
+  MediaPipe 1.2.2, NumPy 2.5.4.
+- **Main run:** `python -m edgewatch bench vision --bench configs/bench_vision.yaml`, 15:34–17:02, exit 0, no
+  phase errors.
+  - CPU load from other programs before each phase was 12–33%.
+  - Two speed rows are flagged for other load ≥ 25% of the machine: C7 int8 at 2 threads and YuNet int8 at
+    320 px, 4 threads. Neither model is in contention, so they were not rerun.
+- **Extra runs:**
+  - YuNet fp32 at score thresholds 0.5, 0.6 and 0.7 (detectors phase only), 17:21–17:32.
+  - The checks in sections 2–3 (scripts in `checks/`), all on AC with 7–14% other load.
+- **Fine-tuned here:**
+  - **C5 MobileNetV3-Small:** 9 epochs in 76 min, best PublicTest 66.2%.
+  - **C6 EfficientNet-Lite0:** 3 epochs in 91 min, best PublicTest 61.7%. It got only 3 epochs: 28.7 min
+    per epoch against the design's ~3 h CPU cap for the two models.
+  - **The float check:** before quantizing, `python -m edgewatch.emotion.quantize` scores each through the
+    benchmark's own preprocessing. Both matched their training accuracy, 0.23 and 0.64 points apart (limit 1).
+
+**The laptop's sustained clock (read this before any Pi estimate).** This laptop runs multi-core work at full
+turbo for about 20 s, then drops to its sustained power limit. YOLOv8n at 640 px on 4 threads took 64–71 ms per
+call for the first 20 s of a continuous run, then settled near 132 ms. On one thread it barely changes: 184 ms
+in a short burst, 194 ms sustained.
+
+- The benchmark times models back to back, so every row is in the sustained state. That is IRO's state too,
+  since IRO runs continuously.
+- The same thing makes threads scale poorly here. YOLOv8n's session.run takes 193.7 ms on 1 thread, 193.1 on 2
+  and 145.6 on 4 (141.2 with ORT's default spinning).
+- **What it means for the Pi estimates:**
+  - The factor (Pi 5 published 198.69 ms ÷ 141.18 ms = **1.41**) is self-consistent at 4 threads.
+  - A Pi 5 has no turbo and should scale closer to linearly, so the lower thread counts are probably
+    optimistic: **2-thread estimates by about 1.3×** (inside the ±50% band) and **1-thread estimates by
+    about 2×**. These are assumptions until the Pi run.
+  - Tiny models are dominated by per-call overhead, which follows single-core speed. The laptop is 1.8–2.2×
+    faster single-core than a Pi 5 (research note).
+  - Read the 1-thread Pi estimates as lower bounds.
+- The factor sits just below the plan's expected 1.5–4 for this reason: it is a laptop effect, not a fault in
+  the anchor.
+
+## 2. Results
+
+### Face detectors
+
+WIDER FACE validation (3,226 images). The bins are face widths in the pixels the detector read, at 320 px unless
+stated. Laptop times are p50 at 1 thread. Pi times are estimates with a ±50% band ("needs the Pi run" for OpenCV
+and MediaPipe).
+
+| Detector | Threshold | 16–32 px | 32–64 px | 64–128 px | 128+ px | False positives / image | Laptop ms | Pi 5 ms |
+|---|---|---|---|---|---|---|---|---|
+| YuNet (edgewatch's default) | 0.9 | 17.7% | 58.2% | 72.3% | 75.6% | 0.001 | 8.5 | needs the Pi run (Pi 4B, published: 33 ms at 320×240, 4 threads) |
+| **YuNet** | **0.7** | **74.4%** | **86.5%** | **90.5%** | **91.1%** | **0.140** | **8.5 (timed at 0.9)** | needs the Pi run |
+| YuNet | 0.6 | 78.4% | 88.5% | 90.5% | 91.1% | 0.399 | 8.5 (timed at 0.9) | needs the Pi run |
+| YuNet | 0.5 | 80.6% | 89.6% | 91.3% | 93.3% | 0.820 | 8.5 (timed at 0.9) | needs the Pi run |
+| RetinaFace mv1_0.25 | 0.6 | 73.4% | 88.4% | 94.4% | 100% | 0.130 | 14.9 | 21.0 (10.5–31.5); about 2× that on 1 thread (section 1) |
+| UltraFace RFB-320 (native 320×240) | 0.7 | 76.9% | 85.1% | 92.0% | 88.9% | 0.483 | 16.5 | 23.3 (11.6–34.9) |
+| YOLOv8n-face (native 640) | 0.5 | 83.7% | 91.5% | 94.3% | 96.4% | 0.155 | 179.9 | 253 (127–380) |
+| MediaPipe BlazeFace short range | 0.5 | see below | | | | 0.165 | 5.6 | needs the Pi run |
+
+- **MediaPipe shrinks every frame to 128 px itself**, so what matters is a face's size in IRO's 640-px frame.
+  There it finds 0% of 16–32 px faces, 3.2% of 32–64 px, 70.1% of 64–128 px and 90.5% of 128+ px faces.
+  - Its box shape costs it a little under the IoU 0.5 matching. The review found 76.7% at 64–128 px with IoU
+    0.3, but still at most 4.5% at 40–48 px.
+  - It needs a face about 64 px wide, which is about 1 m with a 70° lens.
+- **At 640 px and 0.7, YuNet** recalls 74.3 / 85.6 / 88.3 / 91.0% (0.301 false positives per image, 32.9 ms).
+  **RetinaFace at 640 px** recalls 73.4 / 88.1 / 93.0 / 97.3% (0.343, 63.6 ms).
+- **The YuNet threshold runs scored WIDER only.** Timed separately on IRO's speed frame, YuNet at 0.7 took
+  8.5–12 ms per call, depending on the laptop's clock state (section 1). That is in line with 0.9: the
+  threshold only changes how many boxes reach NMS.
+
+**At the sizes the pipeline keeps.** The pipeline drops any face under `emotion.min_face_px` (40 frame px today,
+which is 20 px at 320) before tracking (`pipeline.py:141`). So false positives below that size cost nothing.
+
+- Of YuNet 0.7's false positives, 84% are smaller than that.
+- **Counting only boxes of 20 px or more at 320:**
+
+  | Detector | False positives / image (≥ 20 px) | Recall, faces ≥ 20 px | Clean faces | Turned (atypical pose) | Partial occlusion | Extreme light | Heavy blur |
+  |---|---|---|---|---|---|---|---|
+  | YuNet 0.9 | 0.001 | – | 53% (review) | – | – | – | – |
+  | YuNet 0.6 | 0.044 | – | – | – | – | – | – |
+  | **YuNet 0.7** | **0.022** | **82.2%** | **94.4%** | 30.8% | 62.5% | 76.3% | 30.6% |
+  | **RetinaFace 0.7** | **0.026** | **82.5%** | **93.7%** | **37.1%** | 60.7% | 77.3% | **41.9%** |
+  | RetinaFace 0.8 | 0.016 | – | – | – | – | – | – |
+
+- **Large faces:** RetinaFace 0.7 also finds more of them, 93.9% against 90.5% at 64–128 px and 51 of 51 against
+  41 of 45 at 128+ px.
+- **Source:** the review's dump of every detection, re-analysed here with the benchmark's own `match_faces`. It
+  reproduces the benchmark's 0.140 and 0.130 exactly. The scripts are in `checks/review/`.
+- **The cost of a lower threshold:** going from YuNet 0.9 to 0.7 multiplies false positives at kept sizes 22×,
+  from 0.001 to 0.022 per image.
+  - WIDER cannot say how often a photo, a TV or a poster becomes a lasting "face". The tracker announces a face
+    after 3 hits within 0.5 s.
+  - YuNet 0.7 produced no tracks on the 66-s eldercare clip; that is weak reassurance.
+  - WIDER also leaves many small faces unannotated, so its false positives overstate real false alarms.
+
+### Emotion classifiers
+
+FER2013 PrivateTest, 3,589 faces with the original 7 labels. FER+ is scored on one common basis: the 3,137 of
+those faces whose FER+ majority label is not contempt, over 7 classes. ECE is the calibration error, where 0 means
+a 70% answer is right 70% of the time. Laptop times are p50 at 1 thread; Pi times are estimates, about 2×
+optimistic at 1 thread (section 1).
+
+| Model | FER2013 acc. / macro-F1 | FER+ acc. / macro-F1 | Both keys agree (2,114 faces) | ECE FER2013 / FER+ | Laptop ms | Pi 5 ms | File | Licence |
+|---|---|---|---|---|---|---|---|---|
+| C1 deepface (IRO's other profile) | 55.8% / 0.545 | 57.2% / 0.481 | 69.5% / 0.598 | 0.280 / 0.274 | 3.7 | 5.2 | 6.0 MB | MIT |
+| **C2 FER-Plus (vicksam; IRO's default)** | 61.1% / 0.525 | **88.0% / 0.766** | **92.1% / 0.825** | 0.202 / **0.044** | **1.9** | 2.7 | 0.7 MB | **none (own robot only)** |
+| C3 Mini-Xception | 65.5% / 0.636 | 67.3% / 0.566 | 82.7% / 0.722 | 0.060 / 0.057 | 0.9 | 1.3 | 0.2 MB | MIT |
+| C4 FER+ VGG13 (Microsoft) | 56.8% / 0.474 | 83.9% / 0.714 | 87.0% / 0.775 | 0.242 / 0.018 | 30.1 | 42.4 | 35 MB (int8: 19 MB, −0.1 pp) | MIT |
+| C5 MobileNetV3-Small (fine-tuned here) | **67.3% / 0.661** | 68.5% / 0.602 | 84.0% / 0.770 | **0.030 / 0.035** | 2.0 | 2.9 | 6.1 MB | BSD-3 code, ImageNet terms |
+| C6 EfficientNet-Lite0 (fine-tuned here, 3 epochs) | 63.8% / 0.580 | 69.3% / 0.601 | 82.4% / 0.719 | 0.039 / 0.078 | 7.2 | 10.1 | 13.5 MB | Apache-2.0 |
+| C7 MobileFaceNet (colour, aligned) | 45.6% / 0.339 | 62.8% / 0.430 | 66.9% / 0.467 | 0.358 / 0.196 | 31.3 | 44.1 | 4.8 MB | Apache-2.0; RAF-DB research-only |
+| C8 HSEmotion B0 (colour) | 54.5% / 0.508 | 59.5% / 0.507 | 69.2% / 0.601 | 0.139 / 0.101 | 33.0 | 46.4 | 16 MB | Apache-2.0; AffectNet research-only |
+
+- **The two label sets.** FER+ relabelled FER2013's faces with 10 taggers each, so it is the cleaner answer key.
+  Each label set favours the models trained on it. "Both keys agree" scores the 2,114 faces where FER2013's label
+  and FER+'s majority are the same, the faces both keys back. There FER-Plus leads by 5 points.
+- **FER-Plus's 88% is not from training on test rows.** It scored 91.0% on 3,589 Training rows, 88.0% on
+  PublicTest and 87.7% on PrivateTest (FER+ 8 classes). The FER+ VGG13 reference, trained on FER+ Train only,
+  shows the same pattern: 88.2 / 84.8 / 83.5%. Leaked test rows would score near the Training figure. The
+  author's reported 87.7% matches our PrivateTest. The check cannot exclude a checkpoint chosen on PrivateTest,
+  which would be worth under about a point.
+- **C7 and C8 are not ruled out:** they are colour models scored on a grey test set. They also cost 16–17× FER-Plus
+  per face.
+
+**At IRO's real gates.** The emotion gates are in `iro-autonomy/configs/iro.toml` and `decider.py:339–341`:
+
+- the decider reacts to a non-neutral emotion at **0.5** or more, held at least 1 s, and steps up at **0.65** and
+  **0.85**;
+- the reflexes need **0.55**;
+- the agent bridge needs **0.6**, held 3 s.
+
+They read the tracker's smoothed probability; the figures below use single-image probabilities as a proxy. (The
+45% gate, `min_probability`, belongs to Laya's choice of scene, not to the emotion model.)
+
+| Model | Faces passing 0.5 (non-neutral) | Right, at 0.5 (FER+ / FER2013 / both agree) | Right, at 0.85 |
+|---|---|---|---|
+| **FER-Plus** | 57.3% | **0.909 / 0.763 / 0.956** | **0.984 / 0.876 / 0.995** |
+| FER+ VGG13 | 50.2% | 0.910 / 0.763 / 0.948 | 0.985 / 0.893 / 0.990 |
+| MobileNetV3-Small | 60.9% | 0.730 / 0.783 / 0.899 | 0.926 / 0.945 / 0.987 |
+| Mini-Xception | 62.5% | 0.716 / 0.761 / 0.886 | 0.922 / 0.915 / 0.982 |
+| deepface | 73.5% | 0.550 / 0.602 / 0.710 | 0.668 / 0.711 / 0.823 |
+
+**The negative emotions the profile checks in on** (`negative: [angry, disgust, fear, sad]` in
+`configs/emotion*.yaml`), at the 0.5 gate. Each cell
+is recall / precision: the share of true faces caught, then the share of calls that were right.
+
+| Model, label set | angry | disgust | fear | sad |
+|---|---|---|---|---|
+| FER-Plus, FER+ labels | 0.81 / 0.89 | 0.22 / 1.00 (4 calls, 18 faces) | 0.52 / 0.70 | 0.66 / 0.84 |
+| FER-Plus, FER2013 labels | 0.44 / 0.73 | 0.07 / 0.80 | 0.12 / 0.81 | 0.31 / 0.53 |
+| deepface, FER+ labels | 0.54 / 0.49 | 0.39 / 0.25 | 0.52 / **0.10** (424 calls, 83 faces) | 0.33 / 0.32 |
+| MobileNetV3-Small, FER+ labels | 0.69 / 0.72 | 0.56 / 0.43 | 0.63 / 0.23 | 0.42 / 0.45 |
+| MobileNetV3-Small, FER2013 labels | 0.47 / 0.72 | 0.49 / 0.93 | 0.34 / 0.64 | 0.43 / 0.61 |
+
+- **FER-Plus calls each emotion about as often as FER+'s taggers do.** Over 3,589 faces:
+
+  | Class | FER-Plus calls | FER+ labels | FER2013 labels |
+  |---|---|---|---|
+  | sad | 391 | 384 | 594 |
+  | fear | 95 | 83 | 528 |
+  | neutral | 1,353 | 1,090 | 626 |
+  | disgust | 12 | 18 | 55 |
+
+  FER+ moved many of FER2013's sad and fear faces to neutral or surprise. So FER-Plus looks cautious against
+  FER2013's labels.
+- **The trade-off for IRO:** FER-Plus gives few false comfort scenes. But even by FER+'s own labels it misses
+  about a third of sad faces and half the fearful ones. deepface, by contrast, would call "scared" 424 times
+  for 83 fearful faces.
+
+**Small faces.** FER2013's crops are 48 px. Downscaled PublicTest crops, scored on FER+ labels:
+
+| Crop width | 48 px | 40 | 34 | 28 | 24 | 20 | 17 |
+|---|---|---|---|---|---|---|---|
+| FER-Plus | 88.2% | 86.0% | 84.5% | 76.2% | 55.2% | 54.7% | 47.6% |
+| deepface | 59.7% | 53.6% | 51.0% | 48.1% | 45.9% | 40.0% | 35.4% |
+
+**int8.**
+- No int8 copy built here was faster than its fp32 model on this laptop: Mini-Xception ran at 0.30–0.48×,
+  MobileNetV3 at 0.35–0.43× and EfficientNet at 0.79–0.92×.
+- The published copies were faster: FER+ VGG13 int8 at 1.03–1.10×, MobileFaceNet int8 at 1.26–1.92×.
+- Slowdowns of 2–3× on a CPU with fast int8 instructions point as much at the default static-QDQ recipe
+  (`quantize.py`) as at int8 itself, and the Pi run would inherit that recipe.
+- YuNet int8 shifts its scores and needs threshold 0.5, which gives 0.83 false positives per image.
+- **C5's int8 copy is broken: 17.0% accuracy.**
+  - Cause: one channel of the first convolution reaches |x| 384.6 while the median channel sits near 4.4. The
+    single int8 scale then has a step of 3.0, which erases 9 of the 16 channels at layer 1.
+  - Fix, measured: keeping those first 4 nodes in float restores 63.4% on 1,000 PublicTest faces (fp32 65.2%).
+  - It is not applied yet (section 5).
+
+### Person detector and the whole pipeline
+
+- **YOLOv8n person check:**
+  - at 320 px it found a person in 36 of 49 demo frames, against 39 of 49 at 640 px. Those frames are distant
+    fall footage, not IRO's ≤2 m;
+  - per call on IRO's speed frame: **1 thread 40.7 ms wall and 40.7 ms CPU; 2 threads 57.4 ms wall and
+    102.6 ms CPU**. One thread is both faster and cheaper here.
+- **YuNet per call at 320 px:** 2 OpenCV threads take about as long as 1, but use 1.3–2× the CPU time.
+- **IRO's settings, end to end on the laptop:** 640×480, faces at 320 px, emotions 8 times a second, stream at
+  10 Hz and 800 px, clips decoded as fast as the pipeline runs.
+
+  | Setup | fps (faces / eldercare clip) | CPU ms per frame (faces / eldercare) |
+  |---|---|---|
+  | MediaPipe + FER-Plus (today's default) | 72.5 / 144.4 | 18.5 / 8.6 |
+  | YuNet 0.7 + FER-Plus, 2 OpenCV threads (IRO's setting) | 50.7 / 73.8 | 35.2 / 25.1 |
+  | **YuNet 0.7 + FER-Plus, 1 OpenCV thread** | 46.8 / 71.2 | **22.5 / 15.4** |
+
+  - The MediaPipe row is the benchmark's e2e (CPU % × 10 ÷ fps). The YuNet rows are the review's
+    `e2e_yunet07.py`, rerun here.
+  - **MediaPipe is the cheapest**, but it reaches only about 1 m.
+  - **Peak memory**, fresh process, faces clip, 2 OpenCV threads, with the YOLOv8n 320 person check twice a
+    second: YuNet 0.7 + FER-Plus 164 MB; MediaPipe + FER-Plus 207 MB.
+
+## 3. Recommendation (for the user to agree or change)
+
+1. **Face detector: YuNet at 0.7 by default, with RetinaFace mv1_0.25 at 0.7 as an equal candidate for the Pi run
+   to settle. Drop MediaPipe for IRO.**
+   - At the sizes the pipeline keeps, the two tie: 0.022 against 0.026 false positives per image, and 82.2%
+     against 82.5% recall (94.4% against 93.7% on clean faces).
+   - **YuNet's case is CPU:** 8.5 against 14.9 ms per call on the laptop (the benchmark, 1 thread), and it is
+     already integrated.
+   - **RetinaFace's case:** it finds more turned faces (37.1% against 30.8%), more blurred ones (41.9% against
+     30.6%) and more large ones (100% against 91% at 128+ px). It runs on ONNX Runtime like the classifiers,
+     so it needs no OpenCV change.
+   - Both give five landmarks; the crop levelling uses only the eyes.
+   - **MediaPipe** needs a face about 64 px wide, which is about 1 m with a 70° lens.
+   - At 0.9, YuNet misses most faces it could find: 53% of clean faces of 20 px or more.
+2. **Settings that go with it.** Set them together; IRO's installer warning and README currently suggest
+   `--set emotion.detector=yunet` alone, which under `emotion_fer.yaml` runs YuNet at MediaPipe's 0.5.
+   - **`emotion.detector=yunet`** and **`emotion.score_threshold=0.7`**.
+   - **`emotion.opencv_threads=1`** (IRO has 2): it cuts the pipeline's CPU per frame by 35–40% (above) for 4–8%
+     fewer frames per second.
+   - **`emotion.min_face_px=34`** (today 40):
+     - 40 px limits the reach to 1.7 m with a 70° lens (0.84 m with 110°); 34 px reaches 2.0 m (0.99 m with
+       110°).
+     - FER-Plus loses about 1.5 points at 34 px. Below about 28 px it cannot read faces.
+     - `configs/emotion.yaml`'s comment "smaller faces are tracked but not read" is wrong: they are dropped
+       before tracking.
+   - **The reach figures assume a 15 cm face.** WIDER-style boxes and children's faces are narrower, so they are
+     about 10% optimistic.
+   - **Detection size stays 320 px.** Detecting at 640 px with a wide lens finds 17-px faces that the classifier
+     then cannot read (48%). A wide lens needs a higher camera resolution, or face detection inside the person
+     box at full resolution (an idea for the next branch).
+3. **Emotion model: keep FER-Plus (C2) and retire deepface.**
+   - **It is best at the decider's real gates:**
+     - at 0.5, its calls are right 91% of the time on FER+ labels, 76% on FER2013's and 96% where both agree;
+     - deepface's are right 55%, 60% and 71%;
+     - at 0.85, FER-Plus is right 98% of the time on FER+ labels, 99.5% where both agree, and 88% on FER2013's.
+   - **Where the two answer keys agree** (2,114 faces), it leads with 92.1% (next, FER+ VGG13, 87.0%).
+   - **It holds up best as faces shrink.**
+   - **It is tiny and fast:** 0.7 MB, 1.9 ms.
+   - **No leakage** (section 2).
+   - **The trade-off to accept:** few false comfort scenes, but about a third of sad faces and half of fearful
+     ones are missed even by FER+'s labels.
+     - MobileNetV3-Small (C5) catches more sad and fear by FER2013's labels, with far more false calls by
+       FER+'s.
+     - deepface's "wider score spread" is overconfidence: 424 "fear" calls for 83 fearful faces.
+   - **Licences:**
+     - FER-Plus has no licence; that is fine on the user's own robot.
+     - None of the candidates is clean for a product on its training data. FER2013 has no explicit licence;
+       WIDER FACE, RAF-DB and AffectNet are research-only; the ImageNet weights carry ImageNet's terms. Among
+       the face and emotion candidates, only MediaPipe, the detector being dropped, has no research-only data
+       caveat.
+   - **C7 and C8 stay "not ruled out"** until a labelled colour clip is scored.
+4. **Person check: YOLOv8n at 320 px, twice a second, on 1 thread**, best in its own thread so its ~40 ms (Pi: est.
+   ~80 ms or more) does not stall the face loop.
+   - It costs about 0.08 laptop cores.
+   - 320 px should do at ≤2 m, where a person fills much of the frame; that is reasoning, not a measurement.
+   - Ultralytics' AGPL-3.0 is fine on the user's own robot.
+5. **Rates and CPU.** There is no detection-rate setting: the pipeline detects on every frame the camera delivers
+   (30 fps).
+   - **On the laptop:** YuNet 0.7 + FER-Plus on 1 OpenCV thread costs 15.4–22.5 CPU ms per frame, so 0.46–0.68
+     laptop cores at 30 fps.
+   - **On the Pi:** with the 1.8–2.2× single-core gap that is roughly **0.8–1.5 Pi cores**, before the person
+     check (~0.15–0.2), Laya and Vosk. This is an estimate.
+   - So either **`camera.fps=15`** (halves it) or a **detection-rate limiter**, which is code for the next branch:
+     face detection at 10–15 Hz, emotions at 8 Hz, the stream at 10 Hz.
+   - The Pi run must measure this in real time (section 5).
+6. **Stay with fp32 for now.** No self-built int8 copy was faster here, and FER-Plus and YuNet are already cheap.
+
+### Pi memory budget
+
+| Item | Figure | Source |
+|---|---|---|
+| Perception: one process with YuNet 0.7 + FER-Plus + YOLOv8n 320 | 0.16 GB peak (MediaPipe version 0.21 GB) | measured, on the laptop (Windows); without the HTTP API; Linux on ARM will differ |
+| Each vision model alone | 0.07–0.16 GB per fresh process (peak) | measured, on the laptop |
+| Laya int8 decider | about 0.8 GB (the model file; its RSS is not measured) | documented (`iro-autonomy/README.md`, `iro.toml`) |
+| 3B agent model on Ollama (optional) | about 2.5 GB | documented (`iro-autonomy/README.md`), not measured here |
+
+Not counted above: the OS, the body service, Vosk, camera buffers and the page cache. Read them with `free -m`
+on IRO.
+
+- **4 GB Pi:**
+  - perception and Laya take about 1.0 GB, leaving about 3 GB for everything else;
+  - with the 3B agent it comes to about 3.5 GB, leaving about 0.5 GB, which is too tight;
+  - so on 4 GB, run without the agent, or with a smaller agent model.
+- **8 GB Pi:** everything takes about 3.5 GB, leaving about 4.5 GB.
+
+Memory does not separate the vision models: each peaks at 0.16 GB or less on its own.
+
+## 4. What waits
+
+- **The Pi run.** It measures the YuNet, MediaPipe and int8 speeds, real 1- and 2-thread latencies, real-time CPU
+  and memory on Linux. Three fixes come first (section 5).
+- **A colour test set.** It decides C7 and C8, and checks the grey models on IRO's own colour frames. A labelled
+  clip of the user is one option; ask before turning on any camera.
+- **A no-person room recording at YuNet 0.7 against 0.9.** It counts faces that "enter" from photos, a TV or
+  posters, which WIDER cannot measure. Again, ask before turning on any camera.
+- **The face domain.** FER2013 is mostly frontal, eye-level adult faces, while a small robot looks up at people.
+  Elderly faces, glasses and backlight are untested, and that applies to FER-Plus too.
+- **IRO's real camera settings:** the lens and its field of view, the resolution, exposure and mounting. They
+  arrive when the user connects to IRO's Pi directly or remotely. Until then, the face widths assume a 70° or
+  a 110° lens, and the same command reruns with the real ones.
+
+## 5. Pi runbook
+
+**Before going to the Pi** (on the laptop, as a small reviewed change in this branch):
+1. **Peak memory on Linux.** `vision_speed.peak_rss_mb` reads `ru_maxrss`. On Linux, exec carries the parent's
+   high-water mark into the child, so every model would look at least as large as the benchmark's parent.
+   Read `VmHWM` from `/proc/self/status` instead; it starts fresh at exec. This laptop's figures are not
+   affected: Windows' peak working set belongs to each process.
+2. **C5's int8 copy.** Keep MobileNetV3-Small's stem (the first convolution, its HardSwish and the first depthwise
+   convolution) in float in `src/edgewatch/emotion/quantize.py`, with a test. Rebuild it and rerun its rows.
+3. **Real-time end-to-end rows.** Today the e2e decodes clips as fast as the pipeline runs (`realtime_files=false`),
+   so it measures throughput, not the CPU a 30-fps camera costs. Add rows that play the clips at 30 fps and record
+   CPU %, at 1 and 2 OpenCV threads, with `min_face_px` 34. Also include YuNet 0.7 + FER-Plus, which was not in
+   the benchmark's e2e list.
+4. **Small fixes:**
+   - the generated report's "the decider gates on a 45% top probability" (`vision_report.py`), which is Laya's
+     scene gate;
+   - `configs/emotion.yaml`'s `min_face_px` comment;
+   - recall by WIDER attribute in the report (`read_wider_gt` already parses them);
+   - optionally, the CPU's real clock around each timed loop (`vcgencmd measure_clock arm` on the Pi). The Flag
+     column could not see this laptop's sustained-clock drop.
+
+**On the Pi:**
+- **Power and cooling:** the official 27 W (5 V, 5 A) supply and an active cooler. IRO currently runs on a phone
+  charger, which can throttle. The run records the temperature and `vcgencmd get_throttled` around each timed
+  loop.
+- **The code, without GitHub credentials on IRO** (the repo is private):
+  - on the laptop: `git bundle create edgewatch.bundle iro-vision-bench`, copied over;
+  - on the Pi: `git clone -b iro-vision-bench edgewatch.bundle ~/vision-bench/edgewatch`.
+- **What to copy:** `models/emotion/`, `models/yolo/yolov8n_640.onnx`, `models/yolo/yolov8n_320.onnx`,
+  `data/vision_bench/clips/`, `data/vision_bench/speed/` and `data/demo/`, into the same paths under
+  `~/vision-bench/edgewatch/`. Add `data/vision_bench/wider/` if the detectors phase reruns (see the OpenCV note
+  below).
+- **A venv of its own:** in the clone, run
+  `python3 -m venv ~/vision-bench/.venv && ~/vision-bench/.venv/bin/pip install -e ".[cv,local]" "opencv-python-headless==5.0.0.93" && ~/vision-bench/.venv/bin/pip install --no-deps mediapipe==1.2.2 absl-py flatbuffers`.
+  Pin `onnxruntime==1.31.1` too if pip has it for the Pi's Python; otherwise note the version it installs.
+- **The one command, in tmux** so a dropped SSH session does not stop it:
+  `tmux new -s bench`, then
+  `cd ~/vision-bench/edgewatch && ~/vision-bench/.venv/bin/python -m edgewatch bench vision --bench configs/bench_vision.yaml --bench-set "vision.phases=[speed,person,e2e,report]"`.
+  Detach with Ctrl-b d and reattach with `tmux attach -t bench`.
+- **Accuracy for the ONNX Runtime models does not depend on the machine.** YuNet's WIDER recall depends on the
+  OpenCV version: every YuNet number here came from OpenCV 5's engine, for which opencv_zoo points to the newer
+  `face_detection_yunet_2026may.onnx`. So wherever the OpenCV differs, add `detectors` to the phases. That means
+  IRO's installer venv, and any 4.x.
+- **Over SSH:** copy with `scp -r` (or `rsync -a` from a machine that has it), run the command over `ssh`, then
+  fetch `runs/<stamp>-vision-bench/` back with `scp -r`.
+- **Leave IRO alone:** `~/pi`, `~/robot-venv`, the services and the secrets are never touched. If IRO's own
+  programs are running, the Flag column shows their load; whether to pause them is the user's call.
+- **If IRO's installer venv exists by then** (edgewatch's `.venv`, built on apt's `python3-opencv`, which is 4.6
+  on Bookworm and 4.10 on Trixie): run the same command there too, with `detectors`. Note
+  `python -c "import cv2; print(cv2.__version__)"`. That shows what IRO would really run, including whether its
+  OpenCV loads YuNet 2023mar. Then decide which OpenCV IRO ships (pip 5.0.0.93 is what was measured).
+
+## 6. Open items
+
+- **Before the Pi run, in this branch:** the four items in section 5.
+- **For the next branch (adopting the recommendation):**
+  - switch IRO's emotion profiles to the settings in section 3, all keys together;
+  - fix `install_pi.sh`'s MediaPipe warning and the README's `--set emotion.detector=yunet` fallback;
+  - decide the OpenCV IRO runs;
+  - add a detection-rate limiter, and run the person check in its own thread on 1 ORT thread.
+- **Two flagged speed rows were not rerun:** C7 int8 at 2 threads and YuNet int8 at 320 px, 4 threads.
+- **C6 had 3 epochs only.** A longer run could lift it a few points; it is not in contention.
+
+## 7. Questions for the user (the consensus)
+
+1. **Detector:** YuNet at 0.7 by default, with RetinaFace at 0.7 as an equal candidate the Pi run settles, and drop
+   MediaPipe for IRO?
+2. **Settings:** `opencv_threads=1`, `min_face_px=34`, the person check on 1 thread, and either `camera.fps=15` now
+   or a detection-rate limiter in the next branch?
+3. **Emotion model:** keep FER-Plus and retire deepface? That accepts that it misses about a third of sad faces
+   (by FER+'s labels) in exchange for few false comfort scenes.
+4. **The Pi run:** do the section 5 fixes in this branch now, then run on IRO once it is connected?
+
+## 8. Files
+
+`handoff/bench/vision-bench-2026-11-12/`:
+- **The main run:**
+  - `report.md`: the generated report, with sections 1–9 and all the tables;
+  - `vision_results.json`: every number, with each timed loop's conditions;
+  - `accuracy_probs.npz`: each model's PrivateTest probabilities with the row indices, so a new metric never needs
+    PrivateTest again.
+- **`yunet-thresholds/`:** the two extra YuNet runs, `at-0.5/` and `at-0.6-0.7/`, each with its `report.md`
+  and `vision_results.json`.
+- **`checks/`:** the scripts behind the extra checks, each run with the edgewatch venv's Python from the repo root
+  (`time_train_batches.py` uses `.venv-torch`):
+  - `ferplus_split_check.py`: the leakage check;
+  - `agree_rows.py`: "both keys agree";
+  - `clock_vs_threads.py`, `sustained_4t.py`: the sustained clock;
+  - `int8_variants.py`, `pre_only.py`, `inspect_qdq.py`, `qdq_debug.py`, `channel_ranges.py`, `exclude_stem.py`:
+    the cause of C5's int8 collapse;
+  - `pipeline_memory.py`: the whole-pipeline memory;
+  - `time_train_batches.py`: the 50-batch training timing.
+- **`checks/review/`:** the adversarial review's scripts, rerun here before their numbers went in:
+  - `gates2.py`: precision at IRO's gates, and the negative emotions;
+  - `facesize.py`: small faces;
+  - `cpu_per_call.py`, `cpu_person.py`, `e2e_yunet07.py`: CPU time per call and per frame;
+  - `wider_dump.py`, `wider_eval.py`, `wider_attr.py`: false positives at kept sizes, and recall by WIDER
+    attribute.
+
+  The dumped detections are not kept, because loading a pickle can run code. Regenerate them with
+  `wider_dump.py` at or below the lowest threshold you evaluate.

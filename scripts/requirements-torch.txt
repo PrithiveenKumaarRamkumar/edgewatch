@@ -1,0 +1,14 @@
+# .venv-torch: the PyTorch side of the vision benchmark (the scripts/ that port, fine-tune and export models).
+# torch and torchvision come from PyTorch's CPU index first, then the rest (pip.exe may be blocked: use -m pip):
+#   .venv-torch\Scripts\python -m pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
+#   .venv-torch\Scripts\python -m pip install -r scripts/requirements-torch.txt
+# Versions that worked together on 2026-11-11 (Windows 11, Python 3.14), not pinned: torch 2.15.0+cpu,
+# torchvision 0.29.2+cpu, timm 1.0.31, h5py 3.16.0, numpy 2.5.4, onnx 1.23.2, onnxruntime 1.31.1,
+# ultralytics 8.4.211 (which installed onnxslim 0.1.99 itself for its simplify step).
+torchvision
+timm>=1.0
+h5py
+numpy
+onnx
+onnxruntime
+ultralytics

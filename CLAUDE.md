@@ -7,9 +7,15 @@ made, next steps. The numbers are in `docs/LOCAL.md`.
 
 - **Branch:**
   - `iro-vision-bench` is the newest, so start there. It is `iro-autonomy-handoff` plus two things:
-    - **The vision-benchmark design**
-      (`docs/superpowers/specs/2026-11-10-iro-vision-benchmark-design.md`). It is **waiting for the
-      user's approval; build nothing for it before they approve.**
+    - **The vision benchmark:**
+      - its design (`docs/superpowers/specs/2026-11-10-iro-vision-benchmark-design.md`, approved
+        2026-11-11) and plan;
+      - the code (`python -m edgewatch bench vision --bench configs/bench_vision.yaml`, under
+        `src/edgewatch/bench/vision*.py` and `src/edgewatch/emotion/`);
+      - the results (`handoff/bench/vision-bench-2026-11-12/`) and the recommendation
+        (`docs/VISION_BENCH.md`).
+      - **The recommendation waits for the user's consensus** (its section 7). Ask before building on
+        it, and don't run it on IRO's Pi until the user connects it.
     - **The second laptop's handoff:** `handoff/README.md` (read it first) and `prompt.txt`.
   - `iro-autonomy-handoff`: everything below plus the IRO robot's autonomy (`iro-autonomy/`, its
     own CLAUDE.md and tests) and the handoff from the first laptop.

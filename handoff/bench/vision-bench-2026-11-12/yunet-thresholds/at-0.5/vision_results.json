@@ -1,0 +1,242 @@
+{
+ "detectors": {
+  "conditions": {
+   "time": "2026-11-12 17:21:12",
+   "host": "ITSLOAN20410357",
+   "platform": "Windows-11-10.0.26200-SP0",
+   "machine": "AMD64",
+   "cpu_model": "Intel(R) Core(TM) i7-1065G7 CPU @ 1.30GHz",
+   "cores_physical": 4,
+   "cores_logical": 8,
+   "ram_gb": 16.7,
+   "power": {
+    "on_ac": true,
+    "battery_pct": 100.0,
+    "plan": "Balanced"
+   },
+   "cpu_load_pct": 12.6,
+   "versions": {
+    "python": "3.14.10",
+    "numpy": "2.5.4",
+    "onnxruntime": "1.31.1",
+    "opencv": "5.0.0",
+    "mediapipe": "1.2.2"
+   },
+   "pi": {}
+  },
+  "settings": {
+   "data_dir": "data/vision_bench",
+   "models_dir": "models/emotion",
+   "yolo_dir": "models/yolo",
+   "detectors": [
+    "yunet@0.5"
+   ],
+   "threads": [
+    1,
+    2,
+    4
+   ],
+   "detector_sides": [
+    320,
+    640
+   ],
+   "wider": {
+    "limit": null
+   }
+  },
+  "images_total": 3226,
+  "limit": null,
+  "runs": [
+   {
+    "detector": "yunet@0.5",
+    "key": "yunet",
+    "threshold": 0.5,
+    "max_side": 320,
+    "images": 3226,
+    "faces": 39123,
+    "bins": {
+     "<16": {
+      "n": 34406,
+      "recall": 0.14581758995524036
+     },
+     "16-32": {
+      "n": 3248,
+      "recall": 0.8063423645320197
+     },
+     "32-64": {
+      "n": 1078,
+      "recall": 0.8961038961038961
+     },
+     "64-128": {
+      "n": 346,
+      "recall": 0.9132947976878613
+     },
+     "128+": {
+      "n": 45,
+      "recall": 0.9333333333333333
+     }
+    },
+    "fp_per_image": 0.819590824550527,
+    "ms_p50": 8.393650001380593,
+    "score_threshold": 0.5
+   },
+   {
+    "detector": "yunet@0.5",
+    "key": "yunet",
+    "threshold": 0.5,
+    "max_side": 640,
+    "images": 3226,
+    "faces": 39123,
+    "bins": {
+     "<16": {
+      "n": 27062,
+      "recall": 0.2576306259699948
+     },
+     "16-32": {
+      "n": 7344,
+      "recall": 0.8052832244008714
+     },
+     "32-64": {
+      "n": 3248,
+      "recall": 0.8950123152709359
+     },
+     "64-128": {
+      "n": 1078,
+      "recall": 0.911873840445269
+     },
+     "128+": {
+      "n": 391,
+      "recall": 0.9309462915601023
+     }
+    },
+    "fp_per_image": 1.4838809671419715,
+    "ms_p50": 26.030250010080636,
+    "score_threshold": 0.5
+   }
+  ],
+  "face_widths": [
+   {
+    "distance_m": 0.5,
+    "hfov_deg": 70,
+    "image_w_px": 640,
+    "face_w_px": 137.102208647243
+   },
+   {
+    "distance_m": 1.0,
+    "hfov_deg": 70,
+    "image_w_px": 640,
+    "face_w_px": 68.5511043236215
+   },
+   {
+    "distance_m": 2.0,
+    "hfov_deg": 70,
+    "image_w_px": 640,
+    "face_w_px": 34.27555216181075
+   },
+   {
+    "distance_m": 0.5,
+    "hfov_deg": 70,
+    "image_w_px": 320,
+    "face_w_px": 68.5511043236215
+   },
+   {
+    "distance_m": 1.0,
+    "hfov_deg": 70,
+    "image_w_px": 320,
+    "face_w_px": 34.27555216181075
+   },
+   {
+    "distance_m": 2.0,
+    "hfov_deg": 70,
+    "image_w_px": 320,
+    "face_w_px": 17.137776080905375
+   },
+   {
+    "distance_m": 0.5,
+    "hfov_deg": 110,
+    "image_w_px": 640,
+    "face_w_px": 67.21992366813214
+   },
+   {
+    "distance_m": 1.0,
+    "hfov_deg": 110,
+    "image_w_px": 640,
+    "face_w_px": 33.60996183406607
+   },
+   {
+    "distance_m": 2.0,
+    "hfov_deg": 110,
+    "image_w_px": 640,
+    "face_w_px": 16.804980917033035
+   },
+   {
+    "distance_m": 0.5,
+    "hfov_deg": 110,
+    "image_w_px": 320,
+    "face_w_px": 33.60996183406607
+   },
+   {
+    "distance_m": 1.0,
+    "hfov_deg": 110,
+    "image_w_px": 320,
+    "face_w_px": 16.804980917033035
+   },
+   {
+    "distance_m": 2.0,
+    "hfov_deg": 110,
+    "image_w_px": 320,
+    "face_w_px": 8.402490458516517
+   }
+  ],
+  "wall_s": 206.0
+ },
+ "report": {
+  "conditions": {
+   "time": "2026-11-12 17:24:40",
+   "host": "ITSLOAN20410357",
+   "platform": "Windows-11-10.0.26200-SP0",
+   "machine": "AMD64",
+   "cpu_model": "Intel(R) Core(TM) i7-1065G7 CPU @ 1.30GHz",
+   "cores_physical": 4,
+   "cores_logical": 8,
+   "ram_gb": 16.7,
+   "power": {
+    "on_ac": true,
+    "battery_pct": 100.0,
+    "plan": "Balanced"
+   },
+   "cpu_load_pct": 13.4,
+   "versions": {
+    "python": "3.14.10",
+    "numpy": "2.5.4",
+    "onnxruntime": "1.31.1",
+    "opencv": "5.0.0",
+    "mediapipe": "1.2.2"
+   },
+   "pi": {}
+  },
+  "settings": {
+   "data_dir": "data/vision_bench",
+   "models_dir": "models/emotion",
+   "yolo_dir": "models/yolo",
+   "pi": {
+    "anchor": "yolov8n_640",
+    "anchor_threads": 4,
+    "band": 0.5
+   }
+  },
+  "pi": {
+   "anchor": "yolov8n_640",
+   "anchor_threads": 4,
+   "anchor_ms": null,
+   "anchor_spin_off_ms": null,
+   "anchor_loop": null,
+   "pi5_ms": 198.69,
+   "factor": null,
+   "band": 0.5,
+   "anchor_status": null,
+   "measured_on": null
+  },
+  "wall_s": 0.0
+ }
+}

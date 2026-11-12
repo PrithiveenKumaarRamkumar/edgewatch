@@ -1,9 +1,10 @@
-# Handoff: IRO on edgewatch, state as of 2026-11-11
+# Handoff: IRO on edgewatch, state as of 2026-11-12
 
 First written on 2026-11-09, at the end of the Claude Code sessions on the first laptop. Updated on
-2026-11-11, at the end of the sessions on the second laptop. Both were Surface Laptop 3s running
-Windows 11, and neither should be assumed available. Everything needed from them is in this branch,
-`iro-vision-bench`, or named below with how to get it again.
+2026-11-11, and again on 2026-11-12, at the end of the sessions on the second laptop, where the vision
+benchmark was built and run. Both were Surface Laptop 3s running Windows 11, and neither should be
+assumed available. Everything needed from them is in this branch, `iro-vision-bench`, or named below
+with how to get it again.
 
 Read in this order:
 1. this file;
@@ -12,37 +13,73 @@ Read in this order:
 3. [`../iro-autonomy/README.md`](../iro-autonomy/README.md): the robot side (process map, arbiter,
    decider, install on the Pi, verified vs not);
 4. the two `CLAUDE.md` files (repo root and `iro-autonomy/`);
-5. the vision-benchmark design,
+5. **the vision benchmark's results and recommendation,
+   [`../docs/VISION_BENCH.md`](../docs/VISION_BENCH.md)**, which wait for the user's consensus (its section 7);
+6. the vision-benchmark design,
    [`../docs/superpowers/specs/2026-11-10-iro-vision-benchmark-design.md`](../docs/superpowers/specs/2026-11-10-iro-vision-benchmark-design.md),
+   its plan,
+   [`../docs/superpowers/plans/2026-11-11-iro-vision-benchmark.md`](../docs/superpowers/plans/2026-11-11-iro-vision-benchmark.md),
    and the user's own words behind it,
    [`requests/2026-11-10-vision-benchmark-and-roadmap.md`](requests/2026-11-10-vision-benchmark-and-roadmap.md);
-6. [`codex-review.md`](codex-review.md) and the notes in [`memory/`](memory/).
+7. [`vision-bench-rulings.md`](vision-bench-rulings.md): every decision Claude took on the user's behalf
+   while building and running it;
+8. [`codex-review.md`](codex-review.md) and the notes in [`memory/`](memory/).
 
-## Where things stand (2026-11-11)
+## Where things stand (2026-11-12)
 
-- **The open task is a vision benchmark.**
+- **The vision benchmark is built and run, and its recommendation waits for the user's consensus.**
   - **What the user asked for:** an indicative benchmark of memory, latency and accuracy for the
     vision models that could run on IRO's Pi 5, then an agreed choice of the models that fit its
-    existing architecture.
-  - **After that:** the user will create a separate branch for their next milestone, a stationary
-    companion that notices a person, looks toward them, responds appropriately and knows when to stay
+    existing architecture. In their words, this branch is only about benchmarking vision models for
+    facial emotion recognition.
+  - **After the consensus:** the user creates a separate branch for their next milestone, IRO as a
+    companion: it notices a person, looks toward them, responds appropriately and knows when to stay
     quiet. Their roadmap for it is in `requests/`.
-- **Its design is written but not approved, and nothing is built.**
-  - The design is
-    [`docs/superpowers/specs/2026-11-10-iro-vision-benchmark-design.md`](../docs/superpowers/specs/2026-11-10-iro-vision-benchmark-design.md).
-    Two research notes beside it give the exact model and dataset URLs, sizes, input specs and Pi 5
-    facts.
-  - **Answers the user gave:** no Pi for a while, no second labelled test set for now, IRO works
-    within about 2 m.
-  - The user has not yet approved it.
-  - **Next:** hand the design to the user, who may change it. Once they approve it, write the
-    implementation plan (`superpowers:writing-plans`), then build on `iro-vision-bench`.
-- **Reviews of the design:**
-  - `/codex:adversarial-review` approved it, with no material findings.
-  - `/codex:review` was blocked by the second laptop's policy.
-  - A builder-check agent's questions were answered and written into the design.
-- **Code changed on the second laptop:** commit 405c2c9 on `iro-autonomy-handoff`, also in this
-  branch. Six new tests, 89 in all.
+  - **The results and the proposal:** [`docs/VISION_BENCH.md`](../docs/VISION_BENCH.md). Its section 7
+    asks the user four questions:
+    1. YuNet at 0.7 by default, with RetinaFace at 0.7 as an equal candidate the Pi run settles, and
+       MediaPipe dropped for IRO?
+    2. `opencv_threads=1`, `min_face_px=34`, the person check on 1 thread, and either `camera.fps=15`
+       or a detection-rate limiter?
+    3. Keep FER-Plus and retire deepface?
+    4. Do the fixes listed before the Pi run in this branch now?
+    **Not answered yet.** Ask them first.
+  - **The Pi run** waits until the user connects to IRO's Pi, directly or remotely. That is also when
+    IRO's real camera settings (lens, resolution) become known. The runbook is section 5 of
+    `docs/VISION_BENCH.md`, and its listed fixes come first.
+- **How it got here:**
+  - **2026-11-11:** the user approved the design, including all of "Claude's calls". The plan
+    (17 tasks) was written, then built with subagent-driven development.
+    - Tasks 1–14 each had a fresh implementer and a fresh reviewer.
+    - A whole-branch review followed (2 Critical, 5 Important), then one fix wave and a clean scoped
+      re-review.
+    - The full suite: 256 passed, 3 skipped on 2026-11-12 with the fine-tuned models present (254 passed, 5 skipped without them; two checks of their graphs skip).
+  - **2026-11-12:**
+    - C5 and C6 were trained, about 2 h 50 min in all.
+    - The full benchmark ran in 88 minutes, on AC.
+    - Plausibility checks: FER-Plus training leakage, the laptop's sustained clock, why C5's int8 copy
+      collapsed, and YuNet's threshold.
+    - An adversarial reviewer argued against the recommendation, and its numbers were rerun before
+      they went into the doc.
+  - **The user's rules, all held:**
+    - long runs only after their go-ahead;
+    - no camera or mic opened;
+    - nothing committed until they asked, on 2026-11-12.
+  - **Decisions Claude took on the user's behalf:** [`vision-bench-rulings.md`](vision-bench-rulings.md),
+    each with its cost if wrong.
+- **Codex:**
+  - `/codex:adversarial-review` approved the design on 2026-11-11.
+  - On 2026-11-12 it was blocked on the code: the diff was too large to embed, and the policy stopped
+    Codex reading the repo. So no Codex verdict exists for the code yet; see `codex-review.md`.
+  - `/codex:review` was blocked both times.
+- **Not in git, rebuilt by the setup below:**
+  - the models: the downloads, the Mini-Xception port, the two fine-tuned classifiers and their int8
+    copies, and the YOLOv8n exports;
+  - `data/vision_bench/`;
+  - the run folders.
+  - The results themselves are in `bench/vision-bench-2026-11-12/`.
+- **Code changed on the second laptop on 2026-11-10:** commit 405c2c9 on `iro-autonomy-handoff`, also
+  in this branch. Six new tests, 89 in all.
   - **A racy bridge test:** it now waits for the count it checks.
   - **Relative paths in iro's config:** `backend.pi_dir`, `decider.edgewatch_dir`, `decider.log` and
     `bridge.secret_file` are now read from where iro starts, before the pi backend moves into `~/pi`.
@@ -221,7 +258,26 @@ conditions: [`bench/second-laptop-2026-11-10/`](bench/second-laptop-2026-11-10/R
     llama.cpp's server, the venv launchers, and Git Bash's `sort` and `timeout`.
   - **Worked:** VC++ 14.50 is installed, so **PyTorch 2.15 CPU imports and trains** there. The first
     laptop's old runtime blocked it.
-  - **Codex:** `/codex:review` was blocked, while `/codex:adversarial-review` ran.
+  - **Codex:** `/codex:review` was blocked, while `/codex:adversarial-review` ran when its diff was
+    small (the design doc). It was blocked on the 18,500-line code diff (2026-11-12).
+- **The vision benchmark, 2026-11-12.** On AC, Balanced, with 12–33% CPU from other programs before
+  each phase. The results, every number with its conditions, the YuNet threshold runs and the check
+  scripts are in [`bench/vision-bench-2026-11-12/`](bench/vision-bench-2026-11-12/); the summary is
+  [`docs/VISION_BENCH.md`](../docs/VISION_BENCH.md).
+  - **Training (`.venv-torch`, 4 threads, 112 px):**
+    - MobileNetV3-Small: 9 epochs in 76 min, PublicTest 66.2%;
+    - EfficientNet-Lite0: 3 epochs in 91 min, PublicTest 61.7% (28.7 min per epoch);
+    - before quantizing, each scored within 0.23 and 0.64 points of its training accuracy.
+  - **The full run:** 88 minutes. Accuracy took 9 min, speed 15, detectors 36, person under 1 and
+    e2e 27.
+  - **This laptop's sustained clock.** Multi-core work runs at full turbo for about 20 s, then
+    drops to the 15 W limit: YOLOv8n 640 on 4 threads goes from 64–71 ms to about 132 ms per call,
+    while 1 thread barely changes. The benchmark times everything back to back, so its rows are the
+    sustained state. Its Pi factor (1.41) holds at 4 threads; 1-thread Pi estimates are about 2×
+    optimistic.
+  - **Memory.** EfficientNet-Lite0 training needs about 3.6 GB. With Chrome holding 5.3 GB of the
+    16.7 GB, Claude Code's low-memory guard killed the idle session's background job a minute in. It
+    finished after the user closed Chrome.
 
 ## Not verified anywhere yet
 
@@ -230,11 +286,17 @@ conditions: [`bench/second-laptop-2026-11-10/`](bench/second-laptop-2026-11-10/R
   signatures, and any fixes go in that one file.
 - **ZeroClaw at runtime.** The first laptop blocked unsigned `.exe` files, so only its config schema
   and docs were used. Run `zeroclaw --config-dir ~/.config/iro/zeroclaw doctor` on the Pi.
-- **Speed on the Pi 5:** Laya's speed, edgewatch at 640×480, the vision benchmark's candidates, and
-  the Ollama model's turn time.
+- **Speed on the Pi 5:**
+  - Laya's speed, edgewatch at 640×480 and the Ollama model's turn time;
+  - the vision benchmark's candidates, which are only estimated from the laptop (`docs/VISION_BENCH.md`,
+    with their caveats).
 - **MediaPipe on the Pi:** an aarch64 wheel exists (mediapipe 1.2.2, checked 2026-11-10), but it has
-  not been imported on a Pi. If it fails, use `IRO_EMOTION=deepface`, or FER-Plus with
-  `--set emotion.detector=yunet`.
+  not been imported on a Pi.
+  - The benchmark proposes dropping it for IRO anyway: it only finds faces within about 1 m.
+  - For FER-Plus with YuNet, set `--set emotion.detector=yunet --set emotion.score_threshold=0.7`
+    together. The detector key alone runs YuNet at MediaPipe's 0.5, which gives 0.82 false positives
+    per image on WIDER. `install_pi.sh`'s warning and `iro-autonomy/README.md` still suggest the key
+    alone; fix them in the next branch.
 - **Voice direction on the real mics:** mic spacing, `head_deg_per_s`, echo, motor noise, and
   sharing the mics with the `~/pi` Listener.
 - **Tuning:** the tracking gains, the decider's menus and its 45% threshold are first guesses.
@@ -265,7 +327,18 @@ python -m venv .venv && .venv/bin/python -m pip install -e ".[test]"
 cd ..
 
 # the vision benchmark trains and ports models with PyTorch, in a venv of its own (.venv-* is git-ignored)
-python -m venv .venv-torch && .venv-torch/bin/python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
+python -m venv .venv-torch && .venv-torch/bin/python -m pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
+.venv-torch/bin/python -m pip install -r scripts/requirements-torch.txt                # timm, h5py, onnx, onnxruntime, ultralytics
+
+# the vision benchmark's models and data (docs/VISION_BENCH.md); only to rerun it. Close big apps (Chrome) first.
+.venv/bin/python -m edgewatch emotion install --catalog                    # every catalog download
+.venv-torch/bin/python scripts/port_mini_xception.py                       # Mini-Xception (C3) from its Keras weights
+.venv-torch/bin/python scripts/export_yolov8n.py                           # YOLOv8n 640 and 320, into models/yolo/
+.venv/bin/python -m edgewatch bench vision --bench configs/bench_vision.yaml --bench-set "vision.phases=[prepare]"   # FER2013, FER+, WIDER val, clips: ~0.5 GB
+.venv-torch/bin/python scripts/train_fer_cnn.py --arch mobilenetv3_small --max-minutes 90    # C5: 76 min on the second laptop
+.venv-torch/bin/python scripts/train_fer_cnn.py --arch efficientnet_lite0 --max-minutes 96   # C6: 91 min; needs ~3.6 GB RAM
+.venv/bin/python -m edgewatch.emotion.quantize --data data/vision_bench/fer2013.npz --models-dir models/emotion   # int8 copies, after a float check
+.venv/bin/python -m edgewatch bench vision --bench configs/bench_vision.yaml   # the whole run: ~90 min on AC; wait for the user's go-ahead
 ```
 
 - **Versions that worked on the second laptop** (Windows, Python 3.14.10):
@@ -273,10 +346,9 @@ python -m venv .venv-torch && .venv-torch/bin/python -m pip install torch --inde
     (`--no-deps`) with protobuf 7.36.2, numpy 2.5.4, onnx 1.23.2, tokenizers 0.23.3,
     huggingface_hub 2.4.0;
   - **iro-autonomy's `.venv`:** numpy 2.5.4, pytest 9.2.0;
-  - **`.venv-torch`:** torch 2.15.0+cpu and nothing else yet.
-  - **Still to add to `.venv-torch`:** the plan adds torchvision, timm, h5py and onnx as it needs
-    them. The FER research note says torchvision 0.29.2 requires torch 2.14 or later, but it hasn't
-    been tried with 2.15.
+  - **`.venv-torch`:** torch 2.15.0+cpu, torchvision 0.29.2+cpu, timm 1.0.31, h5py 3.16.0, numpy
+    2.5.4, onnx 1.23.2, onnxruntime 1.31.1, and ultralytics 8.4.211 (which installed onnxslim 0.1.99
+    itself).
 - **The fall pipeline** (`HANDOFF.md`) also needs `VisionLearning_Project.mp4` in `~/Downloads/`. It
   is in `handoff/assets/`. Then run `edgewatch demo-set`, and the YOLO and VLM downloads listed
   there.
@@ -319,7 +391,12 @@ python -m venv .venv-torch && .venv-torch/bin/python -m pip install torch --inde
 | the research agents' reports (chat only) | `docs/superpowers/specs/2026-11-10-iro-vision-benchmark-research-fer.md` and `-research-pi5.md` |
 | the research scripts (scratchpad) | `handoff/tools/research/` (all but `ob_perf.py`; see its README) |
 | the `laya-bench` runs and the `laya check` output | `handoff/bench/second-laptop-2026-11-10/` |
-| `.venv-torch` (torch 2.15.0+cpu, 0.7 GB) | not in git; the setup above rebuilds it |
+| `.venv-torch` (torch 2.15.0+cpu, then torchvision, timm, ultralytics and the rest) | not in git; the setup above rebuilds it |
+| `models/emotion/` for the benchmark (downloads, `mini_xception.onnx`, the fine-tuned `mobilenetv3_small_fer2013.onnx` and `efficientnet_lite0_fer2013.onnx` with their `.json` sidecars, and three int8 copies) and `models/yolo/yolov8n_{640,320}.onnx` | not in git, which keeps model weights out apart from `handoff/assets/`; the setup above rebuilds them, about 3 h of it training C5 and C6 |
+| `data/vision_bench/` (FER2013 + FER+ as one `.npz`, WIDER FACE val, the two clips, the speed inputs; ~0.5 GB) | not in git; the `prepare` phase rebuilds it |
+| the benchmark runs (`runs/20261112-153427-vision-bench/`, the YuNet threshold runs, the training logs) | the results: `handoff/bench/vision-bench-2026-11-12/` (report, `vision_results.json`, PrivateTest probabilities); the e2e event logs were not kept |
+| the scratchpad check scripts (leakage, sustained clock, C5 int8, pipeline memory, the adversarial review's) | `handoff/bench/vision-bench-2026-11-12/checks/` |
+| the subagent-driven ledger, briefs, reports and review packages (`.superpowers/sdd/`, git-ignored) | not kept; every ruling is copied into `handoff/vision-bench-rulings.md` |
 | partial downloads made during the research (FER+ labels, Mini-Xception weights, papers, the first bytes of wheels and models) | not kept; the research notes give each URL and size |
 | `~/Downloads/IRO_Architecture_pi 1.pdf` | byte-identical to `handoff/assets/IRO_Architecture_pi.pdf` |
 
@@ -339,30 +416,48 @@ python -m venv .venv-torch && .venv-torch/bin/python -m pip install torch --inde
 1. **On the new machine:** run the setup above.
    - Both test suites must pass, `laya check` must print PASS, and `iro doctor` must time Laya.
    - Record the machine's speed next to the two laptops'.
-2. **The vision benchmark (the user's open request):**
-   - Hand the design to the user, then get it approved, or changed and approved.
-   - Write the plan (`superpowers:writing-plans`), then build it on `iro-vision-bench`.
-   - Run it on the new machine, on AC power.
-   - Write the recommendation. A fresh reviewer agent and `/codex:adversarial-review` challenge it,
-     then it goes to the user.
-   - The Pi run comes later, from the runbook the design asks for (`docs/VISION_BENCH.md`).
-3. **The milestone branch:** after the benchmark, the user creates a branch for the stationary
-   companion (their roadmap is in `requests/`). Much of its steps 1, 3 and 4 already exists in
-   `iro-autonomy/`, unverified on the robot; its safety step (2) and mobility step (6) do not.
-4. **The known issues** above, when the user asks; the first one before installing on IRO.
-5. **Record a labelled clip:** the user acts emotions on purpose in front of a webcam, noting when.
+2. **The vision benchmark's consensus (the user's open request):**
+   - Put the four questions in section 7 of `docs/VISION_BENCH.md` to the user, with the trade-offs
+     the doc gives. They may change the recommendation.
+   - Record their answers in that doc.
+   - Then do what question 4 decides: the fixes listed before the Pi run, as a small reviewed change
+     in this branch (section 5):
+     - Linux peak memory from `VmHWM`;
+     - C5's int8 stem kept in float;
+     - real-time end-to-end rows;
+     - the wording fixes.
+   - Commit only when asked.
+   - If Codex can read the repo on the new machine, run `/codex:review --base iro-autonomy-handoff`
+     (`codex-review.md`).
+3. **The Pi run,** once the user connects to IRO's Pi, directly or remotely. Follow the runbook in
+   section 5 of `docs/VISION_BENCH.md`:
+   - its own venv;
+   - tmux over SSH;
+   - IRO's own files and services left alone;
+   - a second run in IRO's installer venv if it exists.
+   - Then fold in the measured Pi numbers and IRO's real camera settings, and rerun whatever they
+     change.
+4. **The milestone branch:** after the consensus, the user creates a branch for IRO as a companion
+   (their roadmap is in `requests/`).
+   - It starts by adopting the agreed vision settings, all keys together, and fixing `install_pi.sh`'s
+     detector advice.
+   - It adds a detection-rate limiter and puts the person check in its own thread.
+   - Much of the roadmap's steps 1, 3 and 4 already exists in `iro-autonomy/`, unverified on the
+     robot; its safety step (2) and mobility step (6) do not.
+5. **The known issues** above, when the user asks; the first one before installing on IRO.
+6. **Record a labelled clip:** the user acts emotions on purpose in front of a webcam, noting when.
    Use `python -m edgewatch emotion record --source 0 --seconds 60`, then `iro laya-bench`. Ask
    before turning on any camera. This replaces the photo video, and adds labels to score both
    emotion models and Laya. A clip like it, from IRO's own camera, would also be the colour test set
    the vision benchmark lacks.
-6. **On IRO:**
+7. **On IRO:**
    - install, run `iro doctor`, and fix `backend/pi.py` against the real `~/pi` signatures;
    - calibrate tracking signs, voice direction and `head_deg_per_s`;
    - measure Laya on the Pi 5.
-7. **Collect operator data:** run teleop sessions with the decider logging, then fine-tune Laya on
+8. **Collect operator data:** run teleop sessions with the decider logging, then fine-tune Laya on
    the operator's choices where PyTorch works (it did on the second laptop). That is the path to
    Laya choosing from all 25 scenes, which the user asked about.
-8. **Offered, not started:**
+9. **Offered, not started:**
    - move face tracking into the body service;
    - an idle "alive" layer (glances and small sounds while nobody interacts);
    - SFace face identity, so IRO knows people;

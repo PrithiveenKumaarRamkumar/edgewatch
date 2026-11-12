@@ -1,8 +1,10 @@
 # IRO vision benchmark: design
 
-Date: 2026-11-10 · Status: **draft, awaiting the user's approval; nothing is built yet** · Branch:
-`iro-vision-bench` (created from `iro-autonomy-handoff` at 405c2c9) · Committed and pushed on
-2026-11-11 at the user's request, so that a session on another machine can continue it.
+Date: 2026-11-10 · Status: **approved by the user on 2026-11-11, including every one of "Claude's
+calls"; built from `docs/superpowers/plans/2026-11-11-iro-vision-benchmark.md` and run on 2026-11-12. The
+results and recommendation are in `docs/VISION_BENCH.md`, waiting for the user's consensus** · Branch: `iro-vision-bench` (created from
+`iro-autonomy-handoff` at 405c2c9) · First committed and pushed on 2026-11-11, before the approval,
+so that a session on another machine could continue it.
 
 - **Reviews of this draft (2026-11-11):** `/codex:adversarial-review` approved it with no material
   findings. `/codex:review` was blocked by the laptop's policy (`handoff/codex-review.md`).
@@ -44,6 +46,14 @@ FER2013 accuracy, above the best published single model (73.28%, Khaireddin & Ch
   - **No second labelled set for now.** The colour-trained classifiers are reported as "not ruled
     out", and any choice involving them stays provisional.
   - **IRO works within about 2 m**, for noticing, looking and reading expressions alike.
+- **Approved the design on 2026-11-11**, including every one of "Claude's calls", and added two
+  points:
+  - **Scope:** "this branch is about benchmarking different vision models for facial emotion
+    recognition". Once it is complete and they agree on a choice, the user creates the next branch,
+    for developing IRO as a companion.
+  - **IRO's real camera settings come later.** The user has no access to IRO now. In later stages
+    they will connect to IRO's Pi directly or remotely, and that is when IRO's real camera settings
+    become available.
 
 ## Constraints
 
@@ -66,6 +76,11 @@ FER2013 accuracy, above the best published single model (73.28%, Khaireddin & Ch
 - **How IRO's eyes are set to run** (`iro-autonomy/systemd/iro-perception.service`): 640×480 at 30 fps,
   faces detected at 320 px on the long side, 2 OpenCV threads, emotions classified 8 times a second.
   The end-to-end runs use these settings, plus 640-px detection for comparison.
+  - These are the settings configured in the repo. IRO's real camera settings (lens and field of
+    view, resolution, exposure, mounting) arrive when the user connects to the Pi, directly or
+    remotely, in a later stage.
+  - The same command then reruns with them, and the two-lens face sizes give way to the real
+    lens.
 - **The Pi's software today:** the IRO installer has never run on the robot. When it does, it builds
   edgewatch's venv on apt's `python3-opencv` (`--system-site-packages`); Bookworm packages OpenCV 4.6,
   and YuNet's 2023mar model may need 4.8 or later. That is a finding for the report (check
@@ -87,13 +102,18 @@ FER2013 accuracy, above the best published single model (73.28%, Khaireddin & Ch
    and peak while running).
 2. Cover the three jobs the milestone needs: **notice** someone in the room (person detector),
    **look** at them (face detector: position and size), **read** their expression (emotion classifier).
+   Facial emotion recognition is the branch's focus (the user, 2026-11-11), so face detectors and
+   emotion classifiers get the full treatment. The person detector stays the small side measurement
+   described below: its published figure, the demo-frame check, its speed, and its cost when added
+   to the face pipeline.
 3. Measure end-to-end pipelines (detector + classifier) on 640×480 video: ms per frame, fps, CPU %.
 4. One command that runs on the laptop now and unchanged on IRO's Pi later:
    `python -m edgewatch bench vision --bench configs/bench_vision.yaml`. It records the conditions:
    CPU, threads, runtime versions, power state, and on the Pi temperature, `vcgencmd get_throttled`,
    governor and page size. Since the Pi is not available for a while, it ships with a short runbook
    (`docs/VISION_BENCH.md`: what to copy, how to set up the benchmark venv, the one command), so the
-   later Pi run needs no new work.
+   later Pi run needs no new work. The runbook works the same at the robot or over a remote (SSH)
+   connection: copy the files, run the command, fetch the report.
 5. Every candidate classifier and detector runs through edgewatch's emotion pipeline (selectable in an
    emotion config), so whichever is chosen becomes a config switch for IRO (`IRO_EMOTION_CONFIG`).
 6. A written recommendation: which detector, which classifier, which rates (for example a person check
@@ -201,8 +221,8 @@ decision can filter later.
   comes from Hailo's model zoo, not Ultralytics' own export, which is part of why the band is wide.
   No estimates for int8, OpenCV or MediaPipe (measured ratios range from 0.6× to 5.7×): those cells
   say "needs the Pi run".
-- **The Pi run (later; the Pi is not available for a while):** the same command in a venv of its own
-  on the Pi (an edgewatch checkout with pip OpenCV pinned to the laptop's version, ONNX Runtime and
+- **The Pi run (later, when the user connects to the Pi directly or remotely):** the same command in a
+  venv of its own on the Pi (an edgewatch checkout with pip OpenCV pinned to the laptop's version, ONNX Runtime and
   MediaPipe `--no-deps`), with the models and the prepared test files copied from the laptop. `~/pi`, `~/robot-venv`, the services and the
   secrets are not touched. If the IRO installer's venv exists by then, also run once there, to show
   what IRO would really run with apt's OpenCV.

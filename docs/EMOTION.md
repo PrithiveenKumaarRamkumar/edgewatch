@@ -197,3 +197,66 @@ sad to angry. That is why a check-in counts a streak of any negative emotion, no
     commercial use.
 - **Privacy:** everything runs on the machine. The dashboard listens on 127.0.0.1 only, and the logs
   are text (events, per-second emotions, timings); no images are written.
+
+
+## Other emotion models (catalog)
+
+`edgewatch/emotion/catalog.py` lists every candidate emotion model once: its file and sources, input
+spec, labels, training data and licence. One wrapper (`onnx_classifier.py`) runs any of them, so a config
+picks a model by key:
+
+```yaml
+emotion:
+  backend: catalog
+  model: mobilefacenet      # a key from the table below
+```
+
+- `python -m edgewatch emotion install --catalog` fetches every catalog file: all the detectors and
+  classifiers and the porting sources, not only the ones a config names (plain `emotion install` fetches
+  those). Each file is checked against its pinned size and sha256 when it is fetched: a wrong download is
+  deleted and refused, and a wrong file already present is deleted and downloaded again. A file that fails is
+  reported and the others still come; the command then exits with 1. Built files (the fine-tuned and int8
+  models, Mini-Xception) say how to make them if they are missing. Loading a model only checks that its file
+  is there.
+- Output kinds were read off the real files. The four measured downloads (FER+ VGG13, MobileFaceNet and its
+  int8 copy, HSEmotion) end in logits, as do the two models fine-tuned here, so the wrapper takes a softmax.
+  Mini-Xception's port ends in its own softmax (`outputs: probs`), so the wrapper only renormalises it.
+- A graph with a fixed batch of 1 gets one face per run. Crops of any size work, down to a sliver.
+- MobileFaceNet is trained on aligned faces, so it brings its own crop: the detector's five landmarks warped
+  onto the ArcFace template (YuNet gives them; a face without landmarks falls back to the plain crop).
+  The pipeline uses a classifier's own `crop` when it has one.
+
+| key | model | classes | input | trained on | licence |
+|---|---|---|---|---|---|
+| `deepface` | deepface emotion CNN | 7 | 48 px grey | FER2013 7 | MIT |
+| `ferplus` | FER-Plus (vicksam/fer-model) | 8 | 48 px grey | FER+ 8 | no licence (own robot only) |
+| `mini_xception` | Mini-Xception | 7 | 64 px grey | FER2013 7 | MIT |
+| `mini_xception_int8` | Mini-Xception int8 | 7 | 64 px grey | FER2013 7 | MIT |
+| `ferplus_vgg13` | FER+ VGG13 (ONNX model zoo) | 8 | 64 px grey | FER+ 8 | MIT |
+| `ferplus_vgg13_int8` | FER+ VGG13 (ONNX model zoo) int8 | 8 | 64 px grey | FER+ 8 | MIT |
+| `mobilenetv3_small` | MobileNetV3-Small | 7 | 112 px grey3 | FER2013 7, fine-tuned here from torchvision ImageNet weights | BSD-3 code, ImageNet terms |
+| `mobilenetv3_small_int8` | MobileNetV3-Small int8 | 7 | 112 px grey3 | FER2013 7, fine-tuned here from torchvision ImageNet weights | BSD-3 code, ImageNet terms |
+| `efficientnet_lite0` | EfficientNet-Lite0 | 7 | 112 px grey3 | FER2013 7, fine-tuned here from timm/tf_efficientnet_lite0.in1k | Apache-2.0 |
+| `efficientnet_lite0_int8` | EfficientNet-Lite0 int8 | 7 | 112 px grey3 | FER2013 7, fine-tuned here from timm/tf_efficientnet_lite0.in1k | Apache-2.0 |
+| `mobilefacenet` | MobileFaceNet (OpenCV zoo) | 7 | 112 px rgb, aligned 5-point | RAF-DB 7 | Apache-2.0 (RAF-DB is research-only) |
+| `mobilefacenet_int8` | MobileFaceNet (OpenCV zoo) int8 | 7 | 112 px rgb, aligned 5-point | RAF-DB 7 | Apache-2.0 (RAF-DB is research-only) |
+| `hsemotion_b0` | HSEmotion EfficientNet-B0 | 8 | 224 px rgb | AffectNet 8 | Apache-2.0 (AffectNet is research-only) |
+
+## Face detectors
+
+`emotion.detector` picks one. Every detector reports `input_scale(h, w)`, the x-scale of the image it
+reads, so the benchmark can bin face widths in the detector's own pixels.
+
+| `detector` | model | landmarks | defaults | fixed input | licence |
+|---|---|---|---|---|---|
+| `yunet` | YuNet 2023mar (OpenCV) | 5 | score 0.9, NMS 0.3, `detect_max_side` 640 | no | MIT |
+| `yunet` + `yunet_model: face_detection_yunet_2023mar_int8.onnx` | YuNet int8 | 5 | as above; it scores the test face 0.89, so lower `score_threshold` (0.5 works) | no | MIT |
+| `mediapipe` | BlazeFace short range | no (eyes only) | score 0.5, `detect_max_side` 640 | no | Apache-2.0 |
+| `haar` | OpenCV cascade | no (eyes sometimes) | scale 1.1, neighbours 5, min 30 px | no | Apache-2.0 |
+| `ultraface` | UltraFace RFB-320 (Linzaer) | no | score 0.7, NMS 0.3 | 320x240; ignores `detect_max_side` | MIT |
+| `retinaface` | RetinaFace MobileNet0.25 (yakhyo) | 5 | score 0.6, NMS 0.4, `detect_max_side` 640 (sides rounded up to 32) | no | MIT |
+| `yoloface` | YOLOv8n-face (lindevs export) | no (this file has 5 channels) | score 0.5, NMS 0.45 | 640x640 letterbox; ignores `detect_max_side` | MIT file, but Ultralytics claims AGPL-3.0 for YOLOv8 models and derivatives |
+
+- `detector_threads` (default 2) sets the ONNX Runtime threads of the three ONNX detectors.
+- `emotion install --catalog` fetches their files; a missing file raises an error that names that command.
+- RetinaFace's `conf` output is already softmaxed by the exported graph (rows sum to 1 on the test video).
