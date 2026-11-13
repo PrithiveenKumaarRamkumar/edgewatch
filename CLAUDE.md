@@ -21,9 +21,9 @@ made, next steps. The numbers are in `docs/LOCAL.md`.
       - the results (`handoff/bench/vision-bench-2026-11-12/`) and the recommendation
         (`docs/VISION_BENCH.md`).
       - **The recommendation waits for the user's consensus** (its section 7). Ask before building on
-        it. IRO has been connected since 2026-11-13, and the benchmark is set up and smoke-tested on it in
-        `~/pi_prithiveen/vision-bench/` (`handoff/bench/vision-bench-2026-11-12/pi-setup-2026-11-13/`).
-        The long run waits for the user's go-ahead, ideally on the 27 W supply with a cooler.
+        it. The benchmark ran on IRO itself on 2026-11-13, throttled (no fan): see section 2, "On IRO's Pi
+        5", and `handoff/bench/vision-bench-2026-11-12/pi-2026-11-13/`. Questions 1–3 go to the user with
+        IRO's numbers.
     - **The second laptop's handoff:** `handoff/README.md` (read it first) and `prompt.txt`.
   - `iro-autonomy-handoff`: everything below plus the IRO robot's autonomy (`iro-autonomy/`, its
     own CLAUDE.md and tests) and the handoff from the first laptop.

@@ -53,9 +53,14 @@ Read in this order:
     - the venv: Python 3.13.5, OpenCV 5.0.0.93, ONNX Runtime 1.31.1, MediaPipe 1.2.2;
     - two gaps in the runbook (`yolov8n.onnx` and `matplotlib`);
     - the command for the full run, with `setsid nohup`, since IRO has no tmux.
-  - **The full run waits for the user's go-ahead.** In a 12-second smoke test, IRO went from 66 °C to
-    81 °C and hit its soft temperature limit, and its input fell to 4.76 V. It has no fan and runs on the
-    phone charger. Ask for the official 27 W supply and an active cooler first, as the runbook says.
+  - **The full run is done.** It ran on 2026-11-13, 16:33–17:44, at the user's go-ahead, after they
+    turned the robot for better airflow.
+    - Its results are in `docs/VISION_BENCH.md`, section 2, "On IRO's Pi 5", and in
+      [`bench/vision-bench-2026-11-12/pi-2026-11-13/`](bench/vision-bench-2026-11-12/pi-2026-11-13/).
+    - It ran throttled throughout. With no fan and a phone charger, the CPU averaged 1.79 of its
+      2.4 GHz, and 82% of the run read 84 °C or more. No under-voltage was flagged.
+    - **Fitting a fan and the official 27 W supply** would make IRO faster. The section 3 choices don't
+      depend on it.
 - **The vision benchmark is built and run, and its recommendation waits for the user's consensus.**
   - **What the user asked for:** an indicative benchmark of memory, latency and accuracy for the
     vision models that could run on IRO's Pi 5, then an agreed choice of the models that fit its
@@ -73,12 +78,16 @@ Read in this order:
        or a detection-rate limiter?
     3. Keep FER-Plus and retire deepface?
     4. Do the fixes listed before the Pi run in this branch now?
-    **Question 4 is answered:** yes (2026-11-12), and its fixes were made on 2026-11-13. Questions 1–3
-    wait for the Pi run; put them to the user with its numbers.
-  - **The Pi run** is next, now that IRO is connected. The runbook is section 5 of
-    `docs/VISION_BENCH.md` (its fixes are done), with the changes the user's rules on IRO bring (the
-    first bullet above). IRO's real camera settings (lens, resolution) are still to be read on the
-    robot; ask before opening the camera.
+    **Question 4 is answered:** yes (2026-11-12), and its fixes were made on 2026-11-13. **Questions
+    1–3 now have IRO's numbers** (section 7 restates them). Record the user's answers in that doc.
+  - **What IRO's run says** (section 2, "On IRO's Pi 5"):
+    - in real time at 30 fps on 1 OpenCV thread, YuNet 0.7 + FER-Plus takes about half a core and skips
+      no frames;
+    - RetinaFace 0.7 costs 1.8–1.9× as much and skips frames;
+    - the person check has to leave the pipeline's thread;
+    - FER-Plus and deepface cost the same on IRO.
+  - **IRO's real camera settings** (lens, resolution) are still to be read on the robot; ask before
+    opening the camera.
 - **How it got here:**
   - **2026-11-11:** the user approved the design, including all of "Claude's calls". The plan
     (17 tasks) was written, then built with subagent-driven development.
@@ -470,25 +479,22 @@ python -m venv .venv-torch && .venv-torch/bin/python -m pip install torch torchv
        320 px, RetinaFace clearly ahead on turned faces only at 640 px;
      - real-time rows with question 2's settings in full, the person check included on 1 thread
        (section 5).
-   - Questions 1–3 wait for the Pi run: the user planned it for 2026-11-13 and answers them from it.
-     Put them to the user with the Pi's numbers and the trade-offs the doc gives, and record the answers
-     in that doc. They may change the recommendation.
+   - The Pi run is done (2026-11-13), and questions 1–3 have IRO's numbers. Put them to the user with the
+     trade-offs the doc gives, if this session hasn't already, and record the answers in that doc. They
+     may change the recommendation.
    - Commit only when asked.
    - If Codex can read the repo on the new machine, run `/codex:review --base iro-autonomy-handoff`
      (`codex-review.md`).
-3. **The Pi run.** IRO is connected, and the benchmark is set up and smoke-tested on it
-   (`bench/vision-bench-2026-11-12/pi-setup-2026-11-13/`, with the command for the full run). It waits
-   for the user's go-ahead, ideally with the 27 W supply and an active cooler fitted. The runbook in
-   section 5 of `docs/VISION_BENCH.md` applies, with the user's rules on IRO:
-   - everything inside `~/pi_prithiveen/vision-bench/`, with its own venv;
-   - the code from `git archive` on the laptop, since there is no git on IRO;
-   - `nohup` instead of tmux, which IRO doesn't have;
-   - IRO's own files and services left alone;
-   - the long run only after the user's go-ahead, ideally on the official 27 W supply;
-   - a second run in IRO's installer venv if it exists (it doesn't yet).
-   - Then fold in the measured Pi numbers and IRO's real camera settings, and rerun whatever they
-     change. Suggested: commit the results to `iro-vision-bench` when the user asks, like the laptop's,
-     then merge that branch into this one.
+3. **The Pi run is done.** It ran on IRO on 2026-11-13, with the results in
+   `bench/vision-bench-2026-11-12/pi-2026-11-13/` and the setup in `pi-setup-2026-11-13/`. It was committed to
+   `iro-vision-bench`, then merged into this branch. Section 5 of `docs/VISION_BENCH.md` is now the runbook as
+   it was run.
+   - **A rerun** with a fan and the 27 W supply would show an unthrottled Pi 5. So would one in IRO's
+     installer venv, once that exists. Ask first.
+   - **IRO's real camera settings** are still to be read. If they change the face widths, rerun what they
+     affect.
+   - **Keep the remote branches up to date** (the user, 2026-11-13): commit benchmark work to
+     `iro-vision-bench`, push, then merge it into this branch and push.
 4. **The milestone branch is this one, `iro-companion`** (made 2026-11-13), for IRO as a companion (the
    user's roadmap is in `requests/`).
    - After the consensus, it starts by adopting the agreed vision settings, all keys together, and
