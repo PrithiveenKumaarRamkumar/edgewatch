@@ -310,7 +310,7 @@ Memory does not separate the vision models: each peaks at 0.16 GB or less on its
 ## 4. What waits
 
 - **The Pi run.** It measures the YuNet, MediaPipe and int8 speeds, real 1- and 2-thread latencies, real-time CPU
-  and memory on Linux. Three fixes come first (section 5).
+  and memory on Linux. Four fixes come first (section 5).
 - **A colour test set.** It decides C7 and C8, and checks the grey models on IRO's own colour frames. A labelled
   clip of the user is one option; ask before turning on any camera.
 - **A no-person room recording at YuNet 0.7 against 0.9.** It counts faces that "enter" from photos, a TV or
@@ -422,3 +422,13 @@ Memory does not separate the vision models: each peaks at 0.16 GB or less on its
 
   The dumped detections are not kept, because loading a pickle can run code. Regenerate them with
   `wider_dump.py` at or below the lowest threshold you evaluate.
+
+Beside them, in `handoff/`:
+- `vision-bench-2026-11-12.excalidraw`: one canvas with every model's accuracy, latency, memory and Pi 5 estimate,
+  the extra checks and the recommendation. `handoff/tools/make_vision_bench_drawing.py` regenerates it from the files
+  above: `python handoff/tools/make_vision_bench_drawing.py handoff/vision-bench-2026-11-12.excalidraw`, with the
+  edgewatch venv's Python, from the repo root.
+- `vision-bench_worked-2026-11-12.excalidraw`: the user's annotated copy of that drawing, with icons and pictures
+  added.
+- `vision-bench-models-2026-11-12.docx`: the 22 model files the benchmark ran, by task: 13 emotion, 6 face detector
+  and 3 person check.
