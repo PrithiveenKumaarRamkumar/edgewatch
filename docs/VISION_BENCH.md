@@ -332,8 +332,9 @@ faces detected at 320 px and `min_face_px` 34. CPU is a share of one core.
   - The end-to-end rows share one process, which peaked at 333–354 MB in the real-time rows, with every pipeline
     loaded in turn. That figure bounds the benchmark process, not any one pipeline.
   - IRO idles at about 0.46 GB used of its 4 GB.
-- **Files:** `pi-2026-11-13/` (section 8) has the report, the results, and both tables row by row against the
-  laptop (`speed_compare.md`, `e2e_compare.md`).
+- **Files:** `pi-2026-11-13/` (section 8) has the report, the results, both tables row by row against the
+  laptop (`speed_compare.md`, `e2e_compare.md`), and `tables.md`: every model file in the laptop's layout (mean
+  latency at 1 thread, peak memory, accuracy, the clock).
 
 **What IRO's run settles:**
 - **Detector:** on IRO, RetinaFace costs about 1.8–1.9× YuNet's CPU per frame. It is also the only candidate that
@@ -678,7 +679,11 @@ put with three options, and the user picked the first, which was the recommendat
   - `run.log`, and `power-run.log` (every 5 s: the input voltage, the throttle flags, the temperature and the
     ARM clock in MHz);
   - `speed_compare.md` and `e2e_compare.md`: every row against the laptop's, from `checks/pi_vs_laptop.py` and
-    `checks/pi_vs_laptop_e2e.py`.
+    `checks/pi_vs_laptop_e2e.py`;
+  - `tables.md`: every model file in the laptop's layout, from `checks/pi_tables.py`. It shows latency (each run's
+    mean at 1 thread), peak memory, and the clock at each loop's start and end, all from IRO's run. The accuracy
+    columns are the laptop's, since the Pi didn't run the accuracy phases; the emotion accuracies are recomputed
+    with `agree_rows.py`'s method. Person found is IRO's own.
 - **`checks/`:** the scripts behind the extra checks, each run with the edgewatch venv's Python from the repo root
   (`time_train_batches.py` uses `.venv-torch`):
   - `ferplus_split_check.py`: the leakage check;
@@ -688,7 +693,8 @@ put with three options, and the user picked the first, which was the recommendat
     the cause of C5's int8 collapse;
   - `pipeline_memory.py`: the whole-pipeline memory;
   - `time_train_batches.py`: the 50-batch training timing;
-  - `pi_vs_laptop.py`, `pi_vs_laptop_e2e.py`: IRO's rows against the laptop's.
+  - `pi_vs_laptop.py`, `pi_vs_laptop_e2e.py`: IRO's rows against the laptop's;
+  - `pi_tables.py`: IRO's per-file tables.
 - **`checks/review/`:** the adversarial review's scripts, rerun here before their numbers went in:
   - `gates2.py`: precision at IRO's gates, and the negative emotions;
   - `facesize.py`: small faces;
