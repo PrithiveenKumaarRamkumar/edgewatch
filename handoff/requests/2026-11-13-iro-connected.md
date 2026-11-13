@@ -29,3 +29,24 @@ On the second laptop, after the vision benchmark's fixes for the Pi run were com
   asking.
 - **The benchmark** goes in `~/pi_prithiveen/vision-bench/` instead of the runbook's `~/vision-bench/`. Its code
   goes over with `git archive` from the laptop instead of a `git clone` on IRO.
+
+## Later the same day, word for word
+
+5. After the setup and smoke test, when Claude advised a fan and the 27 W supply first:
+   > I have reoriented the robot such that the air ventilation is good on the internal circuit. start the full run now
+6. During the run:
+   > commit the tetrahedra drawing and keep the remote branch up to date with the work and then keep going with the
+   > IRO vision bench as it is important for getting our answers to continue with development of IRO companion
+7. With the results committed (27dcdf5 had just been pushed):
+   > before pushing run /codex:adversarial-review
+8. After Codex was blocked again:
+   > proceed to push
+9. After declining the multiple-choice dialog for questions 1–3:
+   > ask me the questions again
+10. The answers to section 7's questions 1–3 of `docs/VISION_BENCH.md`, given with IRO's numbers and three options
+    each:
+    > 1a, 2a, 3a
+
+    1a: YuNet 0.7 by default, RetinaFace 0.7 as the fallback, MediaPipe dropped. 2a: `opencv_threads=1`,
+    `min_face_px=34`, the person check in a thread of its own, and `camera.fps=15` now. 3a: keep FER-Plus and retire
+    deepface.

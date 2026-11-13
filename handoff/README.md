@@ -61,7 +61,7 @@ Read in this order:
       2.4 GHz, and 82% of the run read 84 °C or more. No under-voltage was flagged.
     - **Fitting a fan and the official 27 W supply** would make IRO faster. The section 3 choices don't
       depend on it.
-- **The vision benchmark is built and run, and its recommendation waits for the user's consensus.**
+- **The vision benchmark is done, and the user agreed its recommendation on 2026-11-13.**
   - **What the user asked for:** an indicative benchmark of memory, latency and accuracy for the
     vision models that could run on IRO's Pi 5, then an agreed choice of the models that fit its
     existing architecture. In their words, this branch is only about benchmarking vision models for
@@ -79,7 +79,11 @@ Read in this order:
     3. Keep FER-Plus and retire deepface?
     4. Do the fixes listed before the Pi run in this branch now?
     **Question 4 is answered:** yes (2026-11-12), and its fixes were made on 2026-11-13. **Questions
-    1–3 now have IRO's numbers** (section 7 restates them). Record the user's answers in that doc.
+    1–3 were answered on 2026-11-13, with IRO's numbers in hand: "1a, 2a, 3a"**, the recommendation
+    each time (section 7 has the options as they were put):
+    - YuNet 0.7, with RetinaFace 0.7 as the fallback and MediaPipe dropped;
+    - `opencv_threads=1`, `min_face_px=34`, the person check in its own thread, and `camera.fps=15`;
+    - FER-Plus only, with deepface retired for IRO.
   - **What IRO's run says** (section 2, "On IRO's Pi 5"):
     - in real time at 30 fps on 1 OpenCV thread, YuNet 0.7 + FER-Plus takes about half a core and skips
       no frames;
@@ -479,9 +483,7 @@ python -m venv .venv-torch && .venv-torch/bin/python -m pip install torch torchv
        320 px, RetinaFace clearly ahead on turned faces only at 640 px;
      - real-time rows with question 2's settings in full, the person check included on 1 thread
        (section 5).
-   - The Pi run is done (2026-11-13), and questions 1–3 have IRO's numbers. Put them to the user with the
-     trade-offs the doc gives, if this session hasn't already, and record the answers in that doc. They
-     may change the recommendation.
+   - The Pi run is done (2026-11-13), and the user answered questions 1–3 that day (section 7).
    - Commit only when asked.
    - If Codex can read the repo on the new machine, run `/codex:review --base iro-autonomy-handoff`
      (`codex-review.md`).
@@ -497,9 +499,11 @@ python -m venv .venv-torch && .venv-torch/bin/python -m pip install torch torchv
      `iro-vision-bench`, push, then merge it into this branch and push.
 4. **The milestone branch is this one, `iro-companion`** (made 2026-11-13), for IRO as a companion (the
    user's roadmap is in `requests/`).
-   - After the consensus, it starts by adopting the agreed vision settings, all keys together, and
-     fixing `install_pi.sh`'s detector advice.
-   - It adds a detection-rate limiter and puts the person check in its own thread.
+   - **Its first work:** adopt the agreed vision settings, all keys together (section 6 of
+     `docs/VISION_BENCH.md`). That means `camera.fps=15`, putting the person check in its own thread,
+     fixing `install_pi.sh`'s detector advice, and deciding the OpenCV IRO runs. Ask the user before
+     starting it.
+   - A detection-rate limiter is optional for later; the user chose `camera.fps=15` instead.
    - Much of the roadmap's steps 1, 3 and 4 already exists in `iro-autonomy/`, unverified on the
      robot; its safety step (2) and mobility step (6) do not.
 5. **The known issues** above, when the user asks; the first one before installing on IRO.
