@@ -1,0 +1,4 @@
+# The Vosk speech model stays on IRO, since weights stay out of git (README.md has its checksums).
+**/mic/models/
+# The vision benchmark's setup inside ~/pi_prithiveen on IRO, in case it is ever copied back.
+vision-bench/

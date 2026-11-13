@@ -6,7 +6,13 @@ harness. Read **HANDOFF.md** first: project state, branches, measured results, d
 made, next steps. The numbers are in `docs/LOCAL.md`.
 
 - **Branch:**
-  - `iro-vision-bench` is the newest, so start there. It is `iro-autonomy-handoff` plus two things:
+  - `iro-companion` is the newest, so start there. The user made it on 2026-11-13 for developing IRO as a
+    companion. It is `iro-vision-bench` plus IRO's own software: `iro-robot/` holds untouched copies of the
+    robot's `~/pi` (as `pi_prithiveen/`, the development copy) and `~/pi2` (Jay's version).
+    - **Read `iro-robot/README.md` before touching IRO.** Develop only in `~/pi_prithiveen` on the robot; leave
+      `~/pi`, `~/pi2`, `~/robot-venv`, the firmware and the services alone. Use no git on IRO: commit and push
+      only from the laptop's checkout, and move files over SSH. Ask before flashing the ESP32 boards.
+  - `iro-vision-bench` is `iro-autonomy-handoff` plus two things:
     - **The vision benchmark:**
       - its design (`docs/superpowers/specs/2026-11-10-iro-vision-benchmark-design.md`, approved
         2026-11-11) and plan;
@@ -15,7 +21,8 @@ made, next steps. The numbers are in `docs/LOCAL.md`.
       - the results (`handoff/bench/vision-bench-2026-11-12/`) and the recommendation
         (`docs/VISION_BENCH.md`).
       - **The recommendation waits for the user's consensus** (its section 7). Ask before building on
-        it, and don't run it on IRO's Pi until the user connects it.
+        it. IRO has been connected since 2026-11-13. The benchmark's setup and run on it go in
+        `~/pi_prithiveen/vision-bench/`, and the long run waits for the user's go-ahead.
     - **The second laptop's handoff:** `handoff/README.md` (read it first) and `prompt.txt`.
   - `iro-autonomy-handoff`: everything below plus the IRO robot's autonomy (`iro-autonomy/`, its
     own CLAUDE.md and tests) and the handoff from the first laptop.

@@ -5,7 +5,7 @@ metadata:
   type: project
 ---
 
-Repo: `C:\Users\ramkumar.pri\EmotionBot\edgewatch`, private remote github.com/PrithiveenKumaarRamkumar/edgewatch (origin default branch: local-cpu-laya). Linear history: main (Pi 5 + Hailo) ← local-cpu ← local-cpu-laya (fall + Laya) ← local-cpu-emotion (deepface) ← local-cpu-emotion-fer (FER-Plus) ← iro-autonomy-handoff (IRO autonomy + first handoff) ← **iro-vision-bench** (newest: the vision benchmark — design, code, the 2026-11-12 results and a recommendation awaiting the user's consensus — and the second laptop's handoff; pushed 2026-11-11 and 2026-11-12; work here unless told otherwise). Nothing merged into main.
+Repo: `C:\Users\ramkumar.pri\EmotionBot\edgewatch`, private remote github.com/PrithiveenKumaarRamkumar/edgewatch (origin default branch: local-cpu-laya). Linear history: main (Pi 5 + Hailo) ← local-cpu ← local-cpu-laya (fall + Laya) ← local-cpu-emotion (deepface) ← local-cpu-emotion-fer (FER-Plus) ← iro-autonomy-handoff (IRO autonomy + first handoff) ← iro-vision-bench (the vision benchmark — design, code, the 2026-11-12 results and a recommendation awaiting the user's consensus — and the second laptop's handoff; pushed 2026-11-11 to 13) ← **iro-companion** (newest, made 2026-11-13 at the user's request: the branch for developing IRO as a companion; `iro-robot/` holds IRO's untouched `~/pi` as `pi_prithiveen/` and `~/pi2`; work here unless told otherwise, the benchmark's own results go to iro-vision-bench). Nothing merged into main.
 
 **External models it implements** (the user listed these 2026-11-10):
 - github.com/vicksam/fer-model — FER-Plus, converted to `ferplus_pd.onnx` (no license: own robot only);

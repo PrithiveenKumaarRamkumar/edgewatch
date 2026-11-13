@@ -1,0 +1,29 @@
+#!/usr/bin/env bash
+# Flash the ESP32 from the Pi over the same USB cable used for teleop.
+# Usage: ./flash_esp32.sh [firmware.bin]     (default: firmware/drive_node.bin)
+# First run creates ~/esptool-venv and installs esptool into it.
+set -euo pipefail
+cd "$(dirname "$0")"
+
+BIN="${1:-firmware/drive_node.bin}"
+[ -f "$BIN" ] || { echo "Firmware not found: $BIN"; exit 1; }
+
+VENV="$HOME/esptool-venv"
+if [ ! -x "$VENV/bin/esptool" ] && [ ! -x "$VENV/bin/esptool.py" ]; then
+  echo "Installing esptool into $VENV (one time)..."
+  python3 -m venv "$VENV"
+  "$VENV/bin/pip" install -q esptool
+fi
+ESPTOOL="$VENV/bin/esptool"; [ -x "$ESPTOOL" ] || ESPTOOL="$VENV/bin/esptool.py"
+
+PORT="${PORT:-$(ls /dev/serial/by-id/*CP210* /dev/serial/by-id/*CH34* 2>/dev/null | head -1 || true)}"
+PORT="${PORT:-/dev/ttyUSB0}"
+[ -e "$PORT" ] || { echo "ESP32 not found (looked for $PORT). Is the USB cable plugged in?"; exit 1; }
+
+if command -v fuser >/dev/null && fuser "$PORT" >/dev/null 2>&1; then
+  echo "$PORT is in use (teleop.py still running?). Close it and try again."; exit 1
+fi
+
+echo "Flashing $BIN -> $PORT"
+"$ESPTOOL" --chip esp32 --port "$PORT" --baud 460800 write_flash 0x0 "$BIN"
+echo "Done. The ESP32 has rebooted into the new firmware."

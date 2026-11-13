@@ -1,40 +1,63 @@
-# Handoff: IRO on edgewatch, state as of 2026-11-12
+# Handoff: IRO on edgewatch, state as of 2026-11-13
 
 First written on 2026-11-09, at the end of the Claude Code sessions on the first laptop. Updated on
-2026-11-11, and again on 2026-11-12, at the end of the sessions on the second laptop, where the vision
-benchmark was built and run. Both were Surface Laptop 3s running Windows 11, and neither should be
-assumed available. Everything needed from them is in this branch, `iro-vision-bench`, or named below
-with how to get it again.
+2026-11-11 and 2026-11-12, at the end of the sessions on the second laptop, where the vision benchmark
+was built and run. Updated again on 2026-11-13, when the user connected IRO and made this branch. Both
+laptops were Surface Laptop 3s running Windows 11, and neither should be assumed available. Everything
+needed from them is in this branch, `iro-companion`, or named below with how to get it again.
 
 Read in this order:
 1. this file;
-2. [`../HANDOFF.md`](../HANDOFF.md): edgewatch itself (the fall pipeline, Laya, the emotion profile,
+2. [`../iro-robot/README.md`](../iro-robot/README.md): IRO's own software (untouched copies of the
+   robot's `~/pi` and `~/pi2`), how to reach IRO, and the user's rules there;
+3. [`../HANDOFF.md`](../HANDOFF.md): edgewatch itself (the fall pipeline, Laya, the emotion profile,
    measured numbers, the first laptop's restrictions);
-3. [`../iro-autonomy/README.md`](../iro-autonomy/README.md): the robot side (process map, arbiter,
+4. [`../iro-autonomy/README.md`](../iro-autonomy/README.md): the robot side (process map, arbiter,
    decider, install on the Pi, verified vs not);
-4. the two `CLAUDE.md` files (repo root and `iro-autonomy/`);
-5. **the vision benchmark's results and recommendation,
+5. the two `CLAUDE.md` files (repo root and `iro-autonomy/`);
+6. **the vision benchmark's results and recommendation,
    [`../docs/VISION_BENCH.md`](../docs/VISION_BENCH.md)**, which wait for the user's consensus (its section 7);
-6. the vision-benchmark design,
+7. the vision-benchmark design,
    [`../docs/superpowers/specs/2026-11-10-iro-vision-benchmark-design.md`](../docs/superpowers/specs/2026-11-10-iro-vision-benchmark-design.md),
    its plan,
    [`../docs/superpowers/plans/2026-11-11-iro-vision-benchmark.md`](../docs/superpowers/plans/2026-11-11-iro-vision-benchmark.md),
    and the user's own words behind it,
-   [`requests/2026-11-10-vision-benchmark-and-roadmap.md`](requests/2026-11-10-vision-benchmark-and-roadmap.md);
-7. [`vision-bench-rulings.md`](vision-bench-rulings.md): every decision Claude took on the user's behalf
+   [`requests/2026-11-10-vision-benchmark-and-roadmap.md`](requests/2026-11-10-vision-benchmark-and-roadmap.md),
+   and what they asked when IRO was connected,
+   [`requests/2026-11-13-iro-connected.md`](requests/2026-11-13-iro-connected.md);
+8. [`vision-bench-rulings.md`](vision-bench-rulings.md): every decision Claude took on the user's behalf
    while building and running it;
-8. [`codex-review.md`](codex-review.md) and the notes in [`memory/`](memory/).
+9. [`codex-review.md`](codex-review.md) and the notes in [`memory/`](memory/).
 
 ## Where things stand (2026-11-13)
 
+- **IRO is connected, and this branch exists (2026-11-13).**
+  - **This branch, `iro-companion`,** is the user's branch for developing IRO as a companion, made from
+    `iro-vision-bench` at their request. Its first commit adds IRO's own software untouched, with this
+    handoff: [`../iro-robot/`](../iro-robot/README.md) holds `~/pi` (as `pi_prithiveen/`) and Jay's
+    `~/pi2`.
+  - **Reaching IRO:** the user connects through Raspberry Pi Connect. A machine on the same network can
+    SSH to `irorobo@iro.local` once the user authorizes its key; `../iro-robot/README.md` says how.
+  - **The user's rules there** (their words are in
+    [`requests/2026-11-13-iro-connected.md`](requests/2026-11-13-iro-connected.md)):
+    - develop only in `~/pi_prithiveen`, a copy of `~/pi` made on 2026-11-13;
+    - leave `~/pi`, `~/pi2`, `~/robot-venv`, the firmware and the services alone;
+    - no git on IRO: commit and push only from the laptop's checkout of this repo.
+  - **Power:** IRO runs on a phone charger. It stopped answering near the end of a 100 MB transfer and
+    came back from a fresh boot about five minutes later; the cause is unknown. Keep transfers small, and
+    ask for the official 27 W supply before long runs.
+  - **The vision benchmark on IRO** goes in `~/pi_prithiveen/vision-bench/`. Its code goes over with
+    `git archive` from the laptop, not a `git clone` on IRO. IRO has no tmux, so a long run uses
+    `nohup`. The next commit records how far the setup got.
 - **The vision benchmark is built and run, and its recommendation waits for the user's consensus.**
   - **What the user asked for:** an indicative benchmark of memory, latency and accuracy for the
     vision models that could run on IRO's Pi 5, then an agreed choice of the models that fit its
     existing architecture. In their words, this branch is only about benchmarking vision models for
     facial emotion recognition.
-  - **After the consensus:** the user creates a separate branch for their next milestone, IRO as a
-    companion: it notices a person, looks toward them, responds appropriately and knows when to stay
-    quiet. Their roadmap for it is in `requests/`.
+  - **The next milestone's branch now exists:** `iro-companion`, this branch, for IRO as a companion
+    that notices a person, looks toward them, responds appropriately and knows when to stay quiet. The
+    user made it on 2026-11-13, before the consensus; adopting the agreed vision settings still waits for
+    the consensus. Their roadmap is in `requests/`.
   - **The results and the proposal:** [`docs/VISION_BENCH.md`](../docs/VISION_BENCH.md). Its section 7
     asks the user four questions:
     1. YuNet at 0.7 by default, with RetinaFace at 0.7 as an equal candidate the Pi run settles, and
@@ -45,9 +68,10 @@ Read in this order:
     4. Do the fixes listed before the Pi run in this branch now?
     **Question 4 is answered:** yes (2026-11-12), and its fixes were made on 2026-11-13. Questions 1–3
     wait for the Pi run; put them to the user with its numbers.
-  - **The Pi run** waits until the user connects to IRO's Pi, directly or remotely. That is also when
-    IRO's real camera settings (lens, resolution) become known. The runbook is section 5 of
-    `docs/VISION_BENCH.md`, and its listed fixes come first.
+  - **The Pi run** is next, now that IRO is connected. The runbook is section 5 of
+    `docs/VISION_BENCH.md` (its fixes are done), with the changes the user's rules on IRO bring (the
+    first bullet above). IRO's real camera settings (lens, resolution) are still to be read on the
+    robot; ask before opening the camera.
 - **How it got here:**
   - **2026-11-11:** the user approved the design, including all of "Claude's calls". The plan
     (17 tasks) was written, then built with subagent-driven development.
@@ -308,7 +332,7 @@ conditions: [`bench/second-laptop-2026-11-10/`](bench/second-laptop-2026-11-10/R
 
 ```bash
 git clone https://github.com/PrithiveenKumaarRamkumar/edgewatch.git && cd edgewatch
-git checkout iro-vision-bench
+git checkout iro-companion
 python -m venv .venv                      # Python 3.11+; both laptops used 3.14
 .venv/bin/python -m pip install -e ".[cv,dev,local]"      # Windows: .venv\Scripts\python
 # FER-Plus: MediaPipe without its opencv-contrib dependency (docs/EMOTION_FER.md)
@@ -402,6 +426,15 @@ python -m venv .venv-torch && .venv-torch/bin/python -m pip install torch torchv
 | partial downloads made during the research (FER+ labels, Mini-Xception weights, papers, the first bytes of wheels and models) | not kept; the research notes give each URL and size |
 | `~/Downloads/IRO_Architecture_pi 1.pdf` | byte-identical to `handoff/assets/IRO_Architecture_pi.pdf` |
 
+**IRO (2026-11-13):**
+
+| On IRO | Now |
+|---|---|
+| `~/pi` (Vaidehi's version) and its copy `~/pi_prithiveen` | `iro-robot/pi_prithiveen/`, untouched in this branch's first commit; development continues there and in `~/pi_prithiveen` |
+| `~/pi2` (Jay's version) | `iro-robot/pi2/`, untouched |
+| the Vosk speech model (107 MB, identical in all three folders) | stays on IRO; its checksums are in `iro-robot/` |
+| the second laptop's SSH key for IRO | `~/.ssh/iro_ed25519` on that laptop only; a new machine makes its own (`iro-robot/README.md`) |
+
 **Tools:**
 - `tools/laya_scene_probe.py`: the 25-scene vs 5-scene probe. Run it with edgewatch's Python:
   `python handoff/tools/laya_scene_probe.py <edgewatch dir> models/laya/en int8`. The `_steer`
@@ -436,18 +469,21 @@ python -m venv .venv-torch && .venv-torch/bin/python -m pip install torch torchv
    - Commit only when asked.
    - If Codex can read the repo on the new machine, run `/codex:review --base iro-autonomy-handoff`
      (`codex-review.md`).
-3. **The Pi run,** once the user connects to IRO's Pi, directly or remotely. Follow the runbook in
-   section 5 of `docs/VISION_BENCH.md`:
-   - its own venv;
-   - tmux over SSH;
+3. **The Pi run.** IRO is connected. Follow the runbook in section 5 of `docs/VISION_BENCH.md`, with the
+   user's rules on IRO:
+   - everything inside `~/pi_prithiveen/vision-bench/`, with its own venv;
+   - the code from `git archive` on the laptop, since there is no git on IRO;
+   - `nohup` instead of tmux, which IRO doesn't have;
    - IRO's own files and services left alone;
-   - a second run in IRO's installer venv if it exists.
+   - the long run only after the user's go-ahead, ideally on the official 27 W supply;
+   - a second run in IRO's installer venv if it exists (it doesn't yet).
    - Then fold in the measured Pi numbers and IRO's real camera settings, and rerun whatever they
-     change.
-4. **The milestone branch:** after the consensus, the user creates a branch for IRO as a companion
-   (their roadmap is in `requests/`).
-   - It starts by adopting the agreed vision settings, all keys together, and fixing `install_pi.sh`'s
-     detector advice.
+     change. Suggested: commit the results to `iro-vision-bench` when the user asks, like the laptop's,
+     then merge that branch into this one.
+4. **The milestone branch is this one, `iro-companion`** (made 2026-11-13), for IRO as a companion (the
+   user's roadmap is in `requests/`).
+   - After the consensus, it starts by adopting the agreed vision settings, all keys together, and
+     fixing `install_pi.sh`'s detector advice.
    - It adds a detection-rate limiter and puts the person check in its own thread.
    - Much of the roadmap's steps 1, 3 and 4 already exists in `iro-autonomy/`, unverified on the
      robot; its safety step (2) and mobility step (6) do not.
@@ -491,5 +527,8 @@ hold.
 - Never work around security policies. Stop only processes you started.
 - Ask before any single download over 2 GB, or when disk or network looks tight.
 - Wait for a go-ahead before long benchmarks or big changes.
+- On IRO, develop only in `~/pi_prithiveen`, and leave `~/pi`, `~/pi2`, `~/robot-venv`, the firmware
+  and the services alone (asked on 2026-11-13).
+- No git on IRO: commit and push only from the laptop's checkout of this repo (asked on 2026-11-13).
 - When a session ends, hand off through the repo, as this file does (asked on 2026-11-11). The next
   session may be on another machine, with no memory of this one.

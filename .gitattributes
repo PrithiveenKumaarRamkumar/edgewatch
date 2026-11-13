@@ -1,4 +1,6 @@
 * text=auto
+# IRO's own files stay byte-identical to the robot's (LF) on every machine
+iro-robot/** text=auto eol=lf
 *.sh text eol=lf
 *.py text eol=lf
 *.yaml text eol=lf
