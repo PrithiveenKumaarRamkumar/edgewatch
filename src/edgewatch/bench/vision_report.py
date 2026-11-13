@@ -492,24 +492,34 @@ def _e2e(r: dict) -> list[str]:
     return lines + _e2e_realtime([x for x in runs if x.get("realtime")])
 
 
+def _check(x: dict) -> str:
+    """An e2e row's person check: the model, how often and, where recorded, on how many threads."""
+    if not x.get("person"):
+        return "–"
+    n = x.get("person_threads")
+    return f"{x['person']} every {x['every_s']:g} s" + (f", {n} thread{'' if n == 1 else 's'}" if n else "")
+
+
 def _e2e_realtime(runs: list[dict]) -> list[str]:
     if not runs:
         return []
-    headers = ["Config", "Clip", "Detect max side", "OpenCV threads", "min_face_px", "Frames read", "Frames skipped",
-               "CPU % (100 = one core)", "CPU ms per camera frame", "Detector p50 ms", "Emotion p50 ms", "Flag"]
+    headers = ["Config", "Clip", "Detect max side", "OpenCV threads", "min_face_px", "Person check", "Frames read",
+               "Frames skipped", "CPU % (100 = one core)", "CPU ms per camera frame", "Detector p50 ms",
+               "Emotion p50 ms", "Person p50 ms", "Flag"]
     rows = []
-    for x in sorted(runs, key=lambda x: (x["config"], x["clip"], x.get("opencv_threads") or 0)):
+    for x in sorted(runs, key=lambda x: (x["config"], x["clip"], x.get("opencv_threads") or 0, bool(x.get("person")))):
         cells = [PureWindowsPath(x["config"]).stem, PureWindowsPath(x["clip"]).stem, _size(x.get("max_side")),
-                 _known(x.get("opencv_threads")), _known(x.get("min_face_px"))]
+                 _known(x.get("opencv_threads")), _known(x.get("min_face_px")), _check(x)]
         if _status(x):
             rows.append([*cells, _status(x), *["–"] * (len(headers) - len(cells) - 1)])
             continue
         seen, cpu, wall = x["frames"] + (x.get("dropped") or 0), x.get("cpu_s"), x.get("wall_s")
+        person = x.get("person_ms") or []
         rows.append([*cells, x["frames"], x.get("dropped") or 0,
                      _num(100 * cpu / wall, 0) if cpu is not None and wall else "–",
                      _num(1000 * cpu / seen, 2) if cpu is not None and seen else "–",
                      _num((x.get("detector_ms") or {}).get("p50"), 2), _num((x.get("emotion_ms") or {}).get("p50"), 2),
-                     _flag(x.get("loop"))])
+                     _num(statistics.median(person), 2) if person else "–", _flag(x.get("loop"))])
     return ["", "Real time, as IRO's camera delivers frames: each clip played at 30 fps, IRO's camera rate, whatever its "
                 "own rate (a 15-fps clip plays at twice its speed), with the same settings, and a frame the pipeline is "
                 "too late for skipped, as from a live camera. CPU % is the pipeline's process "
@@ -517,7 +527,10 @@ def _e2e_realtime(runs: list[dict]) -> list[str]:
                 "clip, read or skipped. It includes decoding the file, skipped frames too, and leaves out the "
                 "dashboard's HTTP API, which the benchmark does not start. The thread count is OpenCV's (YuNet) and the "
                 "ONNX Runtime face detector's (RetinaFace); MediaPipe keeps its own threads, and the emotion model its "
-                "1.", "", *_table(headers, rows)]
+                "1. The person check, where a row has one, runs in the pipeline's own thread, as in the throughput "
+                "rows, so a frame it delays is skipped; in a thread of its own, as proposed for IRO, the pipeline "
+                "would read some of those frames and use a little more CPU than shown. Compare its skipped frames "
+                "with the row above it.", "", *_table(headers, rows)]
 
 
 def _e2e_throughput(runs: list[dict]) -> list[str]:
@@ -529,7 +542,7 @@ def _e2e_throughput(runs: list[dict]) -> list[str]:
     rows = []
     for x in sorted(runs, key=lambda x: (x["config"], x["clip"], x.get("max_side") or 0, x.get("person") is not None)):
         cells = [PureWindowsPath(x["config"]).stem, PureWindowsPath(x["clip"]).stem, _size(x.get("max_side")),
-                 f"{x['person']} every {x['every_s']:g} s" if x.get("person") else "–"]
+                 _check(x)]
         if _status(x):
             rows.append([*cells, _status(x), *["–"] * (len(headers) - len(cells) - 1)])
             continue

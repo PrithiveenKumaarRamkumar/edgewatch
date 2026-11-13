@@ -25,7 +25,7 @@ Read in this order:
    while building and running it;
 8. [`codex-review.md`](codex-review.md) and the notes in [`memory/`](memory/).
 
-## Where things stand (2026-11-12)
+## Where things stand (2026-11-13)
 
 - **The vision benchmark is built and run, and its recommendation waits for the user's consensus.**
   - **What the user asked for:** an indicative benchmark of memory, latency and accuracy for the
@@ -43,7 +43,8 @@ Read in this order:
        or a detection-rate limiter?
     3. Keep FER-Plus and retire deepface?
     4. Do the fixes listed before the Pi run in this branch now?
-    **Not answered yet.** Ask them first.
+    **Question 4 is answered:** yes (2026-11-12), and its fixes were made on 2026-11-13. Questions 1–3
+    wait for the Pi run; put them to the user with its numbers.
   - **The Pi run** waits until the user connects to IRO's Pi, directly or remotely. That is also when
     IRO's real camera settings (lens, resolution) become known. The runbook is section 5 of
     `docs/VISION_BENCH.md`, and its listed fixes come first.
@@ -72,6 +73,7 @@ Read in this order:
   - On 2026-11-12 it was blocked on the code: the diff was too large to embed, and the policy stopped
     Codex reading the repo. So no Codex verdict exists for the code yet; see `codex-review.md`.
   - `/codex:review` was blocked both times.
+  - On 2026-11-13 both commands were blocked again, on the fixes before the Pi run.
 - **Not in git, rebuilt by the setup below:**
   - the models: the downloads, the Mini-Xception port, the two fine-tuned classifiers and their int8
     copies, and the YOLOv8n exports;
@@ -423,6 +425,11 @@ python -m venv .venv-torch && .venv-torch/bin/python -m pip install torch torchv
      - C5's int8 stem kept in float, rebuilt and rerun;
      - real-time end-to-end rows at 30 fps;
      - the small fixes, including the Pi's real clock and a throttling flag.
+   - Also on 2026-11-13, with the user's yes:
+     - the WIDER rerun of YuNet 0.7 and RetinaFace 0.7 with recall by attribute (section 2): close at
+       320 px, RetinaFace clearly ahead on turned faces only at 640 px;
+     - real-time rows with question 2's settings in full, the person check included on 1 thread
+       (section 5).
    - Questions 1–3 wait for the Pi run: the user planned it for 2026-11-13 and answers them from it.
      Put them to the user with the Pi's numbers and the trade-offs the doc gives, and record the answers
      in that doc. They may change the recommendation.

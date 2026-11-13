@@ -394,6 +394,11 @@ def test_bench_vision_yaml_lists_every_candidate():
     assert [d for d in v["detectors"] if "@" not in d] == list(DETECTORS) and "yunet_int8@0.5" in v["detectors"]
     assert {"yunet@0.7", "retinaface@0.7"} <= set(v["detectors"])                 # the pair question 1 compares
     assert v["threads"] == [1, 2, 4] and v["detector_sides"] == [320, 640] and v["pi"]["anchor"] == "yolov8n_640"
+    rt = v["e2e"]["realtime"]
+    pc = rt["person_check"]                                                       # question 2's settings in full
+    assert (rt["min_face_px"], pc["model"], pc["every_s"], pc["threads"], pc["opencv_threads"]) == (
+        34, "yolov8n_320", 0.5, 1, [1])
+    assert pc["configs"] == ["configs/vision/yunet07_ferplus.yaml", "configs/vision/retinaface07_ferplus.yaml"]
 
 
 # ---------------------------------------------------------------- the phases, on fakes
@@ -644,18 +649,61 @@ def test_e2e_phase_adds_real_time_rows_at_each_opencv_thread_count(monkeypatch, 
         (False, None, None), (True, 1, 34), (True, 2, 34), (True, 1, 34), (True, 2, 34)]
 
 
+def test_e2e_phase_runs_question_2s_settings_in_real_time_with_the_person_check(monkeypatch, tmp_path, settings):
+    clip = tmp_path / "faces.mp4"
+    _touch(clip)
+    _touch(tmp_path / "yolo" / PERSON["yolov8n_320"].name)
+    calls = []
+
+    def fake_run(config, clip, root, out_dir, max_side=320, person=None, person_every_s=0.5, realtime=False,
+                 opencv_threads=None, min_face_px=None, person_threads=2):
+        calls.append((Path(config).stem, max_side, realtime, opencv_threads, min_face_px, person and Path(person).name,
+                      person_every_s, person_threads, Path(out_dir).name))
+        return {"frames": 10, "fps": 5.0, "person": str(person), "person_threads": person_threads}
+
+    monkeypatch.setattr(vision, "needed", lambda ecfg: [])
+    monkeypatch.setattr(vision, "run_pipeline", fake_run)
+    rt = {"configs": ["configs/vision/yunet07_ferplus.yaml"], "opencv_threads": [1, 2], "min_face_px": 34,
+          "max_side": 320, "person_check": {"configs": ["configs/vision/yunet07_ferplus.yaml"], "model": "yolov8n_320",
+                                            "every_s": 0.5, "threads": 1, "opencv_threads": [1]}}
+    vcfg = {**VCFG, "yolo_dir": str(tmp_path / "yolo"),
+            "e2e": {"configs": [], "clips": [str(clip)], "max_sides": [320], "realtime": rt}}
+    r = vision.phase_e2e(settings, vcfg, {}, tmp_path)
+    # the proposal in full: 1 OpenCV thread, faces from 34 px, and YOLOv8n-320 twice a second on 1 thread
+    assert calls[2:] == [("yunet07_ferplus", 320, True, 1, 34, PERSON["yolov8n_320"].name, 0.5, 1,
+                          "yunet07_ferplus-faces-320-realtime-1t-person")]
+    assert [(c[5], c[7]) for c in calls[:2]] == [(None, 2), (None, 2)]           # the rows without it, as before
+    row = r["runs"][2]
+    assert (row["realtime"], row["opencv_threads"], row["min_face_px"]) == (True, 1, 34)
+    assert (row["person"], row["every_s"], row["person_threads"]) == ("yolov8n_320", 0.5, 1)
+    calls.clear()
+    del rt["person_check"]["threads"]                 # no thread count given: run_pipeline's own, as recorded
+    r = vision.phase_e2e(settings, vcfg, {}, tmp_path)
+    assert calls[2][7] == 2 and r["runs"][2]["person_threads"] == 2
+    (tmp_path / "yolo" / PERSON["yolov8n_320"].name).unlink()
+    assert "missing" in vision.phase_e2e(settings, vcfg, {}, tmp_path)["runs"][2]     # no YOLOv8n file: said, not run
+
+
 def test_report_shows_real_time_rows_in_their_own_table():
     base = {"config": "configs/vision/yunet07_ferplus.yaml", "clip": "data/faces_640x480.mp4", "max_side": 320,
             "person": None, "every_s": None, "detector_ms": {"p50": 8.0}, "emotion_ms": {"p50": 2.0}, "person_ms": [],
             "loop": {"on_ac": True, "other_cpu_pct": 3.0}}
+    check = {"person": "yolov8n_320", "every_s": 0.5, "person_threads": 1, "person_ms": [40.0, 44.0, 42.0]}
     runs = [{**base, "realtime": False, "frames": 100, "fps": 80.0, "ms_per_frame": 12.5, "cpu_pct_mean": 130.0},
+            {**base, **check, "realtime": True, "opencv_threads": 1, "min_face_px": 34, "frames": 410, "dropped": 25,
+             "wall_s": 14.5, "cpu_s": 8.7, "fps": 28.3, "ms_per_frame": 35.4, "cpu_pct_mean": 59.0},
             {**base, "realtime": True, "opencv_threads": 1, "min_face_px": 34, "frames": 420, "dropped": 15,
              "wall_s": 14.5, "cpu_s": 7.25, "fps": 29.0, "ms_per_frame": 34.5, "cpu_pct_mean": 49.0}]
     md = render({"e2e": {"runs": runs}})
     assert len(_table(md, "| Config | Clip | Detect max side | Person check |")) == 1    # throughput rows only
-    rt, = _table(md, "| OpenCV threads |")
-    # 7.25 s of CPU over 14.5 s is 50% of one core; over the clip's 435 frames, read or skipped, 16.67 ms a frame
-    assert rt == ["yunet07_ferplus", "faces_640x480", "320 px", "1", "34", "420", "15", "50", "16.67", "8.00", "2.00", "–"]
+    # 7.25 s of CPU over 14.5 s is 50% of one core; over the clip's 435 frames, read or skipped, 16.67 ms a frame.
+    # With the check: 60% and 20.00 ms, beside the same settings without it.
+    assert _table(md, "| OpenCV threads |") == [
+        ["yunet07_ferplus", "faces_640x480", "320 px", "1", "34", "–", "420", "15", "50", "16.67", "8.00", "2.00", "–",
+         "–"],
+        ["yunet07_ferplus", "faces_640x480", "320 px", "1", "34", "yolov8n_320 every 0.5 s, 1 thread", "410", "25", "60",
+         "20.00", "8.00", "2.00", "42.00", "–"]]
+    assert "in the pipeline's own thread" in md
 
 
 def test_e2e_runs_fixed_input_detectors_once_at_their_native_size(monkeypatch, tmp_path, settings):

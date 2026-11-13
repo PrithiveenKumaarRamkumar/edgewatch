@@ -1,0 +1,451 @@
+{
+ "detectors": {
+  "conditions": {
+   "time": "2026-11-13 10:11:28",
+   "host": "ITSLOAN20410357",
+   "platform": "Windows-11-10.0.26200-SP0",
+   "machine": "AMD64",
+   "cpu_model": "Intel(R) Core(TM) i7-1065G7 CPU @ 1.30GHz",
+   "cores_physical": 4,
+   "cores_logical": 8,
+   "ram_gb": 16.7,
+   "power": {
+    "on_ac": true,
+    "battery_pct": 82.0,
+    "plan": "Balanced"
+   },
+   "cpu_load_pct": 24.2,
+   "versions": {
+    "python": "3.14.10",
+    "numpy": "2.5.4",
+    "onnxruntime": "1.31.1",
+    "opencv": "5.0.0",
+    "mediapipe": "1.2.2"
+   },
+   "pi": {}
+  },
+  "settings": {
+   "data_dir": "data/vision_bench",
+   "models_dir": "models/emotion",
+   "yolo_dir": "models/yolo",
+   "detectors": [
+    "yunet@0.7",
+    "retinaface@0.7"
+   ],
+   "threads": [
+    1,
+    2,
+    4
+   ],
+   "detector_sides": [
+    320,
+    640
+   ],
+   "wider": {
+    "limit": null,
+    "min_face_px": 34
+   }
+  },
+  "images_total": 3226,
+  "limit": null,
+  "min_face_px": 34,
+  "runs": [
+   {
+    "detector": "yunet@0.7",
+    "key": "yunet",
+    "threshold": 0.7,
+    "max_side": 320,
+    "images": 3226,
+    "faces": 39123,
+    "bins": {
+     "<16": {
+      "n": 34406,
+      "recall": 0.09594256815671685
+     },
+     "16-32": {
+      "n": 3248,
+      "recall": 0.7438423645320197
+     },
+     "32-64": {
+      "n": 1078,
+      "recall": 0.8645640074211502
+     },
+     "64-128": {
+      "n": 346,
+      "recall": 0.9046242774566474
+     },
+     "128+": {
+      "n": 45,
+      "recall": 0.9111111111111111
+     }
+    },
+    "fp_per_image": 0.1398016119032858,
+    "ms_p50": 8.538349997252226,
+    "attributes": {
+     "all": {
+      "n": 4265,
+      "recall": 0.7981242672919109
+     },
+     "clean": {
+      "n": 3042,
+      "recall": 0.9326101249178173
+     },
+     "pose_atypical": {
+      "n": 397,
+      "recall": 0.27455919395465994
+     },
+     "occlusion_partial": {
+      "n": 302,
+      "recall": 0.5695364238410596
+     },
+     "occlusion_heavy": {
+      "n": 356,
+      "recall": 0.28370786516853935
+     },
+     "illumination_extreme": {
+      "n": 255,
+      "recall": 0.7490196078431373
+     },
+     "blur_heavy": {
+      "n": 105,
+      "recall": 0.3238095238095238
+     },
+     "expression_exaggerated": {
+      "n": 173,
+      "recall": 0.7630057803468208
+     }
+    },
+    "attributes_min_px": 17.0,
+    "score_threshold": 0.7
+   },
+   {
+    "detector": "yunet@0.7",
+    "key": "yunet",
+    "threshold": 0.7,
+    "max_side": 640,
+    "images": 3226,
+    "faces": 39123,
+    "bins": {
+     "<16": {
+      "n": 27062,
+      "recall": 0.15889439065848793
+     },
+     "16-32": {
+      "n": 7344,
+      "recall": 0.7425108932461874
+     },
+     "32-64": {
+      "n": 3248,
+      "recall": 0.8559113300492611
+     },
+     "64-128": {
+      "n": 1078,
+      "recall": 0.8831168831168831
+     },
+     "128+": {
+      "n": 391,
+      "recall": 0.9104859335038363
+     }
+    },
+    "fp_per_image": 0.300991940483571,
+    "ms_p50": 25.794849992962554,
+    "attributes": {
+     "all": {
+      "n": 4265,
+      "recall": 0.8729191090269637
+     },
+     "clean": {
+      "n": 3042,
+      "recall": 0.9756738987508218
+     },
+     "pose_atypical": {
+      "n": 397,
+      "recall": 0.4080604534005038
+     },
+     "occlusion_partial": {
+      "n": 302,
+      "recall": 0.7483443708609272
+     },
+     "occlusion_heavy": {
+      "n": 356,
+      "recall": 0.449438202247191
+     },
+     "illumination_extreme": {
+      "n": 255,
+      "recall": 0.8588235294117647
+     },
+     "blur_heavy": {
+      "n": 105,
+      "recall": 0.4666666666666667
+     },
+     "expression_exaggerated": {
+      "n": 173,
+      "recall": 0.8901734104046243
+     }
+    },
+    "attributes_min_px": 34.0,
+    "score_threshold": 0.7
+   },
+   {
+    "detector": "retinaface@0.7",
+    "key": "retinaface",
+    "threshold": 0.7,
+    "max_side": 320,
+    "images": 3226,
+    "faces": 39123,
+    "bins": {
+     "<16": {
+      "n": 34358,
+      "recall": 0.05329180976773968
+     },
+     "16-32": {
+      "n": 3256,
+      "recall": 0.7005528255528255
+     },
+     "32-64": {
+      "n": 1100,
+      "recall": 0.8763636363636363
+     },
+     "64-128": {
+      "n": 358,
+      "recall": 0.9385474860335196
+     },
+     "128+": {
+      "n": 51,
+      "recall": 1.0
+     }
+    },
+    "fp_per_image": 0.0750154990700558,
+    "ms_p50": 18.56759999645874,
+    "attributes": {
+     "all": {
+      "n": 4319,
+      "recall": 0.7830516323222968
+     },
+     "clean": {
+      "n": 3081,
+      "recall": 0.9091204154495294
+     },
+     "pose_atypical": {
+      "n": 402,
+      "recall": 0.31840796019900497
+     },
+     "occlusion_partial": {
+      "n": 303,
+      "recall": 0.5247524752475248
+     },
+     "occlusion_heavy": {
+      "n": 360,
+      "recall": 0.2861111111111111
+     },
+     "illumination_extreme": {
+      "n": 260,
+      "recall": 0.7384615384615385
+     },
+     "blur_heavy": {
+      "n": 108,
+      "recall": 0.37962962962962965
+     },
+     "expression_exaggerated": {
+      "n": 175,
+      "recall": 0.7428571428571429
+     }
+    },
+    "attributes_min_px": 17.0,
+    "score_threshold": 0.7
+   },
+   {
+    "detector": "retinaface@0.7",
+    "key": "retinaface",
+    "threshold": 0.7,
+    "max_side": 640,
+    "images": 3226,
+    "faces": 39123,
+    "bins": {
+     "<16": {
+      "n": 27038,
+      "recall": 0.08813521710185665
+     },
+     "16-32": {
+      "n": 7346,
+      "recall": 0.698066975224612
+     },
+     "32-64": {
+      "n": 3251,
+      "recall": 0.8714241771762534
+     },
+     "64-128": {
+      "n": 1087,
+      "recall": 0.9172033118675254
+     },
+     "128+": {
+      "n": 401,
+      "recall": 0.972568578553616
+     }
+    },
+    "fp_per_image": 0.19807811531308123,
+    "ms_p50": 59.09819999942556,
+    "attributes": {
+     "all": {
+      "n": 4298,
+      "recall": 0.8948348068869242
+     },
+     "clean": {
+      "n": 3066,
+      "recall": 0.9797782126549249
+     },
+     "pose_atypical": {
+      "n": 401,
+      "recall": 0.5960099750623441
+     },
+     "occlusion_partial": {
+      "n": 302,
+      "recall": 0.7682119205298014
+     },
+     "occlusion_heavy": {
+      "n": 359,
+      "recall": 0.49025069637883006
+     },
+     "illumination_extreme": {
+      "n": 257,
+      "recall": 0.8871595330739299
+     },
+     "blur_heavy": {
+      "n": 107,
+      "recall": 0.48598130841121495
+     },
+     "expression_exaggerated": {
+      "n": 174,
+      "recall": 0.896551724137931
+     }
+    },
+    "attributes_min_px": 34.0,
+    "score_threshold": 0.7
+   }
+  ],
+  "face_widths": [
+   {
+    "distance_m": 0.5,
+    "hfov_deg": 70,
+    "image_w_px": 640,
+    "face_w_px": 137.102208647243
+   },
+   {
+    "distance_m": 1.0,
+    "hfov_deg": 70,
+    "image_w_px": 640,
+    "face_w_px": 68.5511043236215
+   },
+   {
+    "distance_m": 2.0,
+    "hfov_deg": 70,
+    "image_w_px": 640,
+    "face_w_px": 34.27555216181075
+   },
+   {
+    "distance_m": 0.5,
+    "hfov_deg": 70,
+    "image_w_px": 320,
+    "face_w_px": 68.5511043236215
+   },
+   {
+    "distance_m": 1.0,
+    "hfov_deg": 70,
+    "image_w_px": 320,
+    "face_w_px": 34.27555216181075
+   },
+   {
+    "distance_m": 2.0,
+    "hfov_deg": 70,
+    "image_w_px": 320,
+    "face_w_px": 17.137776080905375
+   },
+   {
+    "distance_m": 0.5,
+    "hfov_deg": 110,
+    "image_w_px": 640,
+    "face_w_px": 67.21992366813214
+   },
+   {
+    "distance_m": 1.0,
+    "hfov_deg": 110,
+    "image_w_px": 640,
+    "face_w_px": 33.60996183406607
+   },
+   {
+    "distance_m": 2.0,
+    "hfov_deg": 110,
+    "image_w_px": 640,
+    "face_w_px": 16.804980917033035
+   },
+   {
+    "distance_m": 0.5,
+    "hfov_deg": 110,
+    "image_w_px": 320,
+    "face_w_px": 33.60996183406607
+   },
+   {
+    "distance_m": 1.0,
+    "hfov_deg": 110,
+    "image_w_px": 320,
+    "face_w_px": 16.804980917033035
+   },
+   {
+    "distance_m": 2.0,
+    "hfov_deg": 110,
+    "image_w_px": 320,
+    "face_w_px": 8.402490458516517
+   }
+  ],
+  "wall_s": 534.1
+ },
+ "report": {
+  "conditions": {
+   "time": "2026-11-13 10:20:23",
+   "host": "ITSLOAN20410357",
+   "platform": "Windows-11-10.0.26200-SP0",
+   "machine": "AMD64",
+   "cpu_model": "Intel(R) Core(TM) i7-1065G7 CPU @ 1.30GHz",
+   "cores_physical": 4,
+   "cores_logical": 8,
+   "ram_gb": 16.7,
+   "power": {
+    "on_ac": true,
+    "battery_pct": 88.0,
+    "plan": "Balanced"
+   },
+   "cpu_load_pct": 10.0,
+   "versions": {
+    "python": "3.14.10",
+    "numpy": "2.5.4",
+    "onnxruntime": "1.31.1",
+    "opencv": "5.0.0",
+    "mediapipe": "1.2.2"
+   },
+   "pi": {}
+  },
+  "settings": {
+   "data_dir": "data/vision_bench",
+   "models_dir": "models/emotion",
+   "yolo_dir": "models/yolo",
+   "pi": {
+    "anchor": "yolov8n_640",
+    "anchor_threads": 4,
+    "band": 0.5
+   }
+  },
+  "pi": {
+   "anchor": "yolov8n_640",
+   "anchor_threads": 4,
+   "anchor_ms": null,
+   "anchor_spin_off_ms": null,
+   "anchor_loop": null,
+   "pi5_ms": 198.69,
+   "factor": null,
+   "band": 0.5,
+   "anchor_status": null,
+   "measured_on": null
+  },
+  "wall_s": 0.0
+ }
+}

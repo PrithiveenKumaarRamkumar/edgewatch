@@ -46,13 +46,14 @@ def _cpu_s(proc) -> float:
 
 def run_pipeline(config, clip, root: Path, out_dir: Path, max_side: int | None = 320, person=None,
                  person_every_s: float = 0.5, realtime: bool = False, opencv_threads: int | None = None,
-                 min_face_px: int | None = None) -> dict:
+                 min_face_px: int | None = None, person_threads: int = 2) -> dict:
     """max_side None: a fixed-input detector (UltraFace, YOLO-face) at its native size, IRO's settings unchanged.
     realtime: play the clip at IRO's camera rate (CAMERA_FPS, whatever the clip's own) and skip the frames the
     pipeline is too late for, as a live camera does, so the CPU it uses is what that camera costs; otherwise every
     frame, as fast as the pipeline runs.
     opencv_threads: OpenCV's threads (YuNet) and the ONNX Runtime face detectors' (detector_threads), instead of
-    IRO's 2. min_face_px: the smallest face the pipeline keeps, instead of the config's."""
+    IRO's 2. min_face_px: the smallest face the pipeline keeps, instead of the config's. person_threads: the person
+    detector's ONNX Runtime threads (2, as the throughput rows run it)."""
     overrides = [*IRO_SETTINGS, *([f"emotion.detect_max_side={max_side}"] if max_side is not None else []),
                  f"camera.realtime_files={'true' if realtime else 'false'}", "emotion.describe.vlm=none",
                  *(["camera.drop_late_frames=true", f"camera.file_fps={CAMERA_FPS:g}"] if realtime else []),
@@ -65,7 +66,7 @@ def run_pipeline(config, clip, root: Path, out_dir: Path, max_side: int | None =
     p = EmotionPipeline(s, source=str(clip), run_dir=out_dir)       # no HTTP API is started by run()
     person_ms: list[float] = []
     if person is not None:
-        _with_person_check(p, OrtDetector(person, threads=2), person_every_s, person_ms)
+        _with_person_check(p, OrtDetector(person, threads=person_threads), person_every_s, person_ms)
     proc = psutil.Process()
     sampler = Sampler(interval_s=1.0, children=False).start()   # the pipeline's own process, lightly: no tree walk
     try:
@@ -82,6 +83,7 @@ def run_pipeline(config, clip, root: Path, out_dir: Path, max_side: int | None =
     e = s.pipeline["emotion"]
     return {"config": str(config), "clip": str(clip), "max_side": max_side,
             "person": str(person) if person is not None else None,
+            "person_threads": person_threads if person is not None else None,
             "realtime": bool(realtime), "opencv_threads": e.get("opencv_threads"), "min_face_px": e.get("min_face_px"),
             "frames": n, "dropped": summary.get("dropped_frames", 0), "wall_s": round(wall, 2),
             "fps": round(n / max(wall, 1e-9), 2), "ms_per_frame": round(wall * 1000.0 / max(n, 1), 2),

@@ -190,6 +190,34 @@ def test_run_pipeline_with_a_person_check_counts_calls(monkeypatch, tmp_path):
     assert calls == [] and r["person_ms"] == [] and r["person"] is None
 
 
+def test_run_pipeline_runs_the_person_check_on_the_threads_it_is_given(monkeypatch, tmp_path):
+    from edgewatch.emotion import pipeline as P
+
+    made = []
+
+    class Person:
+        def __init__(self, path, threads):
+            made.append(threads)
+
+        def detect(self, img):
+            return type("R", (), {"detections": [], "pre_ms": 0.0, "infer_ms": 1.0, "post_ms": 0.0})()
+
+    monkeypatch.setattr(P, "open_camera", lambda cfg, source, loop=False: FakeCamera(5))
+    monkeypatch.setattr(P, "make_detector", lambda ecfg, d: FakeDetector())
+    monkeypatch.setattr(P, "make_classifier", lambda ecfg, d, **kw: FakeModel())
+    monkeypatch.setattr(vision_e2e, "OrtDetector", Person)
+
+    def run(name, **kw):
+        return vision_e2e.run_pipeline(ROOT / "configs" / "emotion.yaml", tmp_path / "clip.mp4", ROOT, tmp_path / name,
+                                       **kw)
+
+    r = run("one", person=tmp_path / "person.onnx", realtime=True, opencv_threads=1, person_threads=1)
+    assert made == [1] and r["person_threads"] == 1 and r["person_ms"]           # question 2: the check on 1 thread
+    r = run("default", person=tmp_path / "person.onnx")
+    assert made == [1, 2] and r["person_threads"] == 2                           # the throughput rows' 2, as before
+    assert run("none")["person_threads"] is None and made == [1, 2]              # no check, no threads
+
+
 def test_run_pipeline_samples_only_its_own_process_once_a_second(monkeypatch, tmp_path):
     from edgewatch.emotion import pipeline as P
 

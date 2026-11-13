@@ -38,10 +38,17 @@ vision:
     # Real time: each clip played at IRO's 30 fps whatever its own rate (the faces clip is 15 fps), the frames the
     # pipeline is too late for skipped as from a live camera, so the CPU is what IRO's camera costs: the proposal, its
     # equal candidate and IRO's profile today, at each thread count (OpenCV's, and the ONNX Runtime face detector's).
-    # About 8 min: 80 s of the two clips per config and thread count.
+    # Then question 2's settings in full (docs/VISION_BENCH.md): the proposal and its candidate on 1 OpenCV thread with
+    # the YOLOv8n 320 person check twice a second on 1 thread. About 11 min: 80 s of the two clips for each of the 8.
     realtime:
       configs: [configs/vision/yunet07_ferplus.yaml, configs/vision/retinaface07_ferplus.yaml, configs/emotion_fer.yaml]
       opencv_threads: [1, 2]
       min_face_px: 34
       max_side: 320
+      person_check:
+        configs: [configs/vision/yunet07_ferplus.yaml, configs/vision/retinaface07_ferplus.yaml]
+        model: yolov8n_320
+        every_s: 0.5
+        threads: 1                     # the person detector's ONNX Runtime threads
+        opencv_threads: [1]
   pi: {anchor: yolov8n_640, anchor_threads: 4, band: 0.5}

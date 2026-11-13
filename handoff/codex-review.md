@@ -150,3 +150,40 @@ the branch adds all of `iro-autonomy/`, so it is untested whether it fits.
   | The fine-tuning export and the quantizer's float check | `scripts/train_fer_cnn.py`, `src/edgewatch/emotion/quantize.py` |
 
   Record the findings in this file.
+
+## Second laptop (2026-11-13): the fixes before the Pi run, still no Codex verdict
+
+- **Both commands ran on the working tree of the fixes** (25 files) before commit 74948c6, and the policy
+  blocked both from reading the repository. `/codex:review`, verbatim:
+
+  ```
+  # Codex Review
+
+  Target: working tree diff
+
+  Unable to assess the changes: the environment blocked all repository inspection commands. This verdict does not establish a code defect; please provide the staged and unstaged diffs plus untracked file contents for review.
+  ```
+
+  `/codex:adversarial-review`, verbatim:
+
+  ```
+  # Codex Adversarial Review
+
+  Target: working tree diff
+  Verdict: needs-attention
+
+  Review blocked: execution policy rejected read-only git commands, so the working tree diff could not be inspected. The supplied summary alone cannot support approval or concrete code findings.
+
+  No material findings.
+
+  Next steps:
+  - Provide the full working tree diff or enable read-only repository commands so the review can be completed.
+  ```
+
+  Its "needs-attention" means "not reviewed", not a finding. Nothing was done to get around the policy.
+- **What reviewed the code instead:**
+  - a fresh Claude reviewer on the four fixes (verdict "ready with fixes": one Important finding, throttling that
+    ended inside a timed loop went unflagged, and minor ones), all fixed before 74948c6;
+  - a second one on the person-check rows added afterwards (verdict "ready with fixes", all minor), fixed
+    before they were committed;
+  - the full suite, 280 passed, 3 skipped.

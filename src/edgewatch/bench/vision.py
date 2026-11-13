@@ -465,6 +465,9 @@ def phase_e2e(settings, vcfg, results, out) -> dict:
     check = e.get("person_check") or {}
     rt = e.get("realtime") or {}         # real time: each clip at IRO's 30 fps, at each thread count
     plan = [(c, None) for c in e["configs"]] + [(c, check) for c in check.get("configs", [])]
+    rcheck = rt.get("person_check") or {}   # and question 2's settings in full: with the person check
+    rplan = ([(c, None, rt.get("opencv_threads", [1])) for c in rt.get("configs", [])]
+             + [(c, rcheck, rcheck.get("opencv_threads", [1])) for c in rcheck.get("configs", [])])
     runs = []
 
     def native(config) -> bool:          # a fixed input: run once, at its native size
@@ -491,14 +494,16 @@ def phase_e2e(settings, vcfg, results, out) -> dict:
                        "person": pc["model"] if pc else None, "every_s": float(pc.get("every_s", 0.5)) if pc else None}
                 name = f"{Path(config).stem}-{clip.stem}-{side or 'native'}" + ("-person" if pc else "")
                 runs.append(one(config, clip, row, pc, name))
-        for config in rt.get("configs", []):
+        for config, pc, threads in rplan:
             side = None if native(config) else rt.get("max_side", 320)
-            for t in rt.get("opencv_threads", [1]):
-                row = {"config": str(config), "clip": str(clip), "max_side": side, "person": None, "every_s": None,
-                       "realtime": True, "opencv_threads": t, "min_face_px": rt.get("min_face_px")}
-                name = f"{Path(config).stem}-{clip.stem}-{side or 'native'}-realtime-{t}t"
-                runs.append(one(config, clip, row, None, name, realtime=True, opencv_threads=t,
-                                min_face_px=rt.get("min_face_px")))
+            kw = {"person_threads": int(pc["threads"])} if pc and pc.get("threads") is not None else {}
+            for t in threads:
+                row = {"config": str(config), "clip": str(clip), "max_side": side,
+                       "person": pc["model"] if pc else None, "every_s": float(pc.get("every_s", 0.5)) if pc else None,
+                       "realtime": True, "opencv_threads": t, "min_face_px": rt.get("min_face_px"), **kw}
+                name = f"{Path(config).stem}-{clip.stem}-{side or 'native'}-realtime-{t}t" + ("-person" if pc else "")
+                runs.append(one(config, clip, row, pc, name, realtime=True, opencv_threads=t,
+                                min_face_px=rt.get("min_face_px"), **kw))
     return {"runs": runs}
 
 

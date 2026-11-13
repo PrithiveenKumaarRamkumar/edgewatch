@@ -103,6 +103,32 @@ which is 20 px at 320) before tracking (`pipeline.py:141`). So false positives b
   - YuNet 0.7 produced no tracks on the 66-s eldercare clip; that is weak reassurance.
   - WIDER also leaves many small faces unannotated, so its false positives overstate real false alarms.
 
+**The benchmark's own breakdown, at the proposed `min_face_px` 34** (17 px at 320, 34 at 640): recall by WIDER
+attribute over the faces the pipeline would keep, rerun on the laptop on 2026-11-13 at commit 74948c6
+(`wider-0.7-pair/`, section 8). Faces in each group in brackets.
+
+| Detector | Detect size | Faces kept | Clean | Turned | Partly hidden | Heavily hidden | Extreme light | Heavy blur | Exaggerated expression |
+|---|---|---|---|---|---|---|---|---|---|
+| YuNet 0.7 | 320 px | 79.8% (4,265) | **93.3%** (3,042) | 27.5% (397) | 57.0% (302) | 28.4% (356) | 74.9% (255) | 32.4% (105) | 76.3% (173) |
+| RetinaFace 0.7 | 320 px | 78.3% (4,319) | 90.9% (3,081) | 31.8% (402) | 52.5% (303) | 28.6% (360) | 73.8% (260) | 38.0% (108) | 74.3% (175) |
+| YuNet 0.7 | 640 px | 87.3% (4,265) | 97.6% (3,042) | 40.8% (397) | 74.8% (302) | 44.9% (356) | 85.9% (255) | 46.7% (105) | 89.0% (173) |
+| RetinaFace 0.7 | 640 px | **89.5%** (4,298) | 98.0% (3,066) | **59.6%** (401) | 76.8% (302) | 49.0% (359) | 88.7% (257) | 48.6% (107) | 89.7% (174) |
+
+- **At IRO's 320 px the pair is close.** YuNet finds more of the clean faces: 93.3% against 90.9%, about 3
+  standard errors apart. The other groups hold 105–402 faces each, so their gaps of up to 6 points are not
+  conclusive.
+- **Both miss about 7 in 10 turned or heavily hidden faces at 320 px.**
+- **At 640 px RetinaFace finds clearly more turned faces:** 59.6% against 40.8%, about 5 standard errors apart.
+  But at 640 px it takes 63.6 ms a call on the laptop, against 14.9 at 320.
+- **The standard errors are approximate.** They treat the two detectors' faces as independent samples, but
+  they are largely the same faces: the 34-px floor in each detector's own pixels keeps slightly different sets.
+- **So WIDER does not separate the pair at 320 px.** That leaves cost: the Pi's real-time rows (section 5)
+  measure the CPU each one uses, not how well it finds faces.
+- **Against the review's figures at 20 px above:** they agree on which detector leads on clean, turned, partly
+  hidden and blurred faces. They count faces from 17 px rather than 20, which lowers every figure a little.
+- False positives at the kept sizes are the review's, in the table above. This run's per-image times are not
+  used: they were taken on 4 threads while other work ran.
+
 ### Emotion classifiers
 
 FER2013 PrivateTest, 3,589 faces with the original 7 labels. FER+ is scored on one common basis: the 3,137 of
@@ -241,6 +267,9 @@ is recall / precision: the share of true faces caught, then the share of calls t
    - **RetinaFace's case:** it finds more turned faces (37.1% against 30.8%), more blurred ones (41.9% against
      30.6%) and more large ones (100% against 91% at 128+ px). It runs on ONNX Runtime like the classifiers,
      so it needs no OpenCV change.
+     - Those are the review's figures, at 20 px. The benchmark's own rerun at the proposed 34 px floor finds
+       the same leads at 320 px, but too small to be conclusive: 31.8% against 27.5% on turned faces, for
+       example (section 2). Only at 640 px is RetinaFace clearly ahead on turned faces.
    - Both give five landmarks; the crop levelling uses only the eyes.
    - **MediaPipe** needs a face about 64 px wide, which is about 1 m with a 70° lens.
    - At 0.9, YuNet misses most faces it could find: 53% of clean faces of 20 px or more.
@@ -336,7 +365,8 @@ Memory does not separate the vision models: each peaks at 0.16 GB or less on its
 
 **Before going to the Pi: done on 2026-11-13**, the user having said yes (section 7, question 4). Each fix has
 tests; the suite is 278 passed, 3 skipped. A fresh reviewer then checked the change (verdict: ready with fixes), and
-its findings are fixed.
+its findings are fixed. Later that day the person-check rows of item 3 were added, with their own reviewer
+(verdict: ready with fixes, all minor, fixed); the suite is then 280 passed, 3 skipped.
 1. **Peak memory on Linux.** `vision_speed.peak_rss_mb` read `ru_maxrss`. On Linux, exec carries the parent's
    high-water mark into the child, so every model would have looked at least as large as the benchmark's parent.
    It now reads `VmHWM` from `/proc/self/status`, which starts fresh at exec. This laptop's figures are not
@@ -347,7 +377,7 @@ its findings are fixed.
      by name, so an empty name would exclude every unnamed node at once. `quantize.py` now names every node first,
      so only the stem stays float. The earlier experiment passed two empty names, which kept all 19 inlined
      HardSwishes float; it reached the same 63.4%.
-3. **Real-time end-to-end rows** (`e2e.realtime` in `configs/bench_vision.yaml`, about 8 minutes):
+3. **Real-time end-to-end rows** (`e2e.realtime` in `configs/bench_vision.yaml`, about 11 minutes):
    - each clip plays at IRO's 30 fps, and a frame the pipeline is too late for is skipped, as from a live camera;
    - CPU % and CPU ms per camera frame come from the pipeline process's own CPU time over the clip:
      - it includes decoding the file, skipped frames too (about 1 ms a frame on the laptop), and the first
@@ -364,6 +394,12 @@ its findings are fixed.
        `emotion.detector_threads=1` as well, to match its 1-thread row.
      - The faces clip is 15 fps, so a new `camera.file_fps` plays a file at 30 fps whatever its own rate. It is off
        by default, and nothing else changes.
+   - **Question 2's settings in full**, added after the user's yes on 2026-11-13 (`e2e.realtime.person_check`):
+     YuNet 0.7 and RetinaFace 0.7 + FER-Plus on 1 thread with `min_face_px` 34, plus the YOLOv8n 320 person check
+     twice a second on 1 ONNX Runtime thread (the throughput rows run it on 2). It takes about 3 minutes.
+     - The check runs in the pipeline's own thread, as in the throughput rows, so a frame it delays is skipped.
+       In a thread of its own, as section 3 proposes, the pipeline would read some of those frames and use a
+       little more CPU. The report sets each such row beside the same settings without the check.
    - **First check on the laptop**, YuNet 0.7 + FER-Plus on the faces clip. This is a functional check, not a
      result, and it was not saved: two 14.5-s runs back to back, on AC, with 22% and 13% other load, so probably
      in the turbo window.
@@ -371,6 +407,25 @@ its findings are fixed.
      - at 2 threads: 118%, 39.3 ms, none skipped.
      - That is close to the review's 22.5 and 35.2 CPU ms per frame. The reviewer's own 1-thread rerun gave 72%
        and 24.2 ms, with 11% other load.
+   - **Second check on the laptop: question 2's settings**, saved in `realtime-laptop/` (section 8). Both
+     candidates ran on 1 thread, each with and without the check, on both clips: 5.4 minutes back to back, on AC,
+     with 11–17% other load. These are the laptop's numbers, not the Pi's.
+
+     | Config | Clip | CPU % without the check | Skipped | CPU % with it | Skipped | Check p50 ms |
+     |---|---|---|---|---|---|---|
+     | YuNet 0.7 + FER-Plus | faces | 70 | 0 | 80 | 15 | 58.2 |
+     | YuNet 0.7 + FER-Plus | eldercare | 54 | 0 | 70 | 67 | 67.6 |
+     | RetinaFace 0.7 + FER-Plus | faces | 90 | 1 | 95 | 26 | 62.1 |
+     | RetinaFace 0.7 + FER-Plus | eldercare | 81 | 0 | 87 | 89 | 65.4 |
+
+     - The check ran twice a second, as set: 29 calls on the 14.5-s faces clip and 133 on the 66-s eldercare
+       clip.
+     - Each call took 58–68 ms on 1 thread, against 40.7 ms timed alone (section 2). Here it ran inside the
+       pipeline's loop, on the sustained clock.
+     - In the pipeline's thread, the check made it skip one frame per call or fewer (0.5–0.9), and the CPU
+       rose by 5–16 points. In a thread of its own, the check would cost about 12–14% of a core on this laptop
+       (two calls a second), and the pipeline would read those frames.
+     - RetinaFace used 15–27 points more of a core than YuNet at the same settings.
 4. **Small fixes:**
    - The report's score-quality line now names IRO's emotion gates (the decider at 0.5 held 1 s, the reflexes at
      0.55) instead of Laya's 45% scene gate.
@@ -379,9 +434,9 @@ its findings are fixed.
      - `wider.min_face_px` 34 in IRO's frame, converted to each detector's pixels;
      - all of them, then clean, turned, partly or heavily hidden, extreme light, heavy blur and exaggerated
        expression.
-     - The table appears on the next `detectors` run. No committed run has it, and the Pi phases skip `detectors`
-       unless the Pi's OpenCV differs. `detectors` now also lists `yunet@0.7` and `retinaface@0.7`, the pair that
-       question 1 compares.
+     - `detectors` now also lists `yunet@0.7` and `retinaface@0.7`, the pair that question 1 compares. Their table
+       was run on the laptop on 2026-11-13 (section 2, `wider-0.7-pair/`), since the Pi phases skip `detectors`
+       unless the Pi's OpenCV differs.
    - Each timed loop records the Pi's real ARM clock before and after (`vcgencmd measure_clock arm`).
    - Each timed loop also reads `vcgencmd get_throttled` before and after. The Flag column says:
      - "throttled 0x…" when a current-state bit is set at the end of the loop;
@@ -410,9 +465,10 @@ its findings are fixed.
   Detach with Ctrl-b d and reattach with `tmux attach -t bench`.
   **How long it takes:**
   - The real-time rows take the same time on any machine: 80 s per config and thread count (the 15-fps faces clip
-    plays in 14.5 s at 30 fps, the eldercare clip in 66 s), so 3 configs × 2 thread counts, about 8 minutes.
+    plays in 14.5 s at 30 fps, the eldercare clip in 66 s). That is 3 configs × 2 thread counts plus the 2
+    person-check rows, about 11 minutes.
   - On the laptop these phases took 42 minutes before this change: speed 907 s, person 19 s, e2e 1,610 s. With 8
-    more throughput runs and the real-time rows, that is about 57 minutes.
+    more throughput runs and the real-time rows, that is about an hour.
   - On the Pi, expect roughly 1.5–2 hours. This is an estimate: the slow models' loops and the throughput runs
     scale with the Pi's speed, while the fast models' 5-s loops and the real-time rows do not.
 - **Accuracy for the ONNX Runtime models does not depend on the machine.** YuNet's WIDER recall depends on the
@@ -464,6 +520,11 @@ its findings are fixed.
   and `vision_results.json`.
 - **`c5-int8-stem-float/`:** the 2026-11-13 rerun of C5 fp32 and its rebuilt int8 copy (accuracy and speed), with
   its `report.md`, `vision_results.json` and `accuracy_probs.npz`.
+- **`wider-0.7-pair/`:** the 2026-11-13 WIDER rerun of YuNet 0.7 and RetinaFace 0.7 at 320 and 640 px, with recall
+  by WIDER attribute, in its `report.md` and `vision_results.json`.
+- **`realtime-laptop/`:** the 2026-11-13 laptop check of question 2's settings: the real-time rows of YuNet 0.7 and
+  RetinaFace 0.7 + FER-Plus on 1 thread, with and without the person check, in its `report.md` and
+  `vision_results.json`.
 - **`checks/`:** the scripts behind the extra checks, each run with the edgewatch venv's Python from the repo root
   (`time_train_batches.py` uses `.venv-torch`):
   - `ferplus_split_check.py`: the leakage check;
