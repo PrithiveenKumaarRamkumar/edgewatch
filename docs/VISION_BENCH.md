@@ -2,8 +2,8 @@
 
 Status: measured on 2026-11-12 on the second laptop, then argued against by a fresh reviewer, whose numbers were
 rerun before they went in here. **On 2026-11-13 it ran on IRO's own Pi 5**, thermally throttled throughout
-(section 2, "On IRO's Pi 5"). **The recommendation is a proposal for the user to agree or change**; the next
-branch (`iro-companion`, IRO as a companion) starts from what they decide.
+(section 2, "On IRO's Pi 5"). **The user agreed the recommendation on 2026-11-13** (section 7), choosing
+`camera.fps=15` for the frame rate. The next branch (`iro-companion`, IRO as a companion) adopts it.
 
 Design: `docs/superpowers/specs/2026-11-10-iro-vision-benchmark-design.md`. The generated report, raw results and
 every extra check are in `handoff/bench/vision-bench-2026-11-12/` (section 8 lists the files).
@@ -349,6 +349,9 @@ faces detected at 320 px and `min_face_px` 34. CPU is a share of one core.
 
 ## 3. Recommendation (for the user to agree or change)
 
+**Agreed by the user on 2026-11-13**, with IRO's numbers in hand: items 1–4 and 6 as written, and `camera.fps=15`
+for item 5 (section 7).
+
 1. **Face detector: YuNet at 0.7 by default. Drop MediaPipe for IRO.** RetinaFace mv1_0.25 at 0.7 was the equal
    candidate for the Pi run to settle. On IRO it costs about 1.8–1.9× YuNet's CPU per frame and skips frames at
    1 thread, so it stays the fallback (section 2, "On IRO's Pi 5").
@@ -424,6 +427,8 @@ faces detected at 320 px and `min_face_px` 34. CPU is a share of one core.
      at 8 Hz, the stream at 10 Hz).
    - **Heat might force one.** IRO sits at its 85 °C limit at this load without a fan, and halving the rate halves
      vision's share of it.
+   - **The user chose `camera.fps=15`, now** (2026-11-13, section 7). A detection-rate limiter stays an option for
+     later.
 6. **Stay with fp32 for now.**
    - No self-built int8 copy was faster on the laptop, and FER-Plus and YuNet are already cheap.
    - On IRO, int8 is faster for C5 (2.1×) and C6 (2.7×), but YuNet's int8 copy is 7× slower through OpenCV.
@@ -604,11 +609,18 @@ its findings are fixed. Later that day the person-check rows of item 3 were adde
 ## 6. Open items
 
 - **Before the Pi run, in this branch:** the four items in section 5, done on 2026-11-13.
-- **For the next branch (adopting the recommendation):**
-  - switch IRO's emotion profiles to the settings in section 3, all keys together;
+- **For the next branch, `iro-companion`,** which adopts the recommendation the user agreed on 2026-11-13:
+  - switch IRO's emotion profiles to the agreed settings, all keys together:
+    - `emotion.detector=yunet` and `emotion.score_threshold=0.7`;
+    - `emotion.opencv_threads=1` and `emotion.min_face_px=34`;
+    - `camera.fps=15`;
+    - FER-Plus as IRO's only emotion model. The deepface profile is retired for IRO, and RetinaFace 0.7 stays the
+      fallback detector.
+  - run the person check (YOLOv8n 320, twice a second) in a thread of its own, on 1 ONNX Runtime thread;
   - fix `install_pi.sh`'s MediaPipe warning and the README's `--set emotion.detector=yunet` fallback;
-  - decide the OpenCV IRO runs;
-  - add a detection-rate limiter, and run the person check in its own thread on 1 ORT thread.
+  - decide the OpenCV IRO runs. The benchmark measured pip's 5.0.0.93 on IRO, while the installer uses apt's
+    `python3-opencv`, which is 4.10 on trixie.
+  - A detection-rate limiter is optional, for later, if 15 fps turns out too slow or IRO runs too hot.
 - **IRO's cooling and power** (hardware, the user's call): it ran at its 85 °C limit, with no fan, on a phone
   charger that the firmware doesn't see as a 5 A supply.
 - **Two flagged speed rows were not rerun:** C7 int8 at 2 threads and YuNet int8 at 320 px, 4 threads.
@@ -629,6 +641,16 @@ IRO's numbers are in (section 2, "On IRO's Pi 5", 2026-11-13). Questions 1–3 a
    - **The user's answer (2026-11-12):** yes. The fixes were made on 2026-11-13 (section 5), and the run on IRO
      followed that day (section 2, "On IRO's Pi 5"). Questions 1–3 are answered from that practical run, not from
      the laptop estimates.
+
+**The user's answers to questions 1–3 (2026-11-13), with IRO's numbers in hand:** "1a, 2a, 3a". Each question was
+put with three options, and the user picked the first, which was the recommendation:
+1. **a:** YuNet at 0.7 by default, RetinaFace 0.7 as the fallback, and MediaPipe dropped for IRO.
+   - The others were RetinaFace 0.7 by default, or keeping MediaPipe.
+2. **a:** `opencv_threads=1`, `min_face_px=34`, the person check in a thread of its own, and **`camera.fps=15`
+   now**.
+   - The others were 30 fps with a detection-rate limiter in the companion branch, or 30 fps with a fan for the heat.
+3. **a:** keep FER-Plus and retire deepface.
+   - The others were keeping both switchable, or deepface by default.
 
 ## 8. Files
 
