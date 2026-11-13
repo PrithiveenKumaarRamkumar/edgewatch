@@ -1,0 +1,9 @@
+
+== vision speed
+  classifier ferplus side=None threads=1: p50 3.64 ms
+  detector yunet side=320 threads=1: p50 12.54 ms
+  detector mediapipe side=320 threads=None: p50 4.84 ms
+  person yolov8n_320 side=None threads=1: p50 95.95 ms
+== vision speed: 11.8 s
+
+results: runs/smoke-2026-11-13/vision_results.json

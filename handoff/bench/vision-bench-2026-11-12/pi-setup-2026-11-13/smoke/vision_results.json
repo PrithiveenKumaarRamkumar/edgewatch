@@ -1,0 +1,287 @@
+{
+ "speed": {
+  "conditions": {
+   "time": "2026-11-13 16:21:43",
+   "host": "iro",
+   "platform": "Linux-6.18.50+rpt-rpi-2712-aarch64-with-glibc2.41",
+   "machine": "aarch64",
+   "cpu_model": "Cortex-A76",
+   "cores_physical": 4,
+   "cores_logical": 4,
+   "ram_gb": 4.2,
+   "power": {
+    "on_ac": null,
+    "battery_pct": null,
+    "plan": null
+   },
+   "cpu_load_pct": 0.3,
+   "versions": {
+    "python": "3.13.5",
+    "numpy": "2.5.4",
+    "onnxruntime": "1.31.1",
+    "opencv": "5.0.0",
+    "mediapipe": "1.2.2"
+   },
+   "pi": {
+    "model": "Raspberry Pi 5 Model B Rev 1.0",
+    "temp_c": 62.25,
+    "throttled": "0x0",
+    "governor": "ondemand",
+    "page_size": 16384
+   }
+  },
+  "settings": {
+   "data_dir": "data/vision_bench",
+   "models_dir": "models/emotion",
+   "yolo_dir": "models/yolo",
+   "classifiers": [
+    "ferplus"
+   ],
+   "detectors": [
+    "yunet",
+    "mediapipe"
+   ],
+   "person": [
+    "yolov8n_320"
+   ],
+   "threads": [
+    1
+   ],
+   "detector_sides": [
+    320
+   ],
+   "timing": {
+    "warmup": 5,
+    "min_runs": 20,
+    "min_seconds": 1,
+    "max_seconds": 5
+   },
+   "pi": {
+    "anchor": "yolov8n_640",
+    "anchor_threads": 4,
+    "band": 0.5
+   }
+  },
+  "classifiers": {
+   "ferplus": {
+    "precision": "fp32",
+    "runtime": "ort",
+    "file": "ferplus_pd.onnx",
+    "file_mb": 0.697,
+    "params": 169464,
+    "runs": [
+     {
+      "what": "classifier",
+      "key": "ferplus",
+      "threads": 1,
+      "max_side": null,
+      "load_s": 0.007349091999913071,
+      "rss_import_mb": 75.61216,
+      "rss_load_mb": 85.983232,
+      "rss_peak_mb": 90.144768,
+      "latency": {
+       "n": 273,
+       "p50_ms": 3.6430759998893336,
+       "p95_ms": 3.7460868000380287,
+       "mean_ms": 3.664229879118449
+      },
+      "infer_latency": null,
+      "loop": {
+       "seconds": 1.028,
+       "on_ac": null,
+       "system_cpu_pct": 26.5,
+       "own_cpu_pct": 26.0,
+       "other_cpu_pct": 0.5,
+       "cpu_mhz": [
+        2400,
+        2400
+       ],
+       "arm_mhz": [
+        2400,
+        2400
+       ],
+       "temp_c": 63.9,
+       "throttled_before": "0x0",
+       "throttled": "0x0"
+      },
+      "error": null
+     }
+    ]
+   }
+  },
+  "detectors": {
+   "yunet": {
+    "precision": "fp32",
+    "runtime": "opencv",
+    "file": "face_detection_yunet_2023mar.onnx",
+    "file_mb": 0.233,
+    "params": 53121,
+    "runs": [
+     {
+      "what": "detector",
+      "key": "yunet",
+      "threads": 1,
+      "max_side": 320,
+      "load_s": 0.005234863000168843,
+      "rss_import_mb": 75.579392,
+      "rss_load_mb": 81.870848,
+      "rss_peak_mb": 90.947584,
+      "latency": {
+       "n": 80,
+       "p50_ms": 12.538690500036864,
+       "p95_ms": 12.763194100045894,
+       "mean_ms": 12.581768412513838
+      },
+      "infer_latency": null,
+      "loop": {
+       "seconds": 1.078,
+       "on_ac": null,
+       "system_cpu_pct": 26.5,
+       "own_cpu_pct": 26.0,
+       "other_cpu_pct": 0.5,
+       "cpu_mhz": [
+        2400,
+        2400
+       ],
+       "arm_mhz": [
+        2400,
+        2400
+       ],
+       "temp_c": 64.45,
+       "throttled_before": "0x0",
+       "throttled": "0x0"
+      },
+      "error": null
+     }
+    ]
+   },
+   "mediapipe": {
+    "precision": "fp16",
+    "runtime": "mediapipe",
+    "file": "blaze_face_short_range.tflite",
+    "file_mb": 0.23,
+    "params": null,
+    "runs": [
+     {
+      "what": "detector",
+      "key": "mediapipe",
+      "threads": null,
+      "max_side": 320,
+      "load_s": 0.4931283319999693,
+      "rss_import_mb": 75.595776,
+      "rss_load_mb": 160.907264,
+      "rss_peak_mb": 170.786816,
+      "latency": {
+       "n": 206,
+       "p50_ms": 4.84168949992636,
+       "p95_ms": 4.917641750125767,
+       "mean_ms": 4.860643165049394
+      },
+      "infer_latency": null,
+      "loop": {
+       "seconds": 1.03,
+       "on_ac": null,
+       "system_cpu_pct": 35.2,
+       "own_cpu_pct": 34.5,
+       "other_cpu_pct": 0.7,
+       "cpu_mhz": [
+        2400,
+        2400
+       ],
+       "arm_mhz": [
+        2400,
+        2400
+       ],
+       "temp_c": 66.1,
+       "throttled_before": "0x0",
+       "throttled": "0x0"
+      },
+      "error": null
+     }
+    ]
+   }
+  },
+  "person": {
+   "yolov8n_320": {
+    "precision": "fp32",
+    "runtime": "ort",
+    "file": "yolov8n_320.onnx",
+    "file_mb": 12.725,
+    "params": 3162434,
+    "runs": [
+     {
+      "what": "person",
+      "key": "yolov8n_320",
+      "threads": 1,
+      "max_side": null,
+      "load_s": 0.03416332300002978,
+      "rss_import_mb": 75.61216,
+      "rss_load_mb": 103.727104,
+      "rss_peak_mb": 120.733696,
+      "latency": {
+       "n": 20,
+       "p50_ms": 95.94925299984425,
+       "p95_ms": 97.65685555005348,
+       "mean_ms": 96.22471219995532
+      },
+      "infer_latency": {
+       "n": 20,
+       "p50_ms": 94.39628799998445,
+       "p95_ms": 96.09685280009899,
+       "mean_ms": 94.66759954999588
+      },
+      "loop": {
+       "seconds": 2.414,
+       "on_ac": null,
+       "system_cpu_pct": 25.8,
+       "own_cpu_pct": 24.9,
+       "other_cpu_pct": 0.9,
+       "cpu_mhz": [
+        2400,
+        2400
+       ],
+       "arm_mhz": [
+        2400,
+        2400
+       ],
+       "temp_c": 67.75,
+       "throttled_before": "0x0",
+       "throttled": "0x0"
+      },
+      "error": null
+     }
+    ]
+   }
+  },
+  "anchor": {
+   "key": "yolov8n_640",
+   "threads": 4,
+   "settings": "ONNX Runtime defaults (spinning on)",
+   "spin_off_p50_ms": null,
+   "infer_p50_ms": 151.1945409999953,
+   "loop": {
+    "seconds": 3.902,
+    "on_ac": null,
+    "system_cpu_pct": 99.7,
+    "own_cpu_pct": 98.6,
+    "other_cpu_pct": 1.1,
+    "cpu_mhz": [
+     2400,
+     2400
+    ],
+    "arm_mhz": [
+     2400,
+     2400
+    ],
+    "temp_c": 80.95,
+    "throttled_before": "0x0",
+    "throttled": "0x80000"
+   }
+  },
+  "inputs": {
+   "frame": "/home/irorobo/pi_prithiveen/vision-bench/edgewatch/data/vision_bench/speed/frame.npy",
+   "face": "/home/irorobo/pi_prithiveen/vision-bench/edgewatch/data/vision_bench/speed/face.npy"
+  },
+  "wall_s": 11.8
+ }
+}

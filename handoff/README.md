@@ -46,9 +46,16 @@ Read in this order:
   - **Power:** IRO runs on a phone charger. It stopped answering near the end of a 100 MB transfer and
     came back from a fresh boot about five minutes later; the cause is unknown. Keep transfers small, and
     ask for the official 27 W supply before long runs.
-  - **The vision benchmark on IRO** goes in `~/pi_prithiveen/vision-bench/`. Its code goes over with
-    `git archive` from the laptop, not a `git clone` on IRO. IRO has no tmux, so a long run uses
-    `nohup`. The next commit records how far the setup got.
+  - **The vision benchmark on IRO is set up and smoke-tested** in `~/pi_prithiveen/vision-bench/`
+    (2026-11-13). Its code went over as a `git archive` from the laptop, not a `git clone` on IRO.
+    [`bench/vision-bench-2026-11-12/pi-setup-2026-11-13/`](bench/vision-bench-2026-11-12/pi-setup-2026-11-13/README.md)
+    has the details:
+    - the venv: Python 3.13.5, OpenCV 5.0.0.93, ONNX Runtime 1.31.1, MediaPipe 1.2.2;
+    - two gaps in the runbook (`yolov8n.onnx` and `matplotlib`);
+    - the command for the full run, with `setsid nohup`, since IRO has no tmux.
+  - **The full run waits for the user's go-ahead.** In a 12-second smoke test, IRO went from 66 °C to
+    81 °C and hit its soft temperature limit, and its input fell to 4.76 V. It has no fan and runs on the
+    phone charger. Ask for the official 27 W supply and an active cooler first, as the runbook says.
 - **The vision benchmark is built and run, and its recommendation waits for the user's consensus.**
   - **What the user asked for:** an indicative benchmark of memory, latency and accuracy for the
     vision models that could run on IRO's Pi 5, then an agreed choice of the models that fit its
@@ -469,8 +476,10 @@ python -m venv .venv-torch && .venv-torch/bin/python -m pip install torch torchv
    - Commit only when asked.
    - If Codex can read the repo on the new machine, run `/codex:review --base iro-autonomy-handoff`
      (`codex-review.md`).
-3. **The Pi run.** IRO is connected. Follow the runbook in section 5 of `docs/VISION_BENCH.md`, with the
-   user's rules on IRO:
+3. **The Pi run.** IRO is connected, and the benchmark is set up and smoke-tested on it
+   (`bench/vision-bench-2026-11-12/pi-setup-2026-11-13/`, with the command for the full run). It waits
+   for the user's go-ahead, ideally with the 27 W supply and an active cooler fitted. The runbook in
+   section 5 of `docs/VISION_BENCH.md` applies, with the user's rules on IRO:
    - everything inside `~/pi_prithiveen/vision-bench/`, with its own venv;
    - the code from `git archive` on the laptop, since there is no git on IRO;
    - `nohup` instead of tmux, which IRO doesn't have;
