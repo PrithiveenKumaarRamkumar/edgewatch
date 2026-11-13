@@ -121,6 +121,15 @@ def test_read_wider_gt_handles_an_image_with_no_faces(tmp_path):
     assert imgs[1].invalid.tolist() == [False, True]
 
 
+def test_read_wider_gt_keeps_each_faces_attributes(tmp_path):
+    p = tmp_path / "gt.txt"
+    p.write_text(WIDER_GT)
+    imgs = vd.read_wider_gt(p)
+    assert vd.WIDER_ATTRS == ("blur", "expression", "illumination", "invalid", "occlusion", "pose")
+    assert imgs[0].attrs.shape == (0, 6)
+    assert imgs[1].attrs.tolist() == [[0, 0, 0, 0, 0, 0], [1, 0, 0, 1, 0, 0]]
+
+
 def test_prepare_wider_refuses_members_outside_the_folder(tmp_path, monkeypatch):
     import zipfile
 

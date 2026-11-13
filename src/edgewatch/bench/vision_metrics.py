@@ -147,11 +147,32 @@ def recall_by_width(widths_px, hits) -> dict[str, dict]:
     return out
 
 
-def evaluate_detector(detector, images_dir, gt, limit: int | None = None) -> dict:
+ATTRIBUTE_GROUPS = ("all", "clean", "pose_atypical", "occlusion_partial", "occlusion_heavy", "illumination_extreme",
+                    "blur_heavy", "expression_exaggerated")
+
+
+def recall_by_attribute(attrs, hits, widths_px, min_px: float) -> dict[str, dict]:
+    """Recall over the faces at least min_px wide in the pixels the detector read: all of them, the clean ones (sharp
+    or normal blur, normal light, no occlusion, a typical pose) and each hard WIDER attribute. attrs: (k,6) in
+    vision_data.WIDER_ATTRS order."""
+    a = np.asarray(attrs, dtype=np.float64).reshape(-1, 6)
+    h = np.asarray(hits, dtype=bool)
+    keep = np.asarray(widths_px, dtype=np.float64) >= min_px
+    blur, expression, light, _, occlusion, pose = a.T
+    masks = {"all": keep, "clean": keep & (blur <= 1) & (light == 0) & (occlusion == 0) & (pose == 0),
+             "pose_atypical": keep & (pose == 1), "occlusion_partial": keep & (occlusion == 1),
+             "occlusion_heavy": keep & (occlusion == 2), "illumination_extreme": keep & (light == 1),
+             "blur_heavy": keep & (blur == 2), "expression_exaggerated": keep & (expression == 1)}
+    return {k: {"n": int(m.sum()), "recall": float(h[m].mean()) if m.any() else None} for k, m in masks.items()}
+
+
+def evaluate_detector(detector, images_dir, gt, limit: int | None = None, min_px: float | None = None) -> dict:
     """Recall by face width (in the pixels the detector read) and false positives per image over `gt`
-    (a WiderImage list; the first `limit` of them if given). Invalid faces are neither hits nor misses."""
+    (a WiderImage list; the first `limit` of them if given). Invalid faces are neither hits nor misses. With
+    min_px, and attributes on every image, also recall by WIDER attribute over the faces at least min_px wide."""
     images_dir = Path(images_dir)
-    widths, hits, fps, times = [], [], 0, []
+    use_attrs = min_px is not None and all(item.attrs is not None for item in gt[:limit])
+    widths, hits, fps, times, attrs = [], [], 0, [], []
     for item in gt[:limit]:
         img = cv2.imread(str(images_dir / item.path))
         if img is None:
@@ -169,16 +190,22 @@ def evaluate_detector(detector, images_dir, gt, limit: int | None = None) -> dic
         valid = ~item.invalid
         widths.append(b[valid, 2] * detector.input_scale(h, w))
         hits.append(hit[valid])
+        if use_attrs:
+            attrs.append(item.attrs[valid])
         fps += fp
     all_w = np.concatenate(widths) if widths else np.zeros(0)
     all_h = np.concatenate(hits) if hits else np.zeros(0, dtype=bool)
-    return {
+    out = {
         "images": len(times),
         "faces": int(len(all_w)),
         "bins": recall_by_width(all_w, all_h),
         "fp_per_image": fps / len(times) if times else 0.0,
         "ms_p50": float(np.percentile(times, 50)) if times else 0.0,
     }
+    if use_attrs:
+        out["attributes"] = recall_by_attribute(np.concatenate(attrs) if attrs else np.zeros((0, 6)), all_h, all_w, min_px)
+        out["attributes_min_px"] = min_px
+    return out
 
 
 # ---------------------------------------------------------------- face widths IRO sees

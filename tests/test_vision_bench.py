@@ -154,6 +154,30 @@ def test_rows_timed_on_battery_or_beside_other_load_are_flagged():
     assert "power AC, battery 100%, plan Balanced" in conditions and "25%" in conditions
 
 
+def test_a_loop_the_pi_throttled_during_is_flagged():
+    r = _synthetic()
+    loops = {"mini_xception": {"throttled_before": "0x0", "throttled": "0x4"},                # throttled at the end
+             "mini_xception_int8": {"throttled_before": "0x0", "throttled": "0x50000"}}       # came and went in it
+    for key, loop in loops.items():
+        r["speed"]["classifiers"][key]["runs"][0]["loop"] = {"other_cpu_pct": 2.0, **loop}
+    r["speed"]["person"]["yolov8n_640"]["runs"][0]["loop"] = {"other_cpu_pct": 2.0, "throttled_before": "0x50000",
+                                                              "throttled": "0x50000"}         # before the loop only
+    md = render(r)
+    speed = {row[0]: row[-1] for row in _table(md, "| Model | Threads |")}
+    assert speed["C3 mini_xception"] == "throttled 0x4"
+    assert speed["C3 mini_xception_int8"] == "throttled during 0x50000"
+    person = {row[0]: row[-1] for row in _table(md, "| session.run p50 ms |")}
+    assert person == {"P1 yolov8n_640": "–"}
+    assert "throttled during" in _sections(md)["1. Conditions"]
+
+
+def test_score_quality_names_iros_emotion_gates_not_layas_scene_gate():
+    quality = _sections(render(_synthetic()))["2. Emotion classifiers"]
+    assert "45%" not in quality
+    line = next(x for x in quality.splitlines() if x.startswith("Score quality"))
+    assert "0.5" in line and "1 s" in line and "0.55" in line and "iro.toml" in line
+
+
 def test_report_wording_says_what_each_number_is():
     from edgewatch.bench.vision_metrics import face_width_table
 
@@ -368,6 +392,7 @@ def test_bench_vision_yaml_lists_every_candidate():
     assert v["phases"] == list(vision.PHASES)
     assert v["classifiers"] == list(CLASSIFIERS) and v["person"] == list(PERSON)
     assert [d for d in v["detectors"] if "@" not in d] == list(DETECTORS) and "yunet_int8@0.5" in v["detectors"]
+    assert {"yunet@0.7", "retinaface@0.7"} <= set(v["detectors"])                 # the pair question 1 compares
     assert v["threads"] == [1, 2, 4] and v["detector_sides"] == [320, 640] and v["pi"]["anchor"] == "yolov8n_640"
 
 
@@ -449,11 +474,17 @@ def test_detectors_phase_evaluates_threshold_variants_at_each_size(monkeypatch, 
     class Det:
         def __init__(self, ecfg):
             self.score_threshold = ecfg.get("score_threshold", 0.9)     # each detector knows the threshold it uses
+            self.scale = 1.0 if ecfg.get("detect_max_side") == 640 else 0.5
+
+        def input_scale(self, h, w):
+            return self.scale
 
     monkeypatch.setattr(vision, "make_detector", lambda ecfg, d: made.append(dict(ecfg)) or Det(ecfg))
-    monkeypatch.setattr(vision, "evaluate_detector", lambda det, images, gt, limit=None: evaluated.append((len(gt), limit))
+    monkeypatch.setattr(vision, "evaluate_detector", lambda det, images, gt, limit=None, min_px=None:
+                        evaluated.append((len(gt), limit, min_px))
                         or {"images": 1, "faces": 1, "bins": {}, "fp_per_image": 0.0, "ms_p50": 1.0})
-    vcfg = {**VCFG, "detectors": ["yunet_int8", "yunet_int8@0.5", "ultraface", "retinaface"]}
+    vcfg = {**VCFG, "detectors": ["yunet_int8", "yunet_int8@0.5", "ultraface", "retinaface"],
+            "wider": {"limit": 5, "min_face_px": 34}}
     r = vision.phase_detectors(_tmp_settings(tmp_path), vcfg, {}, tmp_path)
     assert [(x["detector"], x.get("max_side"), x.get("threshold")) for x in r["runs"]] == [
         ("yunet_int8", 320, None), ("yunet_int8", 640, None), ("yunet_int8@0.5", 320, 0.5), ("yunet_int8@0.5", 640, 0.5),
@@ -465,7 +496,23 @@ def test_detectors_phase_evaluates_threshold_variants_at_each_size(monkeypatch, 
     rows = _table(section, "| Detector | Detect size | Score threshold |")
     assert [row[2] for row in rows[:5]] == ["0.9", "0.9", "0.5", "0.5", "0.9"] and rows[5][2] == "–"
     assert made[0]["detect_max_side"] == 320 and made[0]["detector_threads"] == 4
-    assert evaluated == [(1, 5)] * 5 and len(r["face_widths"]) == 12
+    # min_face_px 34 in IRO's 640x480 frame, in the pixels each detector reads: 17 at 320, 34 at 640
+    assert evaluated == [(1, 5, 17.0), (1, 5, 34.0), (1, 5, 17.0), (1, 5, 34.0), (1, 5, 17.0)]
+    assert r["min_face_px"] == 34 and len(r["face_widths"]) == 12
+
+
+def test_report_shows_recall_by_wider_attribute_for_the_faces_the_pipeline_keeps():
+    groups = {"all": (10, 0.8), "clean": (5, 0.9), "pose_atypical": (2, 0.5), "occlusion_partial": (0, None),
+              "occlusion_heavy": (1, 0.0), "illumination_extreme": (1, 1.0), "blur_heavy": (1, 0.0),
+              "expression_exaggerated": (0, None)}
+    run = {"detector": "yunet", "key": "yunet", "threshold": None, "max_side": 320, "images": 1, "faces": 10, "bins": {},
+           "fp_per_image": 0.1, "ms_p50": 1.0, "score_threshold": 0.7, "attributes_min_px": 17.0,
+           "attributes": {k: {"n": n, "recall": rec} for k, (n, rec) in groups.items()}}
+    section = _sections(render({"detectors": {"runs": [run], "images_total": 1, "min_face_px": 34}}))["4. Face detectors"]
+    assert "34 px" in section
+    row, = _table(section, "| All kept |")
+    assert row[:4] == ["D1 yunet", "320 px", "0.7", "17"]
+    assert row[4:] == ["80.0% (10)", "90.0% (5)", "50.0% (2)", "–", "0.0% (1)", "100.0% (1)", "0.0% (1)", "–"]
 
 
 def test_detectors_phase_without_wider_still_gives_face_widths(tmp_path):
@@ -569,6 +616,46 @@ def test_e2e_phase_runs_configs_clips_sides_and_the_person_check(monkeypatch, tm
     assert (check["person"], check["every_s"]) == ("yolov8n_320", 0.5)
     missing = [x for x in r["runs"] if "missing" in x]
     assert len(missing) == 6 and all("none.mp4" in x["missing"] for x in missing)
+
+
+def test_e2e_phase_adds_real_time_rows_at_each_opencv_thread_count(monkeypatch, tmp_path, settings):
+    clip = tmp_path / "faces.mp4"
+    _touch(clip)
+    calls = []
+
+    def fake_run(config, clip, root, out_dir, max_side=320, person=None, person_every_s=0.5, realtime=False,
+                 opencv_threads=None, min_face_px=None):
+        calls.append((Path(config).stem, max_side, realtime, opencv_threads, min_face_px, Path(out_dir).name))
+        return {"frames": 10, "fps": 5.0, "realtime": realtime}
+
+    monkeypatch.setattr(vision, "needed", lambda ecfg: [])
+    monkeypatch.setattr(vision, "run_pipeline", fake_run)
+    vcfg = {**VCFG, "e2e": {"configs": ["configs/emotion.yaml"], "clips": [str(clip)], "max_sides": [320],
+                            "realtime": {"configs": ["configs/vision/yunet07_ferplus.yaml",
+                                                     "configs/vision/ultraface_mini_xception.yaml"],
+                                         "opencv_threads": [1, 2], "min_face_px": 34, "max_side": 320}}}
+    r = vision.phase_e2e(settings, vcfg, {}, tmp_path)
+    assert calls == [("emotion", 320, False, None, None, "emotion-faces-320"),
+                     ("yunet07_ferplus", 320, True, 1, 34, "yunet07_ferplus-faces-320-realtime-1t"),
+                     ("yunet07_ferplus", 320, True, 2, 34, "yunet07_ferplus-faces-320-realtime-2t"),
+                     ("ultraface_mini_xception", None, True, 1, 34, "ultraface_mini_xception-faces-native-realtime-1t"),
+                     ("ultraface_mini_xception", None, True, 2, 34, "ultraface_mini_xception-faces-native-realtime-2t")]
+    assert [(x["realtime"], x.get("opencv_threads"), x.get("min_face_px")) for x in r["runs"]] == [
+        (False, None, None), (True, 1, 34), (True, 2, 34), (True, 1, 34), (True, 2, 34)]
+
+
+def test_report_shows_real_time_rows_in_their_own_table():
+    base = {"config": "configs/vision/yunet07_ferplus.yaml", "clip": "data/faces_640x480.mp4", "max_side": 320,
+            "person": None, "every_s": None, "detector_ms": {"p50": 8.0}, "emotion_ms": {"p50": 2.0}, "person_ms": [],
+            "loop": {"on_ac": True, "other_cpu_pct": 3.0}}
+    runs = [{**base, "realtime": False, "frames": 100, "fps": 80.0, "ms_per_frame": 12.5, "cpu_pct_mean": 130.0},
+            {**base, "realtime": True, "opencv_threads": 1, "min_face_px": 34, "frames": 420, "dropped": 15,
+             "wall_s": 14.5, "cpu_s": 7.25, "fps": 29.0, "ms_per_frame": 34.5, "cpu_pct_mean": 49.0}]
+    md = render({"e2e": {"runs": runs}})
+    assert len(_table(md, "| Config | Clip | Detect max side | Person check |")) == 1    # throughput rows only
+    rt, = _table(md, "| OpenCV threads |")
+    # 7.25 s of CPU over 14.5 s is 50% of one core; over the clip's 435 frames, read or skipped, 16.67 ms a frame
+    assert rt == ["yunet07_ferplus", "faces_640x480", "320 px", "1", "34", "420", "15", "50", "16.67", "8.00", "2.00", "–"]
 
 
 def test_e2e_runs_fixed_input_detectors_once_at_their_native_size(monkeypatch, tmp_path, settings):

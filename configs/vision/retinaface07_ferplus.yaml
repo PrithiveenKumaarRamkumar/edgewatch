@@ -1,0 +1,10 @@
+# Pairing: RetinaFace (MobileNet0.25) faces at score 0.7 + FER-Plus emotions, YuNet 0.7's equal candidate in
+# docs/VISION_BENCH.md: IRO's FER-Plus profile with RetinaFace in place of MediaPipe.
+base: ../emotion_fer.yaml
+
+emotion:
+  detector: retinaface
+  score_threshold: 0.7
+  nms_threshold: 0.4
+  backend: catalog
+  model: ferplus

@@ -187,6 +187,56 @@ def test_recall_by_width_bins():
     assert vm.recall_by_width(np.zeros(0), np.zeros(0, bool))["<16"] == {"n": 0, "recall": None}
 
 
+def test_recall_by_attribute_counts_only_the_faces_the_pipeline_keeps():
+    # columns: blur, expression, illumination, invalid, occlusion, pose (WIDER's order)
+    attrs = np.array([[0, 0, 0, 0, 0, 0],    # clean, found
+                      [2, 0, 0, 0, 0, 0],    # heavy blur, missed
+                      [0, 0, 1, 0, 0, 0],    # extreme light, found
+                      [1, 0, 0, 0, 1, 0],    # partly hidden (normal blur), missed
+                      [0, 0, 0, 0, 2, 1],    # heavily hidden and turned, found
+                      [0, 1, 0, 0, 0, 0],    # exaggerated expression: still clean, found
+                      [0, 0, 0, 0, 0, 0]])   # too small for the pipeline: left out
+    hits = np.array([True, False, True, False, True, True, False])
+    widths = np.array([20, 20, 20, 17, 20, 20, 16.9])
+    r = vm.recall_by_attribute(attrs, hits, widths, min_px=17)
+    assert list(r) == ["all", "clean", "pose_atypical", "occlusion_partial", "occlusion_heavy", "illumination_extreme",
+                       "blur_heavy", "expression_exaggerated"]
+    assert r["all"] == {"n": 6, "recall": pytest.approx(4 / 6)}
+    assert r["clean"] == {"n": 2, "recall": 1.0}
+    assert r["pose_atypical"] == {"n": 1, "recall": 1.0} and r["occlusion_heavy"] == {"n": 1, "recall": 1.0}
+    assert r["occlusion_partial"] == {"n": 1, "recall": 0.0} and r["blur_heavy"] == {"n": 1, "recall": 0.0}
+    assert r["illumination_extreme"] == {"n": 1, "recall": 1.0}
+    assert r["expression_exaggerated"] == {"n": 1, "recall": 1.0}
+    assert vm.recall_by_attribute(np.zeros((0, 6)), np.zeros(0, bool), np.zeros(0), 17)["clean"] == {"n": 0, "recall": None}
+
+
+def test_evaluate_detector_gives_recall_by_attribute_above_a_size_floor(tmp_path):
+    import cv2
+
+    from edgewatch.bench.vision_data import WiderImage
+    from edgewatch.emotion.faces import Face
+
+    cv2.imwrite(str(tmp_path / "a.jpg"), np.zeros((100, 200, 3), np.uint8))
+
+    class Det:
+        def input_scale(self, h, w):
+            return 0.5
+
+        def detect(self, img):
+            return [Face((10, 10, 40, 40), 0.9)]
+
+    boxes = np.array([[10, 10, 40, 40], [100, 10, 20, 20], [150, 50, 40, 40], [60, 60, 40, 40.]])
+    attrs = np.array([[0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 1], [0, 0, 0, 1, 0, 0]])
+    gt = [WiderImage("a.jpg", boxes, attrs[:, 3] > 0, attrs)]
+    out = vm.evaluate_detector(Det(), tmp_path, gt, min_px=17)
+    assert out["attributes_min_px"] == 17          # widths 20, 10, 20 at the detector; the invalid face is never counted
+    assert out["attributes"]["all"] == {"n": 2, "recall": 0.5}
+    assert out["attributes"]["pose_atypical"] == {"n": 1, "recall": 0.0}
+    assert "attributes" not in vm.evaluate_detector(Det(), tmp_path, gt)                 # no floor: no attribute recall
+    no_attrs = [WiderImage("a.jpg", boxes, attrs[:, 3] > 0)]
+    assert "attributes" not in vm.evaluate_detector(Det(), tmp_path, no_attrs, min_px=17)
+
+
 def test_face_width_px_known_values():
     assert vm.face_width_px(1.0, 70, 640) == pytest.approx(68.6, abs=0.1)
     assert vm.face_width_px(1.0, 110, 640) == pytest.approx(33.6, abs=0.1)

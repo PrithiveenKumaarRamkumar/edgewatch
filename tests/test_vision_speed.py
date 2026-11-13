@@ -80,8 +80,8 @@ def test_worker_times_a_stand_in_onnx_in_a_fresh_process(stand_in):
     assert r["load_s"] > 0 and r["rss_load_mb"] > 0 and r["latency"]["n"] >= 5
     assert r["infer_latency"]["n"] >= 5 and r["rss_peak_mb"] >= r["rss_import_mb"]
     loop = r["loop"]                                    # what else the machine did around the timed loop
-    assert set(loop) == {"seconds", "on_ac", "system_cpu_pct", "own_cpu_pct", "other_cpu_pct", "cpu_mhz", "temp_c",
-                         "throttled"}
+    assert set(loop) == {"seconds", "on_ac", "system_cpu_pct", "own_cpu_pct", "other_cpu_pct", "cpu_mhz", "arm_mhz",
+                         "temp_c", "throttled_before", "throttled"}
     assert loop["seconds"] >= 0.3 and 0 <= loop["own_cpu_pct"] <= 100 and 0 <= loop["system_cpu_pct"] <= 100
 
 
@@ -105,11 +105,15 @@ def test_loop_conditions_split_system_and_own_cpu_and_read_power_and_frequency(m
     monkeypatch.setattr(psutil, "sensors_battery", lambda: next(batteries))
     monkeypatch.setattr(psutil, "cpu_freq", lambda percpu=False: next(freqs))
     monkeypatch.setattr(sysmon, "cpu_temp_c", lambda: 61.2)
-    monkeypatch.setattr(sysmon, "throttled", lambda: "0x0")
+    flags = iter(["0x0", "0x50000"])                     # under-voltage came and went during the loop
+    monkeypatch.setattr(sysmon, "throttled", lambda: next(flags))
+    arm = iter([2400.0, 1500.0])                                        # the Pi's real clock, before and after
+    monkeypatch.setattr(sysmon, "arm_mhz", lambda: next(arm))
     with sysmon.LoopConditions(proc=_ns(cpu_times=lambda: next(own)), clock=lambda: next(clock)) as lc:
         pass
     assert lc.result == {"seconds": 12.5, "on_ac": False, "system_cpu_pct": 40.0, "own_cpu_pct": 24.0,
-                         "other_cpu_pct": 16.0, "cpu_mhz": [1498, 998], "temp_c": 61.2, "throttled": "0x0"}
+                         "other_cpu_pct": 16.0, "cpu_mhz": [1498, 998], "arm_mhz": [2400, 1500], "temp_c": 61.2,
+                         "throttled_before": "0x0", "throttled": "0x50000"}
 
 
 def test_loop_conditions_without_sensors(monkeypatch):
@@ -124,10 +128,37 @@ def test_loop_conditions_without_sensors(monkeypatch):
     monkeypatch.setattr(psutil, "cpu_freq", no_freq)
     monkeypatch.setattr(sysmon, "cpu_temp_c", lambda: None)
     monkeypatch.setattr(sysmon, "throttled", lambda: None)
+    monkeypatch.setattr(sysmon, "arm_mhz", lambda: None)
     with sysmon.LoopConditions() as lc:
         pass
     r = lc.result
-    assert (r["on_ac"], r["cpu_mhz"], r["temp_c"], r["throttled"]) == (None, None, None, None)
+    assert (r["on_ac"], r["cpu_mhz"], r["arm_mhz"], r["temp_c"], r["throttled_before"], r["throttled"]) == \
+        (None, None, None, None, None, None)
+
+
+def test_arm_clock_is_read_from_vcgencmd(monkeypatch):
+    from edgewatch.bench import sysmon
+
+    calls = []
+
+    def run(cmd, **kw):
+        calls.append(cmd)
+        return _ns(stdout="frequency(0)=2400023808\n")
+
+    monkeypatch.setattr(sysmon.shutil, "which", lambda name: "/usr/bin/vcgencmd")
+    monkeypatch.setattr(sysmon.subprocess, "run", run)
+    assert sysmon.arm_mhz() == pytest.approx(2400.023808)
+    assert calls == [["vcgencmd", "measure_clock", "arm"]]
+
+
+def test_arm_clock_off_the_pi_or_unreadable_is_none(monkeypatch):
+    from edgewatch.bench import sysmon
+
+    monkeypatch.setattr(sysmon.shutil, "which", lambda name: None)
+    assert sysmon.arm_mhz() is None
+    monkeypatch.setattr(sysmon.shutil, "which", lambda name: "/usr/bin/vcgencmd")
+    monkeypatch.setattr(sysmon.subprocess, "run", lambda cmd, **kw: _ns(stdout="error=1 error_msg=\"bad\"\n"))
+    assert sysmon.arm_mhz() is None
 
 
 @pytest.mark.parametrize("what,key", [("detector", "ultraface"), ("person", "yolov8n_640")])
@@ -261,3 +292,21 @@ def test_peak_rss_is_at_least_current_rss():
     if peak is None:
         pytest.skip("no OS peak figure here")
     assert peak >= rss_mb() * 0.99
+
+
+def test_vmhwm_is_read_in_megabytes():
+    status = "Name:\tpython3\nVmPeak:\t  900000 kB\nVmHWM:\t    2048 kB\nVmRSS:\t    1024 kB\n"
+    assert vision_speed.vmhwm_mb(status) == pytest.approx(2.097152)
+    assert vision_speed.vmhwm_mb("Name:\tpython3\n") is None
+
+
+def test_peak_rss_on_linux_is_vmhwm_not_ru_maxrss(tmp_path):
+    """On Linux, exec carries the parent's ru_maxrss into the child, so a fresh worker would look at least as large
+    as the benchmark's own process. VmHWM starts fresh at exec."""
+    status = tmp_path / "status"
+    status.write_text("Name:\tpython3\nVmHWM:\t  163840 kB\n")
+    assert peak_rss_mb(platform="linux", status_path=status) == pytest.approx(167.77216)
+
+
+def test_peak_rss_on_linux_without_vmhwm_is_none(tmp_path):
+    assert peak_rss_mb(platform="linux", status_path=tmp_path / "missing") is None

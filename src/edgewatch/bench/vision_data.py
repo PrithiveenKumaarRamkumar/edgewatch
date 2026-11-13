@@ -184,11 +184,15 @@ def prepare_wider(data_dir: Path) -> Path:
     return root
 
 
+WIDER_ATTRS = ("blur", "expression", "illumination", "invalid", "occlusion", "pose")   # ground-truth columns 4-9
+
+
 @dataclass
 class WiderImage:
     path: str               # relative to WIDER_val/images
     boxes: np.ndarray       # (k,4) x, y, w, h in image pixels
     invalid: np.ndarray     # (k,) bool
+    attrs: np.ndarray | None = None     # (k,6) each face's WIDER_ATTRS
 
 
 def read_wider_gt(path) -> list[WiderImage]:
@@ -203,7 +207,7 @@ def read_wider_gt(path) -> list[WiderImage]:
         rows = lines[i:i + max(count, 1)]       # a zero-face image still has one all-zero line
         i += max(count, 1)
         a = np.array([[float(x) for x in r.split()] for r in rows[:count]], dtype=np.float64).reshape(-1, 10)
-        out.append(WiderImage(name, a[:, :4], a[:, 7] > 0))
+        out.append(WiderImage(name, a[:, :4], a[:, 7] > 0, a[:, 4:10]))
     return out
 
 

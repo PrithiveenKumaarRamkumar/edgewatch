@@ -36,6 +36,18 @@ def throttled() -> str | None:
         return None
 
 
+def arm_mhz() -> float | None:
+    """A Raspberry Pi's real ARM clock (`vcgencmd measure_clock arm`) in MHz, or None off the Pi. Unlike the
+    governor's figure (psutil.cpu_freq), it drops when the firmware throttles."""
+    if not shutil.which("vcgencmd"):
+        return None
+    try:
+        out = subprocess.run(["vcgencmd", "measure_clock", "arm"], capture_output=True, text=True, timeout=5).stdout
+        return int(out.strip().split("=", 1)[1]) / 1e6
+    except Exception:
+        return None
+
+
 def _plugged() -> bool | None:
     try:
         battery = psutil.sensors_battery()
@@ -67,7 +79,10 @@ class LoopConditions:
       system_cpu_pct the whole machine's CPU use over the block (100 = every logical core busy)
       own_cpu_pct    this process's share of the machine over the block, so other_cpu_pct = system - own
       cpu_mhz        [before, after], None where psutil has no frequency
-      temp_c, throttled  a Pi's temperature and `vcgencmd get_throttled` after the block, None where unreadable"""
+      arm_mhz        [before, after], a Pi's real ARM clock (vcgencmd measure_clock arm), None off the Pi
+      throttled_before, throttled  `vcgencmd get_throttled` before and after the block (its since-boot bits show an
+                     episode that ended inside it), None off the Pi
+      temp_c         a Pi's temperature after the block, None where unreadable"""
 
     def __init__(self, proc=None, clock=time.perf_counter):
         self.proc = proc or psutil.Process()
@@ -79,7 +94,7 @@ class LoopConditions:
         return t.user + t.system
 
     def __enter__(self) -> "LoopConditions":
-        self._ac, self._mhz = _plugged(), _mhz()
+        self._ac, self._mhz, self._arm, self._throttled = _plugged(), _mhz(), arm_mhz(), throttled()
         self._sys, self._own0, self._t0 = psutil.cpu_times(), self._own(), self.clock()
         return self
 
@@ -91,13 +106,14 @@ class LoopConditions:
         if total > 0:
             system = round(min(max(100.0 * (b1 - b0) / total, 0.0), 100.0), 1)
             own = round(min(max(100.0 * (own1 - self._own0) / total, 0.0), 100.0), 1)
-        ac, mhz = (self._ac, _plugged()), (self._mhz, _mhz())
+        ac, mhz, arm = (self._ac, _plugged()), (self._mhz, _mhz()), (self._arm, arm_mhz())
         self.result = {"seconds": round(t1 - self._t0, 3),
                        "on_ac": False if False in ac else (True if True in ac else None),
                        "system_cpu_pct": system, "own_cpu_pct": own,
                        "other_cpu_pct": None if system is None else round(max(system - own, 0.0), 1),
                        "cpu_mhz": [round(m) for m in mhz] if None not in mhz else None,
-                       "temp_c": cpu_temp_c(), "throttled": throttled()}
+                       "arm_mhz": [round(m) for m in arm] if None not in arm else None,
+                       "temp_c": cpu_temp_c(), "throttled_before": self._throttled, "throttled": throttled()}
         return False
 
 

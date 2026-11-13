@@ -24,10 +24,12 @@ class Frame:
 
 
 class OpenCVSource:
-    """USB camera index, RTSP/HTTP URL or video file."""
+    """USB camera index, RTSP/HTTP URL or video file. file_fps: play a video file at this rate instead of its own
+    (its frame times and, with realtime, its pacing), e.g. a 15-fps clip as a 30-fps camera."""
 
     def __init__(self, source, width: int | None = None, height: int | None = None, fps: float | None = None,
-                 realtime: bool = True, loop: bool = False, crop: list | tuple | None = None, drop_late: bool = True):
+                 realtime: bool = True, loop: bool = False, crop: list | tuple | None = None, drop_late: bool = True,
+                 file_fps: float | None = None):
         import cv2
 
         self._cv2 = cv2
@@ -46,6 +48,8 @@ class OpenCVSource:
             if fps:
                 self.cap.set(cv2.CAP_PROP_FPS, fps)
         self.fps = self.cap.get(cv2.CAP_PROP_FPS) or fps or 30.0
+        if self.is_file and file_fps:
+            self.fps = float(file_fps)
         self.realtime = realtime
         self.drop_late = drop_late
         self.dropped = 0
@@ -159,4 +163,4 @@ def open_camera(cfg: dict, source=None, loop: bool = False):
         if not Path(src).expanduser().exists():
             raise FileNotFoundError(f"demo video not found at {src} (set camera.demo_video)")
     return OpenCVSource(src, w, h, fps, realtime=cfg.get("realtime_files", True), loop=loop, crop=crop,
-                        drop_late=cfg.get("drop_late_frames", True))
+                        drop_late=cfg.get("drop_late_frames", True), file_fps=cfg.get("file_fps"))

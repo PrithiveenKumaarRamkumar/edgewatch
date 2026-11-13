@@ -7,6 +7,7 @@ camera:
   height: 720
   fps: 30
   realtime_files: true            # pace video files at their native rate (needed for honest latency numbers)
+  file_fps: null                  # pace a video file at this rate instead (30: a 15-fps clip as a 30-fps camera)
 
 detector:
   backend: auto                   # auto (hailo if present, else opencv) | hailo | opencv

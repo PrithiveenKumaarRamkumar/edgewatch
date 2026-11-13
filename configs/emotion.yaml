@@ -21,7 +21,8 @@ emotion:
                                      # haar: OpenCV's frontal-face cascade, as the facial_reaction project
   score_threshold: 0.9               # yunet, as deepface uses it
   detect_max_side: 640               # yunet reads at most 640 px, as deepface feeds it
-  min_face_px: 40                    # smaller faces are tracked but not read (48 px is the model's input)
+  min_face_px: 40                    # faces whose box is smaller (either side, camera pixels) are dropped before
+                                     # tracking: never tracked, never read (48 px is the model's input)
   align: true                        # level the eyes first, as DeepFace.analyze(align=True)
   expand_percentage: 0               # as DeepFace.analyze
   backend: onnx                      # onnx: deepface's emotion graph in-process (default)

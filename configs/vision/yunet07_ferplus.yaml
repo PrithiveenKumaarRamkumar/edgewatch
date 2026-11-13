@@ -1,0 +1,9 @@
+# Pairing: YuNet faces at score 0.7 + FER-Plus emotions, the vision benchmark's proposal for IRO
+# (docs/VISION_BENCH.md): IRO's FER-Plus profile with YuNet in place of MediaPipe.
+base: ../emotion_fer.yaml
+
+emotion:
+  detector: yunet
+  score_threshold: 0.7
+  backend: catalog
+  model: ferplus

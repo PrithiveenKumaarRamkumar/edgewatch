@@ -417,15 +417,15 @@ python -m venv .venv-torch && .venv-torch/bin/python -m pip install torch torchv
    - Both test suites must pass, `laya check` must print PASS, and `iro doctor` must time Laya.
    - Record the machine's speed next to the two laptops'.
 2. **The vision benchmark's consensus (the user's open request):**
-   - Put the four questions in section 7 of `docs/VISION_BENCH.md` to the user, with the trade-offs
-     the doc gives. They may change the recommendation.
-   - Record their answers in that doc.
-   - Then do what question 4 decides: the fixes listed before the Pi run, as a small reviewed change
-     in this branch (section 5):
+   - Question 4 of section 7 in `docs/VISION_BENCH.md` is answered: yes (2026-11-12). The four fixes
+     before the Pi run were made and reviewed on 2026-11-13 (section 5):
      - Linux peak memory from `VmHWM`;
-     - C5's int8 stem kept in float;
-     - real-time end-to-end rows;
-     - the wording fixes.
+     - C5's int8 stem kept in float, rebuilt and rerun;
+     - real-time end-to-end rows at 30 fps;
+     - the small fixes, including the Pi's real clock and a throttling flag.
+   - Questions 1–3 wait for the Pi run: the user planned it for 2026-11-13 and answers them from it.
+     Put them to the user with the Pi's numbers and the trade-offs the doc gives, and record the answers
+     in that doc. They may change the recommendation.
    - Commit only when asked.
    - If Codex can read the repo on the new machine, run `/codex:review --base iro-autonomy-handoff`
      (`codex-review.md`).

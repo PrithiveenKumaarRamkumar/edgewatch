@@ -1,0 +1,767 @@
+{
+ "accuracy": {
+  "conditions": {
+   "time": "2026-11-13 00:20:23",
+   "host": "ITSLOAN20410357",
+   "platform": "Windows-11-10.0.26200-SP0",
+   "machine": "AMD64",
+   "cpu_model": "Intel(R) Core(TM) i7-1065G7 CPU @ 1.30GHz",
+   "cores_physical": 4,
+   "cores_logical": 8,
+   "ram_gb": 16.7,
+   "power": {
+    "on_ac": true,
+    "battery_pct": 44.0,
+    "plan": "Balanced"
+   },
+   "cpu_load_pct": 20.8,
+   "versions": {
+    "python": "3.14.10",
+    "numpy": "2.5.4",
+    "onnxruntime": "1.31.1",
+    "opencv": "5.0.0",
+    "mediapipe": "1.2.2"
+   },
+   "pi": {}
+  },
+  "settings": {
+   "data_dir": "data/vision_bench",
+   "models_dir": "models/emotion",
+   "yolo_dir": "models/yolo",
+   "classifiers": [
+    "mobilenetv3_small",
+    "mobilenetv3_small_int8"
+   ],
+   "threads": [
+    1,
+    2,
+    4
+   ],
+   "accuracy": {
+    "batch": 64
+   }
+  },
+  "rows": 3589,
+  "models": {
+   "mobilenetv3_small": {
+    "fer2013": {
+     "n": 3589,
+     "accuracy": 0.6726107550849819,
+     "macro_f1": 0.6609494874679971,
+     "per_class_recall": {
+      "angry": 0.5560081466395111,
+      "disgust": 0.5818181818181818,
+      "fear": 0.45454545454545453,
+      "happy": 0.8691695108077361,
+      "sad": 0.5740740740740741,
+      "surprise": 0.7475961538461539,
+      "neutral": 0.7236421725239617
+     },
+     "confusion": [
+      [
+       273,
+       1,
+       48,
+       17,
+       87,
+       9,
+       56
+      ],
+      [
+       11,
+       32,
+       4,
+       1,
+       3,
+       2,
+       2
+      ],
+      [
+       63,
+       2,
+       240,
+       13,
+       105,
+       48,
+       57
+      ],
+      [
+       14,
+       0,
+       17,
+       764,
+       30,
+       16,
+       38
+      ],
+      [
+       42,
+       0,
+       60,
+       23,
+       341,
+       5,
+       123
+      ],
+      [
+       14,
+       0,
+       46,
+       22,
+       10,
+       311,
+       13
+      ],
+      [
+       23,
+       1,
+       27,
+       29,
+       83,
+       10,
+       453
+      ]
+     ],
+     "mean_top_p": 0.6857035681342852,
+     "mean_norm_entropy": 0.4822215971067359,
+     "ece": 0.030300889420619776
+    },
+    "ferplus": {
+     "n": 3137,
+     "accuracy": 0.684730634364042,
+     "macro_f1": 0.6020035971591428,
+     "per_class_recall": {
+      "angry": 0.7545787545787546,
+      "disgust": 0.5555555555555556,
+      "fear": 0.6987951807228916,
+      "happy": 0.8712206047032475,
+      "sad": 0.5729166666666666,
+      "surprise": 0.7626262626262627,
+      "neutral": 0.5266055045871559
+     },
+     "confusion": [
+      [
+       206,
+       3,
+       35,
+       6,
+       17,
+       4,
+       2
+      ],
+      [
+       4,
+       10,
+       4,
+       0,
+       0,
+       0,
+       0
+      ],
+      [
+       4,
+       1,
+       58,
+       3,
+       3,
+       11,
+       3
+      ],
+      [
+       20,
+       0,
+       19,
+       778,
+       18,
+       20,
+       38
+      ],
+      [
+       28,
+       10,
+       83,
+       12,
+       220,
+       2,
+       29
+      ],
+      [
+       11,
+       0,
+       61,
+       6,
+       4,
+       302,
+       12
+      ],
+      [
+       76,
+       1,
+       88,
+       31,
+       292,
+       28,
+       574
+      ]
+     ],
+     "mean_top_p": 0.6999390153897637,
+     "mean_norm_entropy": 0.4667647323093297,
+     "ece": 0.03457104928558243
+    },
+    "seconds": 5.0
+   },
+   "mobilenetv3_small_int8": {
+    "fer2013": {
+     "n": 3589,
+     "accuracy": 0.6458623572025634,
+     "macro_f1": 0.6305772567245526,
+     "per_class_recall": {
+      "angry": 0.570264765784114,
+      "disgust": 0.4909090909090909,
+      "fear": 0.42234848484848486,
+      "happy": 0.8304891922639362,
+      "sad": 0.5959595959595959,
+      "surprise": 0.7259615384615384,
+      "neutral": 0.6421725239616614
+     },
+     "confusion": [
+      [
+       280,
+       1,
+       45,
+       12,
+       93,
+       11,
+       49
+      ],
+      [
+       15,
+       27,
+       7,
+       0,
+       3,
+       2,
+       1
+      ],
+      [
+       71,
+       0,
+       223,
+       16,
+       114,
+       53,
+       51
+      ],
+      [
+       17,
+       0,
+       25,
+       730,
+       38,
+       21,
+       48
+      ],
+      [
+       49,
+       0,
+       67,
+       14,
+       354,
+       8,
+       102
+      ],
+      [
+       19,
+       0,
+       51,
+       20,
+       11,
+       302,
+       13
+      ],
+      [
+       37,
+       2,
+       37,
+       24,
+       113,
+       11,
+       402
+      ]
+     ],
+     "mean_top_p": 0.661260182918699,
+     "mean_norm_entropy": 0.5099594690006555,
+     "ece": 0.027553691982385775
+    },
+    "ferplus": {
+     "n": 3137,
+     "accuracy": 0.6531718202103921,
+     "macro_f1": 0.5878518133197156,
+     "per_class_recall": {
+      "angry": 0.7692307692307693,
+      "disgust": 0.5555555555555556,
+      "fear": 0.6626506024096386,
+      "happy": 0.8398656215005599,
+      "sad": 0.5651041666666666,
+      "surprise": 0.75,
+      "neutral": 0.46788990825688076
+     },
+     "confusion": [
+      [
+       210,
+       1,
+       37,
+       4,
+       14,
+       3,
+       4
+      ],
+      [
+       4,
+       10,
+       3,
+       0,
+       1,
+       0,
+       0
+      ],
+      [
+       7,
+       1,
+       55,
+       3,
+       4,
+       11,
+       2
+      ],
+      [
+       23,
+       0,
+       24,
+       750,
+       27,
+       26,
+       43
+      ],
+      [
+       36,
+       7,
+       89,
+       8,
+       217,
+       5,
+       22
+      ],
+      [
+       15,
+       0,
+       61,
+       4,
+       6,
+       297,
+       13
+      ],
+      [
+       96,
+       1,
+       90,
+       20,
+       344,
+       29,
+       510
+      ]
+     ],
+     "mean_top_p": 0.6740261593969257,
+     "mean_norm_entropy": 0.49630767920075963,
+     "ece": 0.0318049671077893
+    },
+    "seconds": 12.2
+   }
+  },
+  "probs": {
+   "file": "accuracy_probs.npz",
+   "models": [
+    "mobilenetv3_small",
+    "mobilenetv3_small_int8"
+   ]
+  },
+  "wall_s": 17.2
+ },
+ "speed": {
+  "conditions": {
+   "time": "2026-11-13 00:20:42",
+   "host": "ITSLOAN20410357",
+   "platform": "Windows-11-10.0.26200-SP0",
+   "machine": "AMD64",
+   "cpu_model": "Intel(R) Core(TM) i7-1065G7 CPU @ 1.30GHz",
+   "cores_physical": 4,
+   "cores_logical": 8,
+   "ram_gb": 16.7,
+   "power": {
+    "on_ac": true,
+    "battery_pct": 44.0,
+    "plan": "Balanced"
+   },
+   "cpu_load_pct": 22.4,
+   "versions": {
+    "python": "3.14.10",
+    "numpy": "2.5.4",
+    "onnxruntime": "1.31.1",
+    "opencv": "5.0.0",
+    "mediapipe": "1.2.2"
+   },
+   "pi": {}
+  },
+  "settings": {
+   "data_dir": "data/vision_bench",
+   "models_dir": "models/emotion",
+   "yolo_dir": "models/yolo",
+   "classifiers": [
+    "mobilenetv3_small",
+    "mobilenetv3_small_int8"
+   ],
+   "detectors": [],
+   "person": [],
+   "threads": [
+    1,
+    2,
+    4
+   ],
+   "detector_sides": [
+    320,
+    640
+   ],
+   "timing": {
+    "warmup": 20,
+    "min_runs": 200,
+    "min_seconds": 5,
+    "max_seconds": 60
+   },
+   "pi": {
+    "anchor": "yolov8n_640",
+    "anchor_threads": 4,
+    "band": 0.5
+   }
+  },
+  "classifiers": {
+   "mobilenetv3_small": {
+    "precision": "fp32",
+    "runtime": "ort",
+    "file": "mobilenetv3_small_fer2013.onnx",
+    "file_mb": 6.11,
+    "params": 1518975,
+    "runs": [
+     {
+      "what": "classifier",
+      "key": "mobilenetv3_small",
+      "threads": 1,
+      "max_side": null,
+      "load_s": 0.054120900022098795,
+      "rss_import_mb": 64.2048,
+      "rss_load_mb": 80.195584,
+      "rss_peak_mb": 83.345408,
+      "latency": {
+       "n": 2476,
+       "p50_ms": 1.5133999986574054,
+       "p95_ms": 3.961375005019363,
+       "mean_ms": 2.016571324900442
+      },
+      "infer_latency": null,
+      "loop": {
+       "seconds": 5.067,
+       "on_ac": true,
+       "system_cpu_pct": 20.9,
+       "own_cpu_pct": 12.3,
+       "other_cpu_pct": 8.6,
+       "cpu_mhz": [
+        1298,
+        1298
+       ],
+       "arm_mhz": null,
+       "temp_c": null,
+       "throttled": null
+      },
+      "error": null,
+      "pi": {
+       "ms": 4.343004132346736,
+       "low": 2.171502066173368,
+       "high": 6.514506198520104
+      }
+     },
+     {
+      "what": "classifier",
+      "key": "mobilenetv3_small",
+      "threads": 2,
+      "max_side": null,
+      "load_s": 0.0428165000048466,
+      "rss_import_mb": 64.258048,
+      "rss_load_mb": 79.822848,
+      "rss_peak_mb": 83.116032,
+      "latency": {
+       "n": 2100,
+       "p50_ms": 1.5777000080561265,
+       "p95_ms": 5.400554998777807,
+       "mean_ms": 2.3762217622355646
+      },
+      "infer_latency": null,
+      "loop": {
+       "seconds": 5.064,
+       "on_ac": true,
+       "system_cpu_pct": 30.2,
+       "own_cpu_pct": 16.8,
+       "other_cpu_pct": 13.4,
+       "cpu_mhz": [
+        1298,
+        1298
+       ],
+       "arm_mhz": null,
+       "temp_c": null,
+       "throttled": null
+      },
+      "error": null,
+      "pi": {
+       "ms": 4.527525875954717,
+       "low": 2.2637629379773583,
+       "high": 6.791288813932075
+      }
+     },
+     {
+      "what": "classifier",
+      "key": "mobilenetv3_small",
+      "threads": 4,
+      "max_side": null,
+      "load_s": 0.046028100012335926,
+      "rss_import_mb": 64.315392,
+      "rss_load_mb": 79.949824,
+      "rss_peak_mb": 83.378176,
+      "latency": {
+       "n": 2326,
+       "p50_ms": 1.9485000084387138,
+       "p95_ms": 3.8875000027474016,
+       "mean_ms": 2.1463058041472722
+      },
+      "infer_latency": null,
+      "loop": {
+       "seconds": 5.067,
+       "on_ac": true,
+       "system_cpu_pct": 30.2,
+       "own_cpu_pct": 21.7,
+       "other_cpu_pct": 8.5,
+       "cpu_mhz": [
+        1298,
+        1298
+       ],
+       "arm_mhz": null,
+       "temp_c": null,
+       "throttled": null
+      },
+      "error": null,
+      "pi": {
+       "ms": 5.591610675323279,
+       "low": 2.7958053376616396,
+       "high": 8.387416012984918
+      }
+     }
+    ]
+   },
+   "mobilenetv3_small_int8": {
+    "precision": "int8",
+    "runtime": "ort",
+    "file": "mobilenetv3_small_fer2013_int8.onnx",
+    "file_mb": 1.873,
+    "params": 1558993,
+    "runs": [
+     {
+      "what": "classifier",
+      "key": "mobilenetv3_small_int8",
+      "threads": 1,
+      "max_side": null,
+      "load_s": 0.13607159999082796,
+      "rss_import_mb": 64.397312,
+      "rss_load_mb": 77.774848,
+      "rss_peak_mb": 83.197952,
+      "latency": {
+       "n": 838,
+       "p50_ms": 4.696799995144829,
+       "p95_ms": 10.987610011943616,
+       "mean_ms": 5.96249761344806
+      },
+      "infer_latency": null,
+      "loop": {
+       "seconds": 5.116,
+       "on_ac": true,
+       "system_cpu_pct": 24.0,
+       "own_cpu_pct": 12.3,
+       "other_cpu_pct": 11.7,
+       "cpu_mhz": [
+        1298,
+        1298
+       ],
+       "arm_mhz": null,
+       "temp_c": null,
+       "throttled": null
+      },
+      "error": null,
+      "pi": null
+     },
+     {
+      "what": "classifier",
+      "key": "mobilenetv3_small_int8",
+      "threads": 2,
+      "max_side": null,
+      "load_s": 0.14579710000543855,
+      "rss_import_mb": 64.47104,
+      "rss_load_mb": 78.815232,
+      "rss_peak_mb": 84.262912,
+      "latency": {
+       "n": 903,
+       "p50_ms": 3.523699997458607,
+       "p95_ms": 11.7608200001996,
+       "mean_ms": 5.538996124395416
+      },
+      "infer_latency": null,
+      "loop": {
+       "seconds": 5.114,
+       "on_ac": true,
+       "system_cpu_pct": 26.4,
+       "own_cpu_pct": 17.1,
+       "other_cpu_pct": 9.3,
+       "cpu_mhz": [
+        1298,
+        1298
+       ],
+       "arm_mhz": null,
+       "temp_c": null,
+       "throttled": null
+      },
+      "error": null,
+      "pi": null
+     },
+     {
+      "what": "classifier",
+      "key": "mobilenetv3_small_int8",
+      "threads": 4,
+      "max_side": null,
+      "load_s": 0.14035059997695498,
+      "rss_import_mb": 64.53248,
+      "rss_load_mb": 79.015936,
+      "rss_peak_mb": 84.447232,
+      "latency": {
+       "n": 1030,
+       "p50_ms": 3.611099993577227,
+       "p95_ms": 10.203170010936446,
+       "mean_ms": 4.850180970490187
+      },
+      "infer_latency": null,
+      "loop": {
+       "seconds": 5.091,
+       "on_ac": true,
+       "system_cpu_pct": 33.0,
+       "own_cpu_pct": 21.8,
+       "other_cpu_pct": 11.2,
+       "cpu_mhz": [
+        1298,
+        1298
+       ],
+       "arm_mhz": null,
+       "temp_c": null,
+       "throttled": null
+      },
+      "error": null,
+      "pi": null
+     }
+    ]
+   }
+  },
+  "detectors": {},
+  "person": {},
+  "anchor": {
+   "key": "yolov8n_640",
+   "threads": 4,
+   "settings": "ONNX Runtime defaults (spinning on)",
+   "spin_off_p50_ms": null,
+   "infer_p50_ms": 69.23720000486355,
+   "loop": {
+    "seconds": 15.69,
+    "on_ac": true,
+    "system_cpu_pct": 57.5,
+    "own_cpu_pct": 48.5,
+    "other_cpu_pct": 9.0,
+    "cpu_mhz": [
+     1298,
+     1298
+    ],
+    "arm_mhz": null,
+    "temp_c": null,
+    "throttled": null
+   }
+  },
+  "inputs": {
+   "frame": "C:\\Users\\ramkumar.pri\\EmotionBot\\edgewatch\\data\\vision_bench\\speed\\frame.npy",
+   "face": "C:\\Users\\ramkumar.pri\\EmotionBot\\edgewatch\\data\\vision_bench\\speed\\face.npy"
+  },
+  "wall_s": 52.9
+ },
+ "report": {
+  "conditions": {
+   "time": "2026-11-13 00:21:36",
+   "host": "ITSLOAN20410357",
+   "platform": "Windows-11-10.0.26200-SP0",
+   "machine": "AMD64",
+   "cpu_model": "Intel(R) Core(TM) i7-1065G7 CPU @ 1.30GHz",
+   "cores_physical": 4,
+   "cores_logical": 8,
+   "ram_gb": 16.7,
+   "power": {
+    "on_ac": true,
+    "battery_pct": 45.0,
+    "plan": "Balanced"
+   },
+   "cpu_load_pct": 9.7,
+   "versions": {
+    "python": "3.14.10",
+    "numpy": "2.5.4",
+    "onnxruntime": "1.31.1",
+    "opencv": "5.0.0",
+    "mediapipe": "1.2.2"
+   },
+   "pi": {}
+  },
+  "settings": {
+   "data_dir": "data/vision_bench",
+   "models_dir": "models/emotion",
+   "yolo_dir": "models/yolo",
+   "pi": {
+    "anchor": "yolov8n_640",
+    "anchor_threads": 4,
+    "band": 0.5
+   }
+  },
+  "pi": {
+   "anchor": "yolov8n_640",
+   "anchor_threads": 4,
+   "anchor_ms": 69.23720000486355,
+   "anchor_spin_off_ms": null,
+   "anchor_loop": {
+    "seconds": 15.69,
+    "on_ac": true,
+    "system_cpu_pct": 57.5,
+    "own_cpu_pct": 48.5,
+    "other_cpu_pct": 9.0,
+    "cpu_mhz": [
+     1298,
+     1298
+    ],
+    "arm_mhz": null,
+    "temp_c": null,
+    "throttled": null
+   },
+   "pi5_ms": 198.69,
+   "factor": 2.8697001032110347,
+   "band": 0.5,
+   "anchor_status": null,
+   "measured_on": null
+  },
+  "wall_s": 0.0
+ }
+}

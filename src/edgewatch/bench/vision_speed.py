@@ -43,17 +43,33 @@ def rss_mb() -> float:
     return psutil.Process().memory_info().rss / 1e6
 
 
-def peak_rss_mb() -> float | None:
-    """The OS's own peak resident size for this process, or None where it has no such figure."""
-    if sys.platform == "win32":
+def vmhwm_mb(status: str) -> float | None:
+    """VmHWM (kB) from the text of a Linux /proc/<pid>/status, in MB; None when the line is absent."""
+    for line in status.splitlines():
+        if line.startswith("VmHWM:"):
+            return int(line.split()[1]) * 1024 / 1e6
+    return None
+
+
+def peak_rss_mb(platform: str | None = None, status_path: str | Path = "/proc/self/status") -> float | None:
+    """The OS's own peak resident size for this process, or None where it has no such figure. On Linux it is VmHWM,
+    not ru_maxrss: exec carries the parent's ru_maxrss into the child, so a fresh worker would look at least as large
+    as the benchmark process that started it, while VmHWM starts fresh at exec."""
+    platform = platform or sys.platform
+    if platform == "win32":
         peak = getattr(psutil.Process().memory_info(), "peak_wset", None)
         return peak / 1e6 if peak else None
+    if platform.startswith("linux"):
+        try:
+            return vmhwm_mb(Path(status_path).read_text())
+        except (OSError, ValueError):
+            return None
     try:
         import resource
     except ImportError:
         return None
     ru = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
-    return ru / 1e6 if sys.platform == "darwin" else ru * 1024 / 1e6  # macOS: bytes; Linux: KiB
+    return ru / 1e6 if platform == "darwin" else ru * 1024 / 1e6  # macOS: bytes; the BSDs: KiB
 
 
 def count_params(path: Path) -> int | None:

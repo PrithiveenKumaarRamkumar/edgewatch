@@ -87,6 +87,78 @@ def test_a_minus_infinity_pad_stays_float(tmp_path):
     assert _infinite_pads(tmp_path / "p.onnx") == ["inf_pad"]
 
 
+def _stem_graph(path: Path, names: bool = True) -> Path:
+    """A MobileNetV3-like stand-in: a stem conv, its HardSwish (HardSigmoid x Mul), a depthwise conv, then a 1x1 conv
+    and a classifier, on the 3 x 112 x 112 input the mobilenetv3_small spec feeds."""
+    from edgewatch.decision.laya_onnx import _onnx
+
+    onnx = _onnx()
+    h, T, nh = onnx.helper, onnx.TensorProto, onnx.numpy_helper
+    rng = np.random.default_rng(0)
+    inits = [nh.from_array(rng.normal(size=(4, 3, 3, 3)).astype(np.float32), "w_stem"),
+             nh.from_array(rng.normal(size=(4, 1, 3, 3)).astype(np.float32), "w_dw"),
+             nh.from_array(rng.normal(size=(8, 4, 1, 1)).astype(np.float32), "w_pw"),
+             nh.from_array(np.abs(rng.normal(size=(8, 7))).astype(np.float32), "w_fc")]
+    nodes = [h.make_node("Conv", ["x", "w_stem"], ["s"], name="stem", strides=[2, 2], pads=[1, 1, 1, 1]),
+             h.make_node("HardSigmoid", ["s"], ["hs"], name="stem_hsig", alpha=1 / 6, beta=0.5),
+             h.make_node("Mul", ["s", "hs"], ["a"], name="stem_hswish"),
+             h.make_node("Conv", ["a", "w_dw"], ["d"], name="dw", group=4, pads=[1, 1, 1, 1]),
+             h.make_node("Relu", ["d"], ["r"], name="relu"), h.make_node("Conv", ["r", "w_pw"], ["p"], name="pw"),
+             h.make_node("GlobalAveragePool", ["p"], ["g"], name="gap"),
+             h.make_node("Flatten", ["g"], ["f"], axis=1, name="flat"), h.make_node("MatMul", ["f", "w_fc"], ["out"], name="fc")]
+    if not names:
+        for n in nodes:
+            n.name = ""
+    graph = h.make_graph(nodes, "stem", [h.make_tensor_value_info("x", T.FLOAT, ["n", 3, 112, 112])],
+                         [h.make_tensor_value_info("out", T.FLOAT, ["n", 7])], initializer=inits)
+    model = h.make_model(graph, opset_imports=[h.make_opsetid("", 13)])
+    model.ir_version = 10
+    onnx.save(model, str(path))
+    return path
+
+
+def test_the_stem_is_every_node_through_the_first_depthwise_conv(tmp_path):
+    from edgewatch.emotion.quantize import _stem_nodes
+
+    assert _stem_nodes(_stem_graph(tmp_path / "m.onnx")) == ["stem", "stem_hsig", "stem_hswish", "dw"]
+
+
+def test_a_stem_without_a_depthwise_conv_or_node_names_is_refused(tmp_path):
+    from edgewatch.emotion.quantize import _stem_nodes
+
+    with pytest.raises(ValueError, match="depthwise"):
+        _stem_nodes(_float_graph(tmp_path / "f.onnx"))
+    with pytest.raises(ValueError, match="name"):
+        _stem_nodes(_stem_graph(tmp_path / "unnamed.onnx", names=False))
+
+
+def test_mobilenetv3_small_int8_keeps_its_stem_float_and_quantizes_the_rest(tmp_path):
+    """MobileNetV3-Small's stem has one channel whose range swamps the int8 scale of the rest (docs/VISION_BENCH.md),
+    so the int8 copy keeps the stem conv, its HardSwish and the first depthwise conv in float."""
+    from edgewatch.decision.laya_onnx import _onnx
+
+    faces = np.random.default_rng(1).integers(0, 256, (16, 48, 48), dtype=np.uint8)
+    dst = quantize_int8(CLASSIFIERS["mobilenetv3_small"], _stem_graph(tmp_path / "float.onnx"), tmp_path / "int8.onnx",
+                        faces)
+    graph = _onnx().load(str(dst)).graph
+    dequantized = {o for n in graph.node if n.op_type == "DequantizeLinear" for o in n.output}
+    assert [n.input[1] in dequantized for n in graph.node if n.op_type == "Conv"] == [False, False, True]
+
+
+def test_an_unnamed_stem_is_named_before_it_is_kept_float(tmp_path):
+    """quant_pre_process inlines MobileNetV3's HardSwish into a HardSigmoid and a Mul without names, so nodes are
+    named before any is excluded by name."""
+    from edgewatch.decision.laya_onnx import _onnx
+
+    faces = np.random.default_rng(1).integers(0, 256, (16, 48, 48), dtype=np.uint8)
+    src = _stem_graph(tmp_path / "float.onnx", names=False)
+    graph = _onnx().load(str(quantize_int8(CLASSIFIERS["mobilenetv3_small"], src, tmp_path / "int8.onnx", faces))).graph
+    dequantized = {o for n in graph.node if n.op_type == "DequantizeLinear" for o in n.output}
+    assert [n.input[1] in dequantized for n in graph.node if n.op_type == "Conv"] == [False, False, True]
+    stem = [n for n in graph.node if n.op_type in ("HardSigmoid", "Mul")]
+    assert len(stem) == 2 and not any(i in dequantized for n in stem for i in n.input)   # the HardSwish stays float
+
+
 # ---------------------------------------------------------------- the fine-tuned float graph, checked before quantizing
 
 MNV3, ENL0 = CLASSIFIERS["mobilenetv3_small"], CLASSIFIERS["efficientnet_lite0"]

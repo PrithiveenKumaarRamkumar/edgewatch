@@ -15,18 +15,33 @@ vision:
                 mobilefacenet, mobilefacenet_int8, hsemotion_b0]
   # key@threshold: the same detector with its score threshold overridden (WIDER only; speed ignores it).
   # The int8 YuNet scored the test face 0.89, under YuNet's 0.9 operating threshold.
-  detectors: [yunet, yunet_int8, "yunet_int8@0.5", mediapipe, ultraface, retinaface, yoloface]
+  # yunet@0.7 and retinaface@0.7: the pair the recommendation compares (docs/VISION_BENCH.md, question 1).
+  detectors: [yunet, "yunet@0.7", yunet_int8, "yunet_int8@0.5", mediapipe, ultraface, retinaface, "retinaface@0.7",
+              yoloface]
   person: [yolov8n_hailo_640, yolov8n_640, yolov8n_320]
   threads: [1, 2, 4]
   detector_sides: [320, 640]           # ultraface and yoloface take a fixed input: their native size only
   timing: {warmup: 20, min_runs: 200, min_seconds: 5, max_seconds: 60}
   accuracy: {batch: 64}
-  wider: {limit: null}                 # e.g. 200 for a quick look; null = all 3,226 validation images
+  wider:
+    limit: null                        # e.g. 200 for a quick look; null = all 3,226 validation images
+    min_face_px: 34                    # recall by WIDER attribute counts faces at least this big in IRO's 640x480
+                                       # frame (the pipeline's min_face_px), in each detector's own pixels
   e2e:
-    configs: [configs/emotion.yaml, configs/emotion_fer.yaml, configs/vision/yunet_mobilefacenet.yaml,
+    configs: [configs/emotion.yaml, configs/emotion_fer.yaml, configs/vision/yunet07_ferplus.yaml,
+              configs/vision/retinaface07_ferplus.yaml, configs/vision/yunet_mobilefacenet.yaml,
               configs/vision/ultraface_mini_xception.yaml, configs/vision/retinaface_efficientnet_lite0.yaml,
               configs/vision/retinaface_hsemotion.yaml, configs/vision/yoloface_mobilenetv3_small.yaml]
     clips: [data/vision_bench/clips/faces_640x480.mp4, data/vision_bench/clips/eldercare_640x480.mp4]
     max_sides: [320, 640]              # the ultraface and yoloface configs run once, at their native size
     person_check: {configs: [configs/emotion.yaml, configs/emotion_fer.yaml], model: yolov8n_320, every_s: 0.5}
+    # Real time: each clip played at IRO's 30 fps whatever its own rate (the faces clip is 15 fps), the frames the
+    # pipeline is too late for skipped as from a live camera, so the CPU is what IRO's camera costs: the proposal, its
+    # equal candidate and IRO's profile today, at each thread count (OpenCV's, and the ONNX Runtime face detector's).
+    # About 8 min: 80 s of the two clips per config and thread count.
+    realtime:
+      configs: [configs/vision/yunet07_ferplus.yaml, configs/vision/retinaface07_ferplus.yaml, configs/emotion_fer.yaml]
+      opencv_threads: [1, 2]
+      min_face_px: 34
+      max_side: 320
   pi: {anchor: yolov8n_640, anchor_threads: 4, band: 0.5}

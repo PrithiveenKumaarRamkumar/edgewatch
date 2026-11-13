@@ -27,6 +27,7 @@ from .onnx_classifier import preprocess_spec
 _PAIRS = (("mini_xception", "mini_xception_int8"), ("mobilenetv3_small", "mobilenetv3_small_int8"),
           ("efficientnet_lite0", "efficientnet_lite0_int8"))
 FINE_TUNED = ("mobilenetv3_small", "efficientnet_lite0")   # trained by scripts/train_fer_cnn.py, with a sidecar
+FLOAT_STEM = ("mobilenetv3_small",)    # int8 copies whose stem stays float (_stem_nodes)
 TOLERANCE_POINTS = 1.0
 
 
@@ -89,7 +90,7 @@ def check_float(spec: ClassifierSpec, src: Path, data, threads: int = 4, batch: 
 
 def quantize_int8(spec: ClassifierSpec, src: Path, dst: Path, faces: np.ndarray) -> Path:
     """Write a static QDQ int8 copy of the float graph `src` to `dst`, calibrated on `faces` as the spec
-    preprocesses them (one face per calibration row)."""
+    preprocesses them (one face per calibration row). A FLOAT_STEM model keeps its stem float."""
     from .. import winrt
 
     winrt.import_onnxruntime()
@@ -113,9 +114,48 @@ def quantize_int8(spec: ClassifierSpec, src: Path, dst: Path, faces: np.ndarray)
     with tempfile.TemporaryDirectory() as tmp:
         pre = Path(tmp) / "pre.onnx"
         quant_pre_process(str(src), str(pre), skip_symbolic_shape=True)  # symbolic needs sympy
+        _name_nodes(pre)                       # nodes stay float by name, and pre-processing leaves some unnamed
+        float_nodes = _infinite_pads(pre) + (_stem_nodes(pre) if spec.key in FLOAT_STEM else [])
         quantize_static(str(pre), str(dst), Reader(), quant_format=QuantFormat.QDQ, per_channel=True,
-                        nodes_to_exclude=_infinite_pads(pre))
+                        nodes_to_exclude=float_nodes)
     return dst
+
+
+def _name_nodes(path: Path) -> None:
+    """Give every unnamed node of the graph at `path` a unique name, in place. quant_pre_process inlines functions
+    (each of MobileNetV3's HardSwishes becomes a HardSigmoid and a Mul) into nodes without names, and
+    nodes_to_exclude matches by name: an empty name would exclude every unnamed node at once."""
+    import onnx
+
+    model = onnx.load(str(path))
+    used = {n.name for n in model.graph.node if n.name}
+    unnamed = [(i, n) for i, n in enumerate(model.graph.node) if not n.name]
+    for i, n in unnamed:
+        name = f"{n.op_type}_{i}"
+        while name in used:
+            name += "_"
+        n.name = name
+        used.add(name)
+    if unnamed:
+        onnx.save(model, str(path))
+
+
+def _stem_nodes(path: Path) -> list[str]:
+    """Every node through the graph's first depthwise convolution (a Conv with group > 1): a MobileNet's stem
+    convolution, its activation and the depthwise convolution that reads it. In MobileNetV3-Small one stem channel
+    reaches |x| 385 against a median of 4.4, so a shared int8 scale (a step of 3.0) erases 9 of the 16 channels and
+    the int8 copy answers at chance; with these nodes float it keeps 63.4% against fp32's 65.2% (docs/VISION_BENCH.md).
+    ValueError when there is no depthwise convolution, or a stem node has no name to exclude it by."""
+    import onnx
+
+    nodes = onnx.load(str(path)).graph.node
+    for i, n in enumerate(nodes):
+        if n.op_type == "Conv" and next((a.i for a in n.attribute if a.name == "group"), 1) > 1:
+            stem = [m.name for m in nodes[:i + 1]]
+            if not all(stem):
+                raise ValueError(f"{Path(path).name}: a stem node has no name, so it cannot be kept float")
+            return stem
+    raise ValueError(f"{Path(path).name}: no depthwise Conv (group > 1), so no stem to keep float")
 
 
 def _infinite_pads(path: Path) -> list[str]:

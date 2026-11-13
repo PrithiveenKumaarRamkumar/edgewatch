@@ -9,16 +9,24 @@ from pathlib import PureWindowsPath
 
 from ..emotion.catalog import CLASSIFIERS, DETECTORS
 from ..emotion.classifier import FERPLUS_LABELS
-from .vision_metrics import WIDTH_LABELS
+from .vision_metrics import ATTRIBUTE_GROUPS, WIDTH_LABELS
 
 PHASES = ("prepare", "accuracy", "speed", "detectors", "person", "e2e", "report")
 NOT_RUN = "not run"
 NEEDS_PI = "needs the Pi run"
 OTHER_LOAD_FLAG_PCT = 25.0      # other processes' CPU, as % of the whole machine, from which a timed row is flagged
+THROTTLED_NOW = 0xF             # `vcgencmd get_throttled` bits 0-3: under-voltage, clock capped, throttled, soft temp limit
+THROTTLED_SINCE_BOOT = 0xF0000  # bits 16-19: the same four, sticky since boot
 FLAG_NOTE = ("Every timed loop (each speed row, each end-to-end run) records the power, the CPU frequency and the CPU "
              "use around itself, its own process's and the whole machine's; its Flag column says \"battery\" when it ran "
              f"on battery and \"other load N%\" when other processes used {OTHER_LOAD_FLAG_PCT:.0f}% of the machine or "
-             "more. Rerun flagged rows on AC power on a quiet machine.")
+             "more. On a Pi each loop also records the real ARM clock before and after it (`vcgencmd measure_clock "
+             "arm`, arm_mhz in vision_results.json) and `vcgencmd get_throttled` before and after it. The Flag column "
+             "says \"throttled 0x…\" when the firmware reported under-voltage, a capped clock, throttling or its soft "
+             "temperature limit at the end of the loop, and \"throttled during 0x…\" when such an episode began and "
+             "ended inside it (a since-boot bit that was clear before the loop). A since-boot bit already set before a "
+             "loop cannot show a repeat inside it. Rerun flagged rows on AC power (on a Pi: its own supply, cooled) on "
+             "a quiet machine.")
 COLOUR = "not ruled out: colour models scored on a grey test set"
 MINI_XCEPTION = ("Mini-Xception's published 66% was chosen on PublicTest+PrivateTest, so its PrivateTest score here "
                  "is slightly optimistic.")
@@ -27,6 +35,9 @@ RANK_NOTE = ("Ranks are by macro-F1 within each label set; there is no combined 
 DETECTOR_DATA = {"yunet": "WIDER FACE", "ultraface": "WIDER FACE", "retinaface": "WIDER FACE", "yoloface": "WIDER FACE",
                  "mediapipe": "Google's own data, per its model card"}          # by DetectorSpec.kind
 PERSON_TERMS = ("COCO", "AGPL-3.0 (Ultralytics)")                               # YOLOv8n: trained on, licence
+ATTRIBUTE_LABELS = {"all": "All kept", "clean": "Clean", "pose_atypical": "Turned", "occlusion_partial": "Partly hidden",
+                    "occlusion_heavy": "Heavily hidden", "illumination_extreme": "Extreme light", "blur_heavy": "Heavy blur",
+                    "expression_exaggerated": "Exaggerated expression"}             # vision_metrics.ATTRIBUTE_GROUPS
 TRAINING_DATA = (
     ("FER2013", "no explicit licence (Kaggle competition data built from web-scraped images; research use; kept in "
                 "data/ only)"),
@@ -80,13 +91,37 @@ def _why(results: dict, name: str) -> str:
     return f"{NOT_RUN}: {p['not_run']}" if p.get("not_run") else f"{NOT_RUN} (the {name} phase)"
 
 
+def _bits(value) -> int | None:
+    try:
+        return int(str(value), 16)
+    except ValueError:
+        return None
+
+
+def _throttled(loop: dict) -> str | None:
+    """'throttled 0x…' when `vcgencmd get_throttled` has a current-state bit set at the end of the loop; 'throttled
+    during 0x…' when a since-boot bit clear before the loop is set after it: an episode that ended inside it."""
+    after, before = _bits(loop.get("throttled")), _bits(loop.get("throttled_before"))
+    if after is None:
+        return None
+    if after & THROTTLED_NOW:
+        return f"throttled {loop['throttled']}"
+    if before is not None and after & THROTTLED_SINCE_BOOT & ~before:
+        return f"throttled during {loop['throttled']}"
+    return None
+
+
 def _flag(loop: dict | None) -> str:
-    """What made a timed loop's numbers doubtful: battery power, or other load of OTHER_LOAD_FLAG_PCT or more."""
+    """What made a timed loop's numbers doubtful: battery power, other load of OTHER_LOAD_FLAG_PCT or more, or a Pi
+    throttled at its end or during it."""
     loop = loop or {}
     flags = ["battery"] if loop.get("on_ac") is False else []
     other = loop.get("other_cpu_pct")
     if other is not None and other >= OTHER_LOAD_FLAG_PCT:
         flags.append(f"other load {other:.0f}%")
+    throttled = _throttled(loop)
+    if throttled:
+        flags.append(throttled)
     return "; ".join(flags) or "–"
 
 
@@ -277,7 +312,8 @@ def _classifiers(r: dict) -> list[str]:
                                           for f in ("mean_top_p", "mean_norm_entropy", "ece"))])
         lines += _table(headers, rows)
         lines += ["", _rank_note(acc)]
-        lines += ["", "Score quality (Laya reads the whole score list; the decider gates on a 45% top probability):", ""]
+        lines += ["", "Score quality (Laya reads the whole score list; IRO's decider acts on an emotion a face has held for "
+                  "1 s at a confidence of 0.5 or more, and its reflexes need 0.55, per iro-autonomy/configs/iro.toml):", ""]
         lines += _table(["Model", "FER2013 mean top p", "FER2013 norm. entropy", "FER2013 ECE", "FER+ mean top p",
                          "FER+ norm. entropy", "FER+ ECE"], quality)
         lines += ["", "- Normalised entropy: each face's entropy over the classes divided by ln(classes), averaged: 0 "
@@ -354,6 +390,26 @@ def _int8_recall(x: dict, runs: list[dict]) -> str:
     return f"{100 * (_overall(x['bins']) - _overall(fp['bins'])):+.1f} pp recall"
 
 
+def _attributes(det: dict, runs: list[dict]) -> list[str]:
+    """Recall by WIDER attribute over the faces the pipeline would keep, for the runs that measured it."""
+    measured = [x for x in runs if x.get("attributes") and not _status(x)]
+    if not measured:
+        return []
+    rows = []
+    for x in measured:
+        threshold, groups = x.get("score_threshold"), x["attributes"]
+        cells = [f"{_pct(groups[g]['recall'])} ({groups[g]['n']})" if (groups.get(g) or {}).get("n") else "–"
+                 for g in ATTRIBUTE_GROUPS]
+        rows.append([_detector_label(x), _size(x.get("max_side")), "–" if threshold is None else f"{threshold:g}",
+                     _num(x.get("attributes_min_px"), 0), *cells])
+    return ["", f"Recall by WIDER attribute, over the faces the pipeline would keep: at least {det.get('min_face_px')} px "
+                "(min_face_px) in IRO's 640×480 frame, which is the Min face px column in the pixels each detector read "
+                "(n in brackets). Clean: sharp or normally blurred, normal light, nothing covering the face, a typical "
+                "pose. Turned: an atypical pose.", "",
+            *_table(["Detector", "Detect size", "Score threshold", "Min face px",
+                     *(ATTRIBUTE_LABELS[g] for g in ATTRIBUTE_GROUPS)], rows)]
+
+
 def _detectors(r: dict) -> list[str]:
     det = _phase(r, "detectors")
     runs, spd = det.get("runs") or [], _phase(r, "speed").get("detectors") or {}
@@ -375,6 +431,7 @@ def _detectors(r: dict) -> list[str]:
             rows.append([_detector_label(x), _size(x.get("max_side")), "–" if threshold is None else f"{threshold:g}",
                          *cells, _pct(_overall(bins)), _num(x.get("fp_per_image"), 3), _int8_recall(x, runs)])
         lines += _table(headers, rows)
+        lines += _attributes(det, runs)
     else:
         lines.append(f"WIDER FACE: {_why(r, 'detectors')}")
     lines.append("")
@@ -431,6 +488,41 @@ def _e2e(r: dict) -> list[str]:
     runs = _phase(r, "e2e").get("runs") or []
     if not runs:
         return [_why(r, "e2e")]
+    lines = _e2e_throughput([x for x in runs if not x.get("realtime")])
+    return lines + _e2e_realtime([x for x in runs if x.get("realtime")])
+
+
+def _e2e_realtime(runs: list[dict]) -> list[str]:
+    if not runs:
+        return []
+    headers = ["Config", "Clip", "Detect max side", "OpenCV threads", "min_face_px", "Frames read", "Frames skipped",
+               "CPU % (100 = one core)", "CPU ms per camera frame", "Detector p50 ms", "Emotion p50 ms", "Flag"]
+    rows = []
+    for x in sorted(runs, key=lambda x: (x["config"], x["clip"], x.get("opencv_threads") or 0)):
+        cells = [PureWindowsPath(x["config"]).stem, PureWindowsPath(x["clip"]).stem, _size(x.get("max_side")),
+                 _known(x.get("opencv_threads")), _known(x.get("min_face_px"))]
+        if _status(x):
+            rows.append([*cells, _status(x), *["–"] * (len(headers) - len(cells) - 1)])
+            continue
+        seen, cpu, wall = x["frames"] + (x.get("dropped") or 0), x.get("cpu_s"), x.get("wall_s")
+        rows.append([*cells, x["frames"], x.get("dropped") or 0,
+                     _num(100 * cpu / wall, 0) if cpu is not None and wall else "–",
+                     _num(1000 * cpu / seen, 2) if cpu is not None and seen else "–",
+                     _num((x.get("detector_ms") or {}).get("p50"), 2), _num((x.get("emotion_ms") or {}).get("p50"), 2),
+                     _flag(x.get("loop"))])
+    return ["", "Real time, as IRO's camera delivers frames: each clip played at 30 fps, IRO's camera rate, whatever its "
+                "own rate (a 15-fps clip plays at twice its speed), with the same settings, and a frame the pipeline is "
+                "too late for skipped, as from a live camera. CPU % is the pipeline's process "
+                "over the clip (100 = one core); CPU ms per camera frame spreads that CPU time over every frame of the "
+                "clip, read or skipped. It includes decoding the file, skipped frames too, and leaves out the "
+                "dashboard's HTTP API, which the benchmark does not start. The thread count is OpenCV's (YuNet) and the "
+                "ONNX Runtime face detector's (RetinaFace); MediaPipe keeps its own threads, and the emotion model its "
+                "1.", "", *_table(headers, rows)]
+
+
+def _e2e_throughput(runs: list[dict]) -> list[str]:
+    if not runs:
+        return []
     base = {(x["config"], x["clip"], x.get("max_side")): x for x in runs if x.get("person") is None and not _status(x)}
     headers = ["Config", "Clip", "Detect max side", "Person check", "Frames", "ms / frame", "fps", "CPU % (100 = one core)",
                "Detector p50 ms", "Emotion p50 ms", "Person p50 ms", "Check cost ms / frame", "Flag"]

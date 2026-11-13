@@ -46,6 +46,7 @@ from .vision_report import PHASES, pi_model, render
 from .vision_speed import count_params, detector_ecfg, measure
 
 NATIVE = ("ultraface", "yoloface")      # fixed-input detectors: detect_max_side does not apply
+IRO_FRAME_HW = (480, 640)               # IRO's camera frame (iro-perception.service), where min_face_px applies
 DEMO_SAMPLES = "data/demo/samples.jsonl"
 FACES_CLIP = "faces_640x480.mp4"
 CLIP_SOURCES = {FACES_CLIP: ["handoff/assets/faces_test.mp4"],
@@ -376,7 +377,8 @@ def phase_detectors(settings, vcfg, results, out) -> dict:
     if not (gt_path.exists() and images.is_dir()):
         return {"not_run": f"{root} has no WIDER FACE validation set: run the prepare phase", "face_widths": widths}
     gt = read_wider_gt(gt_path)
-    limit = (vcfg.get("wider") or {}).get("limit")
+    wcfg = vcfg.get("wider") or {}
+    limit, min_face_px = wcfg.get("limit"), wcfg.get("min_face_px")
     threads = max(vcfg["threads"])
 
     def evaluate(key, side, threshold):
@@ -385,7 +387,10 @@ def phase_detectors(settings, vcfg, results, out) -> dict:
             ecfg["score_threshold"] = threshold
         det = make_detector(ecfg, models_dir)
         try:   # the threshold the detector used: the variant's, else its own default
-            return {**evaluate_detector(det, images, gt, limit), "score_threshold": getattr(det, "score_threshold", None)}
+            # the pipeline's min_face_px is in IRO's 640x480 frame; recall by attribute counts in the detector's pixels
+            floor = None if min_face_px is None else float(min_face_px) * det.input_scale(*IRO_FRAME_HW)
+            return {**evaluate_detector(det, images, gt, limit, min_px=floor),
+                    "score_threshold": getattr(det, "score_threshold", None)}
         finally:
             getattr(det, "close", lambda: None)()
 
@@ -401,7 +406,7 @@ def phase_detectors(settings, vcfg, results, out) -> dict:
             runs.append({"detector": name, "key": key, "threshold": threshold, "max_side": side, **r})
             print(f"  {name} side={side}: " + (f"{r['faces']} faces, FP/image {r['fp_per_image']:.3f}" if "faces" in r
                                                else str(r)), flush=True)
-    return {"images_total": len(gt), "limit": limit, "runs": runs, "face_widths": widths}
+    return {"images_total": len(gt), "limit": limit, "min_face_px": min_face_px, "runs": runs, "face_widths": widths}
 
 
 def _imread(path) -> np.ndarray:
@@ -458,30 +463,42 @@ def phase_e2e(settings, vcfg, results, out) -> dict:
     if not any(c.exists() for c in clips):
         return {"not_run": f"none of the clips exists ({', '.join(map(str, clips))}): run the prepare phase"}
     check = e.get("person_check") or {}
+    rt = e.get("realtime") or {}         # real time: each clip at IRO's 30 fps, at each thread count
     plan = [(c, None) for c in e["configs"]] + [(c, check) for c in check.get("configs", [])]
     runs = []
+
+    def native(config) -> bool:          # a fixed input: run once, at its native size
+        return _safe(lambda: _e2e_ecfg(settings, config).get("detector", "yunet")) in NATIVE
+
+    def one(config, clip, row: dict, pc, name: str, **kw) -> dict:
+        try:
+            missing = _e2e_missing(settings, config, clip, pc, yolo_dir)
+        except Exception as ex:  # an unreadable config is that run's error; the phase goes on
+            return {**row, "error": f"{type(ex).__name__}: {ex}"}
+        if missing:
+            return {**row, "missing": missing}
+        person = yolo_dir / PERSON[pc["model"]].name if pc else None
+        r = _try(lambda: run_pipeline(settings.path(config), clip, settings.root, out / "e2e" / name, row["max_side"],
+                                      person, row["every_s"] or 0.5, **kw))
+        print(f"  {name}: " + (str(r) if r.get("error") else f"{r.get('ms_per_frame')} ms/frame, {r.get('fps')} fps"
+                                + (f", {r['cpu_s']} s CPU" if r.get("cpu_s") is not None else "")), flush=True)
+        return {**r, **row}
+
     for clip in clips:
         for config, pc in plan:
-            kind = _safe(lambda: _e2e_ecfg(settings, config).get("detector", "yunet"))
-            for side in ([None] if kind in NATIVE else e["max_sides"]):   # a fixed input: once, at its native size
-                every = float(pc.get("every_s", 0.5)) if pc else None
+            for side in ([None] if native(config) else e["max_sides"]):
                 row = {"config": str(config), "clip": str(clip), "max_side": side,
-                       "person": pc["model"] if pc else None, "every_s": every}
-                try:
-                    missing = _e2e_missing(settings, config, clip, pc, yolo_dir)
-                except Exception as ex:  # an unreadable config is that run's error; the phase goes on
-                    runs.append({**row, "error": f"{type(ex).__name__}: {ex}"})
-                    continue
-                if missing:
-                    runs.append({**row, "missing": missing})
-                    continue
-                person = yolo_dir / PERSON[pc["model"]].name if pc else None
+                       "person": pc["model"] if pc else None, "every_s": float(pc.get("every_s", 0.5)) if pc else None}
                 name = f"{Path(config).stem}-{clip.stem}-{side or 'native'}" + ("-person" if pc else "")
-                r = _try(run_pipeline, settings.path(config), clip, settings.root, out / "e2e" / name, side, person,
-                         every or 0.5)
-                runs.append({**r, **row})
-                print(f"  {name}: "
-                      + (str(r) if r.get("error") else f"{r.get('ms_per_frame')} ms/frame, {r.get('fps')} fps"), flush=True)
+                runs.append(one(config, clip, row, pc, name))
+        for config in rt.get("configs", []):
+            side = None if native(config) else rt.get("max_side", 320)
+            for t in rt.get("opencv_threads", [1]):
+                row = {"config": str(config), "clip": str(clip), "max_side": side, "person": None, "every_s": None,
+                       "realtime": True, "opencv_threads": t, "min_face_px": rt.get("min_face_px")}
+                name = f"{Path(config).stem}-{clip.stem}-{side or 'native'}-realtime-{t}t"
+                runs.append(one(config, clip, row, None, name, realtime=True, opencv_threads=t,
+                                min_face_px=rt.get("min_face_px")))
     return {"runs": runs}
 
 

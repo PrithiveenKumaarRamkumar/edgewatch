@@ -191,11 +191,21 @@ is recall / precision: the share of true faces caught, then the share of calls t
 - Slowdowns of 2–3× on a CPU with fast int8 instructions point as much at the default static-QDQ recipe
   (`quantize.py`) as at int8 itself, and the Pi run would inherit that recipe.
 - YuNet int8 shifts its scores and needs threshold 0.5, which gives 0.83 false positives per image.
-- **C5's int8 copy is broken: 17.0% accuracy.**
+- **C5's int8 copy was broken in the main run: 17.0% accuracy.**
   - Cause: one channel of the first convolution reaches |x| 384.6 while the median channel sits near 4.4. The
     single int8 scale then has a step of 3.0, which erases 9 of the 16 channels at layer 1.
-  - Fix, measured: keeping those first 4 nodes in float restores 63.4% on 1,000 PublicTest faces (fp32 65.2%).
-  - It is not applied yet (section 5).
+  - **Fixed on 2026-11-13** (section 5): `quantize.py` now keeps the stem in float (the first convolution, its
+    HardSwish and the first depthwise convolution), and the copy was rebuilt.
+  - **Rerun:** fp32 and int8 side by side, laptop on AC, 9–13% other load (`c5-int8-stem-float/`):
+    - accuracy: int8 64.6% FER2013 and 65.3% FER+, against fp32's 67.3% and 68.5%, so −2.7 and −3.2 points;
+      on 1,000 PublicTest faces 63.4% (fp32 65.2%, the old copy 17.5%);
+    - ECE: int8 0.028 / 0.032 (fp32 0.030 / 0.035);
+    - speed: int8 is slower, 4.70 / 3.52 / 3.61 ms at 1 / 2 / 4 threads against fp32's 1.51 / 1.58 / 1.95 ms.
+  - **The rerun was short, so it ran in the laptop's turbo window.**
+    - Compare its int8 and fp32 times with each other only. Its fp32 times are not comparable with the main run's
+      sustained 2.03 / 3.44 / 3.60 ms.
+    - Its own Pi factor (2.87, anchor timed at 69 ms) is not comparable either. Ignore the Pi estimates in its
+      `report.md`; the main run's 1.41 stands.
 
 ### Person detector and the whole pipeline
 
@@ -243,8 +253,8 @@ is recall / precision: the share of true faces caught, then the share of calls t
      - 40 px limits the reach to 1.7 m with a 70° lens (0.84 m with 110°); 34 px reaches 2.0 m (0.99 m with
        110°).
      - FER-Plus loses about 1.5 points at 34 px. Below about 28 px it cannot read faces.
-     - `configs/emotion.yaml`'s comment "smaller faces are tracked but not read" is wrong: they are dropped
-       before tracking.
+     - Smaller faces are dropped before tracking, not "tracked but not read" as `configs/emotion.yaml`'s comment
+       said until 2026-11-13.
    - **The reach figures assume a 15 cm face.** WIDER-style boxes and children's faces are narrower, so they are
      about 10% optimistic.
    - **Detection size stays 320 px.** Detecting at 640 px with a wide lens finds 17-px faces that the classifier
@@ -310,7 +320,8 @@ Memory does not separate the vision models: each peaks at 0.16 GB or less on its
 ## 4. What waits
 
 - **The Pi run.** It measures the YuNet, MediaPipe and int8 speeds, real 1- and 2-thread latencies, real-time CPU
-  and memory on Linux. Four fixes come first (section 5).
+  and memory on Linux. The four fixes it needed first are done (section 5). The user plans to run it on
+  2026-11-13 and to answer section 7 from it.
 - **A colour test set.** It decides C7 and C8, and checks the grey models on IRO's own colour frames. A labelled
   clip of the user is one option; ask before turning on any camera.
 - **A no-person room recording at YuNet 0.7 against 0.9.** It counts faces that "enter" from photos, a TV or
@@ -323,24 +334,60 @@ Memory does not separate the vision models: each peaks at 0.16 GB or less on its
 
 ## 5. Pi runbook
 
-**Before going to the Pi** (on the laptop, as a small reviewed change in this branch):
-1. **Peak memory on Linux.** `vision_speed.peak_rss_mb` reads `ru_maxrss`. On Linux, exec carries the parent's
-   high-water mark into the child, so every model would look at least as large as the benchmark's parent.
-   Read `VmHWM` from `/proc/self/status` instead; it starts fresh at exec. This laptop's figures are not
+**Before going to the Pi: done on 2026-11-13**, the user having said yes (section 7, question 4). Each fix has
+tests; the suite is 278 passed, 3 skipped. A fresh reviewer then checked the change (verdict: ready with fixes), and
+its findings are fixed.
+1. **Peak memory on Linux.** `vision_speed.peak_rss_mb` read `ru_maxrss`. On Linux, exec carries the parent's
+   high-water mark into the child, so every model would have looked at least as large as the benchmark's parent.
+   It now reads `VmHWM` from `/proc/self/status`, which starts fresh at exec. This laptop's figures are not
    affected: Windows' peak working set belongs to each process.
-2. **C5's int8 copy.** Keep MobileNetV3-Small's stem (the first convolution, its HardSwish and the first depthwise
-   convolution) in float in `src/edgewatch/emotion/quantize.py`, with a test. Rebuild it and rerun its rows.
-3. **Real-time end-to-end rows.** Today the e2e decodes clips as fast as the pipeline runs (`realtime_files=false`),
-   so it measures throughput, not the CPU a 30-fps camera costs. Add rows that play the clips at 30 fps and record
-   CPU %, at 1 and 2 OpenCV threads, with `min_face_px` 34. Also include YuNet 0.7 + FER-Plus, which was not in
-   the benchmark's e2e list.
+2. **C5's int8 copy.** `quantize.py` keeps MobileNetV3-Small's stem (the first convolution, its HardSwish and the
+   first depthwise convolution) in float; the copy is rebuilt and its rows rerun (section 2, int8).
+   - Pre-processing inlines each HardSwish into a HardSigmoid and a Mul without names. ONNX Runtime excludes nodes
+     by name, so an empty name would exclude every unnamed node at once. `quantize.py` now names every node first,
+     so only the stem stays float. The earlier experiment passed two empty names, which kept all 19 inlined
+     HardSwishes float; it reached the same 63.4%.
+3. **Real-time end-to-end rows** (`e2e.realtime` in `configs/bench_vision.yaml`, about 8 minutes):
+   - each clip plays at IRO's 30 fps, and a frame the pipeline is too late for is skipped, as from a live camera;
+   - CPU % and CPU ms per camera frame come from the pipeline process's own CPU time over the clip:
+     - it includes decoding the file, skipped frames too (about 1 ms a frame on the laptop), and the first
+       frames' warm-up;
+     - it leaves out the dashboard's HTTP API and IRO's 10 Hz polling of it, which the benchmark does not start;
+   - at 1 and 2 threads, with `min_face_px` 34, for YuNet 0.7 + FER-Plus (`configs/vision/yunet07_ferplus.yaml`,
+     also added to the throughput rows) and IRO's profile today (MediaPipe + FER-Plus). For MediaPipe the thread
+     count sets OpenCV's threads only, not MediaPipe's own.
+   - **Claude's calls:**
+     - RetinaFace 0.7 + FER-Plus (`configs/vision/retinaface07_ferplus.yaml`) is added too, since question 1
+       leaves RetinaFace to the Pi run.
+     - The thread count also sets the ONNX Runtime detector's threads (`detector_threads`), which is RetinaFace's
+       equivalent of YuNet's OpenCV threads. If RetinaFace is chosen, IRO's settings need
+       `emotion.detector_threads=1` as well, to match its 1-thread row.
+     - The faces clip is 15 fps, so a new `camera.file_fps` plays a file at 30 fps whatever its own rate. It is off
+       by default, and nothing else changes.
+   - **First check on the laptop**, YuNet 0.7 + FER-Plus on the faces clip. This is a functional check, not a
+     result, and it was not saved: two 14.5-s runs back to back, on AC, with 22% and 13% other load, so probably
+     in the turbo window.
+     - at 1 thread: 68% of a core, 22.6 CPU ms per camera frame, 5 of 435 frames skipped;
+     - at 2 threads: 118%, 39.3 ms, none skipped.
+     - That is close to the review's 22.5 and 35.2 CPU ms per frame. The reviewer's own 1-thread rerun gave 72%
+       and 24.2 ms, with 11% other load.
 4. **Small fixes:**
-   - the generated report's "the decider gates on a 45% top probability" (`vision_report.py`), which is Laya's
-     scene gate;
-   - `configs/emotion.yaml`'s `min_face_px` comment;
-   - recall by WIDER attribute in the report (`read_wider_gt` already parses them);
-   - optionally, the CPU's real clock around each timed loop (`vcgencmd measure_clock arm` on the Pi). The Flag
-     column could not see this laptop's sustained-clock drop.
+   - The report's score-quality line now names IRO's emotion gates (the decider at 0.5 held 1 s, the reflexes at
+     0.55) instead of Laya's 45% scene gate.
+   - `configs/emotion.yaml`'s comment now says a face smaller than `min_face_px` is dropped before tracking.
+   - The report gives recall by WIDER attribute over the faces the pipeline would keep:
+     - `wider.min_face_px` 34 in IRO's frame, converted to each detector's pixels;
+     - all of them, then clean, turned, partly or heavily hidden, extreme light, heavy blur and exaggerated
+       expression.
+     - The table appears on the next `detectors` run. No committed run has it, and the Pi phases skip `detectors`
+       unless the Pi's OpenCV differs. `detectors` now also lists `yunet@0.7` and `retinaface@0.7`, the pair that
+       question 1 compares.
+   - Each timed loop records the Pi's real ARM clock before and after (`vcgencmd measure_clock arm`).
+   - Each timed loop also reads `vcgencmd get_throttled` before and after. The Flag column says:
+     - "throttled 0x…" when a current-state bit is set at the end of the loop;
+     - "throttled during 0x…" when a since-boot bit was clear before the loop and is set after it, an episode
+       that ended inside it.
+     - A since-boot bit already set before a loop cannot show a repeat inside it.
 
 **On the Pi:**
 - **Power and cooling:** the official 27 W (5 V, 5 A) supply and an active cooler. IRO currently runs on a phone
@@ -352,7 +399,8 @@ Memory does not separate the vision models: each peaks at 0.16 GB or less on its
 - **What to copy:** `models/emotion/`, `models/yolo/yolov8n_640.onnx`, `models/yolo/yolov8n_320.onnx`,
   `data/vision_bench/clips/`, `data/vision_bench/speed/` and `data/demo/`, into the same paths under
   `~/vision-bench/edgewatch/`. Add `data/vision_bench/wider/` if the detectors phase reruns (see the OpenCV note
-  below).
+  below). `models/emotion/` holds the rebuilt C5 int8 copy, which exists only on this laptop: `models/` is not in
+  git.
 - **A venv of its own:** in the clone, run
   `python3 -m venv ~/vision-bench/.venv && ~/vision-bench/.venv/bin/pip install -e ".[cv,local]" "opencv-python-headless==5.0.0.93" && ~/vision-bench/.venv/bin/pip install --no-deps mediapipe==1.2.2 absl-py flatbuffers`.
   Pin `onnxruntime==1.31.1` too if pip has it for the Pi's Python; otherwise note the version it installs.
@@ -360,6 +408,13 @@ Memory does not separate the vision models: each peaks at 0.16 GB or less on its
   `tmux new -s bench`, then
   `cd ~/vision-bench/edgewatch && ~/vision-bench/.venv/bin/python -m edgewatch bench vision --bench configs/bench_vision.yaml --bench-set "vision.phases=[speed,person,e2e,report]"`.
   Detach with Ctrl-b d and reattach with `tmux attach -t bench`.
+  **How long it takes:**
+  - The real-time rows take the same time on any machine: 80 s per config and thread count (the 15-fps faces clip
+    plays in 14.5 s at 30 fps, the eldercare clip in 66 s), so 3 configs × 2 thread counts, about 8 minutes.
+  - On the laptop these phases took 42 minutes before this change: speed 907 s, person 19 s, e2e 1,610 s. With 8
+    more throughput runs and the real-time rows, that is about 57 minutes.
+  - On the Pi, expect roughly 1.5–2 hours. This is an estimate: the slow models' loops and the throughput runs
+    scale with the Pi's speed, while the fast models' 5-s loops and the real-time rows do not.
 - **Accuracy for the ONNX Runtime models does not depend on the machine.** YuNet's WIDER recall depends on the
   OpenCV version: every YuNet number here came from OpenCV 5's engine, for which opencv_zoo points to the newer
   `face_detection_yunet_2026may.onnx`. So wherever the OpenCV differs, add `detectors` to the phases. That means
@@ -375,7 +430,7 @@ Memory does not separate the vision models: each peaks at 0.16 GB or less on its
 
 ## 6. Open items
 
-- **Before the Pi run, in this branch:** the four items in section 5.
+- **Before the Pi run, in this branch:** the four items in section 5, done on 2026-11-13.
 - **For the next branch (adopting the recommendation):**
   - switch IRO's emotion profiles to the settings in section 3, all keys together;
   - fix `install_pi.sh`'s MediaPipe warning and the README's `--set emotion.detector=yunet` fallback;
@@ -393,6 +448,9 @@ Memory does not separate the vision models: each peaks at 0.16 GB or less on its
 3. **Emotion model:** keep FER-Plus and retire deepface? That accepts that it misses about a third of sad faces
    (by FER+'s labels) in exchange for few false comfort scenes.
 4. **The Pi run:** do the section 5 fixes in this branch now, then run on IRO once it is connected?
+   - **The user's answer (2026-11-12):** yes. The fixes were made on 2026-11-13 (section 5), and the run on IRO is
+     planned for 2026-11-13. Questions 1–3 are to be answered from that practical run, not from the laptop
+     estimates.
 
 ## 8. Files
 
@@ -404,6 +462,8 @@ Memory does not separate the vision models: each peaks at 0.16 GB or less on its
     PrivateTest again.
 - **`yunet-thresholds/`:** the two extra YuNet runs, `at-0.5/` and `at-0.6-0.7/`, each with its `report.md`
   and `vision_results.json`.
+- **`c5-int8-stem-float/`:** the 2026-11-13 rerun of C5 fp32 and its rebuilt int8 copy (accuracy and speed), with
+  its `report.md`, `vision_results.json` and `accuracy_probs.npz`.
 - **`checks/`:** the scripts behind the extra checks, each run with the edgewatch venv's Python from the repo root
   (`time_train_batches.py` uses `.venv-torch`):
   - `ferplus_split_check.py`: the leakage check;
