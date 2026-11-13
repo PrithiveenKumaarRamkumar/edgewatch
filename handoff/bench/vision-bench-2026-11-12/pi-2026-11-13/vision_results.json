@@ -1,0 +1,7457 @@
+{
+ "speed": {
+  "conditions": {
+   "time": "2026-11-13 16:33:31",
+   "host": "iro",
+   "platform": "Linux-6.18.50+rpt-rpi-2712-aarch64-with-glibc2.41",
+   "machine": "aarch64",
+   "cpu_model": "Cortex-A76",
+   "cores_physical": 4,
+   "cores_logical": 4,
+   "ram_gb": 4.2,
+   "power": {
+    "on_ac": null,
+    "battery_pct": null,
+    "plan": null
+   },
+   "cpu_load_pct": 0.0,
+   "versions": {
+    "python": "3.13.5",
+    "numpy": "2.5.4",
+    "onnxruntime": "1.31.1",
+    "opencv": "5.0.0",
+    "mediapipe": "1.2.2"
+   },
+   "pi": {
+    "model": "Raspberry Pi 5 Model B Rev 1.0",
+    "temp_c": 57.3,
+    "throttled": "0x80000",
+    "governor": "ondemand",
+    "page_size": 16384
+   }
+  },
+  "settings": {
+   "data_dir": "data/vision_bench",
+   "models_dir": "models/emotion",
+   "yolo_dir": "models/yolo",
+   "classifiers": [
+    "deepface",
+    "ferplus",
+    "mini_xception",
+    "mini_xception_int8",
+    "ferplus_vgg13",
+    "ferplus_vgg13_int8",
+    "mobilenetv3_small",
+    "mobilenetv3_small_int8",
+    "efficientnet_lite0",
+    "efficientnet_lite0_int8",
+    "mobilefacenet",
+    "mobilefacenet_int8",
+    "hsemotion_b0"
+   ],
+   "detectors": [
+    "yunet",
+    "yunet@0.7",
+    "yunet_int8",
+    "yunet_int8@0.5",
+    "mediapipe",
+    "ultraface",
+    "retinaface",
+    "retinaface@0.7",
+    "yoloface"
+   ],
+   "person": [
+    "yolov8n_hailo_640",
+    "yolov8n_640",
+    "yolov8n_320"
+   ],
+   "threads": [
+    1,
+    2,
+    4
+   ],
+   "detector_sides": [
+    320,
+    640
+   ],
+   "timing": {
+    "warmup": 20,
+    "min_runs": 200,
+    "min_seconds": 5,
+    "max_seconds": 60
+   },
+   "pi": {
+    "anchor": "yolov8n_640",
+    "anchor_threads": 4,
+    "band": 0.5
+   }
+  },
+  "classifiers": {
+   "deepface": {
+    "precision": "fp32",
+    "runtime": "ort",
+    "file": "facial_expression_model_weights.onnx",
+    "file_mb": 5.947,
+    "params": 1485831,
+    "runs": [
+     {
+      "what": "classifier",
+      "key": "deepface",
+      "threads": 1,
+      "max_side": null,
+      "load_s": 0.015349021000020002,
+      "rss_import_mb": 75.61216,
+      "rss_load_mb": 95.60064,
+      "rss_peak_mb": 100.892672,
+      "latency": {
+       "n": 1258,
+       "p50_ms": 3.9641949999804638,
+       "p95_ms": 4.00883669990435,
+       "mean_ms": 3.9707158426013653
+      },
+      "infer_latency": null,
+      "loop": {
+       "seconds": 5.096,
+       "on_ac": null,
+       "system_cpu_pct": 25.3,
+       "own_cpu_pct": 25.0,
+       "other_cpu_pct": 0.3,
+       "cpu_mhz": [
+        2400,
+        2400
+       ],
+       "arm_mhz": [
+        2400,
+        2400
+       ],
+       "temp_c": 63.35,
+       "throttled_before": "0x80000",
+       "throttled": "0x80000"
+      },
+      "error": null,
+      "pi": null
+     },
+     {
+      "what": "classifier",
+      "key": "deepface",
+      "threads": 2,
+      "max_side": null,
+      "load_s": 0.015526786000009452,
+      "rss_import_mb": 75.61216,
+      "rss_load_mb": 95.68256,
+      "rss_peak_mb": 101.187584,
+      "latency": {
+       "n": 1619,
+       "p50_ms": 3.096695000294858,
+       "p95_ms": 3.1534323998585023,
+       "mean_ms": 3.084835568865207
+      },
+      "infer_latency": null,
+      "loop": {
+       "seconds": 5.08,
+       "on_ac": null,
+       "system_cpu_pct": 39.8,
+       "own_cpu_pct": 39.2,
+       "other_cpu_pct": 0.6,
+       "cpu_mhz": [
+        2400,
+        2400
+       ],
+       "arm_mhz": [
+        2400,
+        2400
+       ],
+       "temp_c": 67.75,
+       "throttled_before": "0x80000",
+       "throttled": "0x80000"
+      },
+      "error": null,
+      "pi": null
+     },
+     {
+      "what": "classifier",
+      "key": "deepface",
+      "threads": 4,
+      "max_side": null,
+      "load_s": 0.015487232999930711,
+      "rss_import_mb": 75.595776,
+      "rss_load_mb": 95.813632,
+      "rss_peak_mb": 101.449728,
+      "latency": {
+       "n": 1715,
+       "p50_ms": 2.8709889998026483,
+       "p95_ms": 3.2045479000316845,
+       "mean_ms": 2.9111817457690212
+      },
+      "infer_latency": null,
+      "loop": {
+       "seconds": 5.074,
+       "on_ac": null,
+       "system_cpu_pct": 60.6,
+       "own_cpu_pct": 60.4,
+       "other_cpu_pct": 0.2,
+       "cpu_mhz": [
+        2400,
+        2400
+       ],
+       "arm_mhz": [
+        2400,
+        2400
+       ],
+       "temp_c": 72.15,
+       "throttled_before": "0x80000",
+       "throttled": "0x80000"
+      },
+      "error": null,
+      "pi": null
+     }
+    ]
+   },
+   "ferplus": {
+    "precision": "fp32",
+    "runtime": "ort",
+    "file": "ferplus_pd.onnx",
+    "file_mb": 0.697,
+    "params": 169464,
+    "runs": [
+     {
+      "what": "classifier",
+      "key": "ferplus",
+      "threads": 1,
+      "max_side": null,
+      "load_s": 0.007311120999929699,
+      "rss_import_mb": 75.595776,
+      "rss_load_mb": 85.966848,
+      "rss_peak_mb": 90.19392,
+      "latency": {
+       "n": 1370,
+       "p50_ms": 3.6404039999524684,
+       "p95_ms": 3.692643899853465,
+       "mean_ms": 3.6497915744504583
+      },
+      "infer_latency": null,
+      "loop": {
+       "seconds": 5.085,
+       "on_ac": null,
+       "system_cpu_pct": 25.6,
+       "own_cpu_pct": 25.2,
+       "other_cpu_pct": 0.4,
+       "cpu_mhz": [
+        2400,
+        2400
+       ],
+       "arm_mhz": [
+        2400,
+        2400
+       ],
+       "temp_c": 71.6,
+       "throttled_before": "0x80000",
+       "throttled": "0x80000"
+      },
+      "error": null,
+      "pi": null
+     },
+     {
+      "what": "classifier",
+      "key": "ferplus",
+      "threads": 2,
+      "max_side": null,
+      "load_s": 0.007566176999716845,
+      "rss_import_mb": 75.61216,
+      "rss_load_mb": 86.048768,
+      "rss_peak_mb": 90.505216,
+      "latency": {
+       "n": 2270,
+       "p50_ms": 2.196873000002597,
+       "p95_ms": 2.229961149942028,
+       "mean_ms": 2.200101140964169
+      },
+      "infer_latency": null,
+      "loop": {
+       "seconds": 5.055,
+       "on_ac": null,
+       "system_cpu_pct": 45.0,
+       "own_cpu_pct": 44.9,
+       "other_cpu_pct": 0.1,
+       "cpu_mhz": [
+        2400,
+        2400
+       ],
+       "arm_mhz": [
+        2400,
+        2400
+       ],
+       "temp_c": 76.0,
+       "throttled_before": "0x80000",
+       "throttled": "0x80000"
+      },
+      "error": null,
+      "pi": null
+     },
+     {
+      "what": "classifier",
+      "key": "ferplus",
+      "threads": 4,
+      "max_side": null,
+      "load_s": 0.007566064999991795,
+      "rss_import_mb": 75.61216,
+      "rss_load_mb": 86.196224,
+      "rss_peak_mb": 90.832896,
+      "latency": {
+       "n": 2982,
+       "p50_ms": 1.5723090000392403,
+       "p95_ms": 2.267177399812681,
+       "mean_ms": 1.6739189305821522
+      },
+      "infer_latency": null,
+      "loop": {
+       "seconds": 5.062,
+       "on_ac": null,
+       "system_cpu_pct": 67.4,
+       "own_cpu_pct": 68.1,
+       "other_cpu_pct": 0.0,
+       "cpu_mhz": [
+        2400,
+        2400
+       ],
+       "arm_mhz": [
+        2400,
+        2256
+       ],
+       "temp_c": 82.6,
+       "throttled_before": "0x80000",
+       "throttled": "0x80008"
+      },
+      "error": null,
+      "pi": null
+     }
+    ]
+   },
+   "mini_xception": {
+    "precision": "fp32",
+    "runtime": "ort",
+    "file": "mini_xception.onnx",
+    "file_mb": 0.239,
+    "params": 56215,
+    "runs": [
+     {
+      "what": "classifier",
+      "key": "mini_xception",
+      "threads": 1,
+      "max_side": null,
+      "load_s": 0.010669871000118292,
+      "rss_import_mb": 75.61216,
+      "rss_load_mb": 85.77024,
+      "rss_peak_mb": 90.210304,
+      "latency": {
+       "n": 3137,
+       "p50_ms": 1.5881220001574547,
+       "p95_ms": 1.6076094000709418,
+       "mean_ms": 1.5924415954781903
+      },
+      "infer_latency": null,
+      "loop": {
+       "seconds": 5.042,
+       "on_ac": null,
+       "system_cpu_pct": 25.2,
+       "own_cpu_pct": 25.1,
+       "other_cpu_pct": 0.1,
+       "cpu_mhz": [
+        2400,
+        2400
+       ],
+       "arm_mhz": [
+        2400,
+        2400
+       ],
+       "temp_c": 77.1,
+       "throttled_before": "0x80000",
+       "throttled": "0x80000"
+      },
+      "error": null,
+      "pi": null
+     },
+     {
+      "what": "classifier",
+      "key": "mini_xception",
+      "threads": 2,
+      "max_side": null,
+      "load_s": 0.01085868899963316,
+      "rss_import_mb": 75.595776,
+      "rss_load_mb": 85.835776,
+      "rss_peak_mb": 90.587136,
+      "latency": {
+       "n": 4070,
+       "p50_ms": 1.2218900001244037,
+       "p95_ms": 1.2503609000759752,
+       "mean_ms": 1.226656672976365
+      },
+      "infer_latency": null,
+      "loop": {
+       "seconds": 5.035,
+       "on_ac": null,
+       "system_cpu_pct": 47.4,
+       "own_cpu_pct": 47.4,
+       "other_cpu_pct": 0.0,
+       "cpu_mhz": [
+        2400,
+        2400
+       ],
+       "arm_mhz": [
+        2400,
+        2400
+       ],
+       "temp_c": 78.75,
+       "throttled_before": "0x80000",
+       "throttled": "0x80000"
+      },
+      "error": null,
+      "pi": null
+     },
+     {
+      "what": "classifier",
+      "key": "mini_xception",
+      "threads": 4,
+      "max_side": null,
+      "load_s": 0.010868503999972745,
+      "rss_import_mb": 75.61216,
+      "rss_load_mb": 85.999616,
+      "rss_peak_mb": 91.029504,
+      "latency": {
+       "n": 3558,
+       "p50_ms": 1.3981639999656181,
+       "p95_ms": 1.527131550278682,
+       "mean_ms": 1.402716145585575
+      },
+      "infer_latency": null,
+      "loop": {
+       "seconds": 5.04,
+       "on_ac": null,
+       "system_cpu_pct": 66.9,
+       "own_cpu_pct": 68.0,
+       "other_cpu_pct": 0.0,
+       "cpu_mhz": [
+        2400,
+        2400
+       ],
+       "arm_mhz": [
+        2400,
+        2256
+       ],
+       "temp_c": 83.15,
+       "throttled_before": "0x80000",
+       "throttled": "0x80008"
+      },
+      "error": null,
+      "pi": null
+     }
+    ]
+   },
+   "mini_xception_int8": {
+    "precision": "int8",
+    "runtime": "ort",
+    "file": "mini_xception_int8.onnx",
+    "file_mb": 0.114,
+    "params": 59992,
+    "runs": [
+     {
+      "what": "classifier",
+      "key": "mini_xception_int8",
+      "threads": 1,
+      "max_side": null,
+      "load_s": 0.019588224000017362,
+      "rss_import_mb": 75.628544,
+      "rss_load_mb": 86.310912,
+      "rss_peak_mb": 90.898432,
+      "latency": {
+       "n": 3452,
+       "p50_ms": 1.442549499870438,
+       "p95_ms": 1.467341200032024,
+       "mean_ms": 1.4468692809965762
+      },
+      "infer_latency": null,
+      "loop": {
+       "seconds": 5.04,
+       "on_ac": null,
+       "system_cpu_pct": 25.2,
+       "own_cpu_pct": 25.0,
+       "other_cpu_pct": 0.2,
+       "cpu_mhz": [
+        2400,
+        2400
+       ],
+       "arm_mhz": [
+        2400,
+        2400
+       ],
+       "temp_c": 77.1,
+       "throttled_before": "0x80000",
+       "throttled": "0x80000"
+      },
+      "error": null,
+      "pi": null
+     },
+     {
+      "what": "classifier",
+      "key": "mini_xception_int8",
+      "threads": 2,
+      "max_side": null,
+      "load_s": 0.02000452599986602,
+      "rss_import_mb": 75.61216,
+      "rss_load_mb": 86.376448,
+      "rss_peak_mb": 91.209728,
+      "latency": {
+       "n": 4489,
+       "p50_ms": 1.1067509999520553,
+       "p95_ms": 1.1365267998371564,
+       "mean_ms": 1.111791959009697
+      },
+      "infer_latency": null,
+      "loop": {
+       "seconds": 5.033,
+       "on_ac": null,
+       "system_cpu_pct": 46.6,
+       "own_cpu_pct": 46.3,
+       "other_cpu_pct": 0.3,
+       "cpu_mhz": [
+        2400,
+        2400
+       ],
+       "arm_mhz": [
+        2400,
+        2400
+       ],
+       "temp_c": 79.3,
+       "throttled_before": "0x80000",
+       "throttled": "0x80000"
+      },
+      "error": null,
+      "pi": null
+     },
+     {
+      "what": "classifier",
+      "key": "mini_xception_int8",
+      "threads": 4,
+      "max_side": null,
+      "load_s": 0.020265598999685608,
+      "rss_import_mb": 75.628544,
+      "rss_load_mb": 86.540288,
+      "rss_peak_mb": 91.42272,
+      "latency": {
+       "n": 4191,
+       "p50_ms": 1.181282999823452,
+       "p95_ms": 1.3137635000930459,
+       "mean_ms": 1.1908730868503399
+      },
+      "infer_latency": null,
+      "loop": {
+       "seconds": 5.037,
+       "on_ac": null,
+       "system_cpu_pct": 69.2,
+       "own_cpu_pct": 68.7,
+       "other_cpu_pct": 0.5,
+       "cpu_mhz": [
+        2400,
+        2400
+       ],
+       "arm_mhz": [
+        2400,
+        2311
+       ],
+       "temp_c": 82.6,
+       "throttled_before": "0x80000",
+       "throttled": "0x80008"
+      },
+      "error": null,
+      "pi": null
+     }
+    ]
+   },
+   "ferplus_vgg13": {
+    "precision": "fp32",
+    "runtime": "ort",
+    "file": "emotion-ferplus-8.onnx",
+    "file_mb": 35.041,
+    "params": 8757710,
+    "runs": [
+     {
+      "what": "classifier",
+      "key": "ferplus_vgg13",
+      "threads": 1,
+      "max_side": null,
+      "load_s": 0.07096413199997187,
+      "rss_import_mb": 75.61216,
+      "rss_load_mb": 143.03232,
+      "rss_peak_mb": 159.301632,
+      "latency": {
+       "n": 200,
+       "p50_ms": 59.45788899998661,
+       "p95_ms": 59.63955134996013,
+       "mean_ms": 59.49258956998165
+      },
+      "infer_latency": null,
+      "loop": {
+       "seconds": 13.098,
+       "on_ac": null,
+       "system_cpu_pct": 25.3,
+       "own_cpu_pct": 25.1,
+       "other_cpu_pct": 0.2,
+       "cpu_mhz": [
+        2400,
+        2400
+       ],
+       "arm_mhz": [
+        2366,
+        2400
+       ],
+       "temp_c": 79.85,
+       "throttled_before": "0x80000",
+       "throttled": "0x80000"
+      },
+      "error": null,
+      "pi": null
+     },
+     {
+      "what": "classifier",
+      "key": "ferplus_vgg13",
+      "threads": 2,
+      "max_side": null,
+      "load_s": 0.07025020499986567,
+      "rss_import_mb": 75.595776,
+      "rss_load_mb": 143.097856,
+      "rss_peak_mb": 159.154176,
+      "latency": {
+       "n": 200,
+       "p50_ms": 34.76981349990638,
+       "p95_ms": 49.029271000199515,
+       "mean_ms": 37.23936482501813
+      },
+      "infer_latency": null,
+      "loop": {
+       "seconds": 8.098,
+       "on_ac": null,
+       "system_cpu_pct": 49.7,
+       "own_cpu_pct": 49.4,
+       "other_cpu_pct": 0.3,
+       "cpu_mhz": [
+        2400,
+        2400
+       ],
+       "arm_mhz": [
+        2400,
+        2146
+       ],
+       "temp_c": 83.15,
+       "throttled_before": "0x80000",
+       "throttled": "0xe0008"
+      },
+      "error": null,
+      "pi": null
+     },
+     {
+      "what": "classifier",
+      "key": "ferplus_vgg13",
+      "threads": 4,
+      "max_side": null,
+      "load_s": 0.07276588700005959,
+      "rss_import_mb": 75.628544,
+      "rss_load_mb": 143.27808,
+      "rss_peak_mb": 159.301632,
+      "latency": {
+       "n": 200,
+       "p50_ms": 27.93620300008115,
+       "p95_ms": 28.59214539989807,
+       "mean_ms": 26.64616396999463
+      },
+      "infer_latency": null,
+      "loop": {
+       "seconds": 5.811,
+       "on_ac": null,
+       "system_cpu_pct": 96.9,
+       "own_cpu_pct": 95.6,
+       "other_cpu_pct": 1.3,
+       "cpu_mhz": [
+        2400,
+        2400
+       ],
+       "arm_mhz": [
+        2311,
+        2256
+       ],
+       "temp_c": 83.7,
+       "throttled_before": "0xe0008",
+       "throttled": "0xe0008"
+      },
+      "error": null,
+      "pi": null
+     }
+    ]
+   },
+   "ferplus_vgg13_int8": {
+    "precision": "int8",
+    "runtime": "ort",
+    "file": "emotion-ferplus-12-int8.onnx",
+    "file_mb": 19.301,
+    "params": 8761832,
+    "runs": [
+     {
+      "what": "classifier",
+      "key": "ferplus_vgg13_int8",
+      "threads": 1,
+      "max_side": null,
+      "load_s": 0.031361901000309444,
+      "rss_import_mb": 75.628544,
+      "rss_load_mb": 110.247936,
+      "rss_peak_mb": 117.276672,
+      "latency": {
+       "n": 200,
+       "p50_ms": 60.308584499807694,
+       "p95_ms": 61.778895300244585,
+       "mean_ms": 60.187525265016575
+      },
+      "infer_latency": null,
+      "loop": {
+       "seconds": 13.271,
+       "on_ac": null,
+       "system_cpu_pct": 25.4,
+       "own_cpu_pct": 25.0,
+       "other_cpu_pct": 0.4,
+       "cpu_mhz": [
+        2400,
+        2400
+       ],
+       "arm_mhz": [
+        2256,
+        2311
+       ],
+       "temp_c": 83.15,
+       "throttled_before": "0xe0008",
+       "throttled": "0xe0008"
+      },
+      "error": null,
+      "pi": null
+     },
+     {
+      "what": "classifier",
+      "key": "ferplus_vgg13_int8",
+      "threads": 2,
+      "max_side": null,
+      "load_s": 0.030796572999861382,
+      "rss_import_mb": 75.595776,
+      "rss_load_mb": 110.280704,
+      "rss_peak_mb": 115.638272,
+      "latency": {
+       "n": 200,
+       "p50_ms": 34.227659499720176,
+       "p95_ms": 47.50741509969885,
+       "mean_ms": 38.35585952000429
+      },
+      "infer_latency": null,
+      "loop": {
+       "seconds": 8.368,
+       "on_ac": null,
+       "system_cpu_pct": 49.7,
+       "own_cpu_pct": 49.4,
+       "other_cpu_pct": 0.3,
+       "cpu_mhz": [
+        2400,
+        2400
+       ],
+       "arm_mhz": [
+        2256,
+        2201
+       ],
+       "temp_c": 83.7,
+       "throttled_before": "0xe0008",
+       "throttled": "0xe0008"
+      },
+      "error": null,
+      "pi": null
+     },
+     {
+      "what": "classifier",
+      "key": "ferplus_vgg13_int8",
+      "threads": 4,
+      "max_side": null,
+      "load_s": 0.032971595999697456,
+      "rss_import_mb": 75.61216,
+      "rss_load_mb": 110.444544,
+      "rss_peak_mb": 116.064256,
+      "latency": {
+       "n": 200,
+       "p50_ms": 26.416584999878978,
+       "p95_ms": 27.37960190004287,
+       "mean_ms": 25.917431495026904
+      },
+      "infer_latency": null,
+      "loop": {
+       "seconds": 5.751,
+       "on_ac": null,
+       "system_cpu_pct": 95.7,
+       "own_cpu_pct": 95.2,
+       "other_cpu_pct": 0.5,
+       "cpu_mhz": [
+        2400,
+        2400
+       ],
+       "arm_mhz": [
+        2146,
+        1500
+       ],
+       "temp_c": 84.8,
+       "throttled_before": "0xe0008",
+       "throttled": "0xe0006"
+      },
+      "error": null,
+      "pi": null
+     }
+    ]
+   },
+   "mobilenetv3_small": {
+    "precision": "fp32",
+    "runtime": "ort",
+    "file": "mobilenetv3_small_fer2013.onnx",
+    "file_mb": 6.11,
+    "params": 1518975,
+    "runs": [
+     {
+      "what": "classifier",
+      "key": "mobilenetv3_small",
+      "threads": 1,
+      "max_side": null,
+      "load_s": 0.026370458999736,
+      "rss_import_mb": 75.628544,
+      "rss_load_mb": 96.190464,
+      "rss_peak_mb": 99.1232,
+      "latency": {
+       "n": 861,
+       "p50_ms": 5.830212999626383,
+       "p95_ms": 5.969461999939085,
+       "mean_ms": 5.807546865267293
+      },
+      "infer_latency": null,
+      "loop": {
+       "seconds": 5.134,
+       "on_ac": null,
+       "system_cpu_pct": 25.2,
+       "own_cpu_pct": 25.0,
+       "other_cpu_pct": 0.2,
+       "cpu_mhz": [
+        2400,
+        2400
+       ],
+       "arm_mhz": [
+        2201,
+        2311
+       ],
+       "temp_c": 82.05,
+       "throttled_before": "0xe0008",
+       "throttled": "0xe0008"
+      },
+      "error": null,
+      "pi": null
+     },
+     {
+      "what": "classifier",
+      "key": "mobilenetv3_small",
+      "threads": 2,
+      "max_side": null,
+      "load_s": 0.02604774199971871,
+      "rss_import_mb": 75.61216,
+      "rss_load_mb": 96.256,
+      "rss_peak_mb": 99.467264,
+      "latency": {
+       "n": 1163,
+       "p50_ms": 4.13843199976327,
+       "p95_ms": 5.772776700041504,
+       "mean_ms": 4.2965118830713465
+      },
+      "infer_latency": null,
+      "loop": {
+       "seconds": 5.097,
+       "on_ac": null,
+       "system_cpu_pct": 41.4,
+       "own_cpu_pct": 41.0,
+       "other_cpu_pct": 0.4,
+       "cpu_mhz": [
+        2400,
+        2400
+       ],
+       "arm_mhz": [
+        2201,
+        2366
+       ],
+       "temp_c": 82.6,
+       "throttled_before": "0xe0008",
+       "throttled": "0xe0008"
+      },
+      "error": null,
+      "pi": null
+     },
+     {
+      "what": "classifier",
+      "key": "mobilenetv3_small",
+      "threads": 4,
+      "max_side": null,
+      "load_s": 0.026098200999967958,
+      "rss_import_mb": 75.595776,
+      "rss_load_mb": 96.387072,
+      "rss_peak_mb": 99.86048,
+      "latency": {
+       "n": 1152,
+       "p50_ms": 4.270783000038136,
+       "p95_ms": 5.9840213499455785,
+       "mean_ms": 4.33800429340023
+      },
+      "infer_latency": null,
+      "loop": {
+       "seconds": 5.1,
+       "on_ac": null,
+       "system_cpu_pct": 56.3,
+       "own_cpu_pct": 56.4,
+       "other_cpu_pct": 0.0,
+       "cpu_mhz": [
+        2400,
+        2400
+       ],
+       "arm_mhz": [
+        2201,
+        2256
+       ],
+       "temp_c": 83.7,
+       "throttled_before": "0xe0008",
+       "throttled": "0xe0008"
+      },
+      "error": null,
+      "pi": null
+     }
+    ]
+   },
+   "mobilenetv3_small_int8": {
+    "precision": "int8",
+    "runtime": "ort",
+    "file": "mobilenetv3_small_fer2013_int8.onnx",
+    "file_mb": 1.873,
+    "params": 1558993,
+    "runs": [
+     {
+      "what": "classifier",
+      "key": "mobilenetv3_small_int8",
+      "threads": 1,
+      "max_side": null,
+      "load_s": 0.07447933399998874,
+      "rss_import_mb": 75.61216,
+      "rss_load_mb": 92.356608,
+      "rss_peak_mb": 96.09216,
+      "latency": {
+       "n": 1814,
+       "p50_ms": 2.7456010000150854,
+       "p95_ms": 2.8498711000338517,
+       "mean_ms": 2.753918684669963
+      },
+      "infer_latency": null,
+      "loop": {
+       "seconds": 5.067,
+       "on_ac": null,
+       "system_cpu_pct": 25.3,
+       "own_cpu_pct": 25.0,
+       "other_cpu_pct": 0.3,
+       "cpu_mhz": [
+        2400,
+        2400
+       ],
+       "arm_mhz": [
+        2311,
+        2311
+       ],
+       "temp_c": 82.6,
+       "throttled_before": "0xe0008",
+       "throttled": "0xe0008"
+      },
+      "error": null,
+      "pi": null
+     },
+     {
+      "what": "classifier",
+      "key": "mobilenetv3_small_int8",
+      "threads": 2,
+      "max_side": null,
+      "load_s": 0.07307280899976831,
+      "rss_import_mb": 75.579392,
+      "rss_load_mb": 92.422144,
+      "rss_peak_mb": 96.321536,
+      "latency": {
+       "n": 1848,
+       "p50_ms": 2.694169500045973,
+       "p95_ms": 2.795961850006279,
+       "mean_ms": 2.7025505243456647
+      },
+      "infer_latency": null,
+      "loop": {
+       "seconds": 5.065,
+       "on_ac": null,
+       "system_cpu_pct": 31.4,
+       "own_cpu_pct": 31.4,
+       "other_cpu_pct": 0.0,
+       "cpu_mhz": [
+        2400,
+        2400
+       ],
+       "arm_mhz": [
+        2256,
+        2311
+       ],
+       "temp_c": 83.15,
+       "throttled_before": "0xe0008",
+       "throttled": "0xe0008"
+      },
+      "error": null,
+      "pi": null
+     },
+     {
+      "what": "classifier",
+      "key": "mobilenetv3_small_int8",
+      "threads": 4,
+      "max_side": null,
+      "load_s": 0.07604938400027095,
+      "rss_import_mb": 75.595776,
+      "rss_load_mb": 92.618752,
+      "rss_peak_mb": 96.714752,
+      "latency": {
+       "n": 1794,
+       "p50_ms": 2.7600905000326748,
+       "p95_ms": 2.868040549901707,
+       "mean_ms": 2.783928594202047
+      },
+      "infer_latency": null,
+      "loop": {
+       "seconds": 5.066,
+       "on_ac": null,
+       "system_cpu_pct": 39.4,
+       "own_cpu_pct": 39.8,
+       "other_cpu_pct": 0.0,
+       "cpu_mhz": [
+        2400,
+        2400
+       ],
+       "arm_mhz": [
+        2256,
+        2201
+       ],
+       "temp_c": 83.15,
+       "throttled_before": "0xe0008",
+       "throttled": "0xe0008"
+      },
+      "error": null,
+      "pi": null
+     }
+    ]
+   },
+   "efficientnet_lite0": {
+    "precision": "fp32",
+    "runtime": "ort",
+    "file": "efficientnet_lite0_fer2013.onnx",
+    "file_mb": 13.543,
+    "params": 3358967,
+    "runs": [
+     {
+      "what": "classifier",
+      "key": "efficientnet_lite0",
+      "threads": 1,
+      "max_side": null,
+      "load_s": 0.0695994569996401,
+      "rss_import_mb": 75.61216,
+      "rss_load_mb": 103.071744,
+      "rss_peak_mb": 110.903296,
+      "latency": {
+       "n": 247,
+       "p50_ms": 20.07544699972641,
+       "p95_ms": 20.984599200164666,
+       "mean_ms": 20.304483582991296
+      },
+      "infer_latency": null,
+      "loop": {
+       "seconds": 5.433,
+       "on_ac": null,
+       "system_cpu_pct": 25.2,
+       "own_cpu_pct": 25.0,
+       "other_cpu_pct": 0.2,
+       "cpu_mhz": [
+        2400,
+        2400
+       ],
+       "arm_mhz": [
+        2146,
+        2256
+       ],
+       "temp_c": 83.15,
+       "throttled_before": "0xe0008",
+       "throttled": "0xe0008"
+      },
+      "error": null,
+      "pi": null
+     },
+     {
+      "what": "classifier",
+      "key": "efficientnet_lite0",
+      "threads": 2,
+      "max_side": null,
+      "load_s": 0.06684679199997845,
+      "rss_import_mb": 75.61216,
+      "rss_load_mb": 103.153664,
+      "rss_peak_mb": 111.198208,
+      "latency": {
+       "n": 370,
+       "p50_ms": 12.467458999935843,
+       "p95_ms": 17.122266399996988,
+       "mean_ms": 13.512543875673588
+      },
+      "infer_latency": null,
+      "loop": {
+       "seconds": 5.253,
+       "on_ac": null,
+       "system_cpu_pct": 44.5,
+       "own_cpu_pct": 44.5,
+       "other_cpu_pct": 0.0,
+       "cpu_mhz": [
+        2400,
+        2400
+       ],
+       "arm_mhz": [
+        2311,
+        2201
+       ],
+       "temp_c": 83.15,
+       "throttled_before": "0xe0008",
+       "throttled": "0xe0008"
+      },
+      "error": null,
+      "pi": null
+     },
+     {
+      "what": "classifier",
+      "key": "efficientnet_lite0",
+      "threads": 4,
+      "max_side": null,
+      "load_s": 0.06836671600012778,
+      "rss_import_mb": 75.628544,
+      "rss_load_mb": 103.30112,
+      "rss_peak_mb": 111.476736,
+      "latency": {
+       "n": 437,
+       "p50_ms": 12.00886399965384,
+       "p95_ms": 17.414074599764717,
+       "mean_ms": 11.441508093834756
+      },
+      "infer_latency": null,
+      "loop": {
+       "seconds": 5.227,
+       "on_ac": null,
+       "system_cpu_pct": 69.0,
+       "own_cpu_pct": 69.6,
+       "other_cpu_pct": 0.0,
+       "cpu_mhz": [
+        2400,
+        2400
+       ],
+       "arm_mhz": [
+        2256,
+        2146
+       ],
+       "temp_c": 84.25,
+       "throttled_before": "0xe0008",
+       "throttled": "0xe0008"
+      },
+      "error": null,
+      "pi": null
+     }
+    ]
+   },
+   "efficientnet_lite0_int8": {
+    "precision": "int8",
+    "runtime": "ort",
+    "file": "efficientnet_lite0_fer2013_int8.onnx",
+    "file_mb": 3.917,
+    "params": 3443318,
+    "runs": [
+     {
+      "what": "classifier",
+      "key": "efficientnet_lite0_int8",
+      "threads": 1,
+      "max_side": null,
+      "load_s": 0.1356853620000038,
+      "rss_import_mb": 75.61216,
+      "rss_load_mb": 99.549184,
+      "rss_peak_mb": 106.528768,
+      "latency": {
+       "n": 668,
+       "p50_ms": 7.497403499655775,
+       "p95_ms": 7.654365749931458,
+       "mean_ms": 7.481727037421495
+      },
+      "infer_latency": null,
+      "loop": {
+       "seconds": 5.161,
+       "on_ac": null,
+       "system_cpu_pct": 25.2,
+       "own_cpu_pct": 25.0,
+       "other_cpu_pct": 0.2,
+       "cpu_mhz": [
+        2400,
+        2400
+       ],
+       "arm_mhz": [
+        2256,
+        2201
+       ],
+       "temp_c": 83.7,
+       "throttled_before": "0xe0008",
+       "throttled": "0xe0008"
+      },
+      "error": null,
+      "pi": null
+     },
+     {
+      "what": "classifier",
+      "key": "efficientnet_lite0_int8",
+      "threads": 2,
+      "max_side": null,
+      "load_s": 0.12938220200021533,
+      "rss_import_mb": 75.628544,
+      "rss_load_mb": 99.647488,
+      "rss_peak_mb": 106.692608,
+      "latency": {
+       "n": 814,
+       "p50_ms": 5.861988499873405,
+       "p95_ms": 7.620776450085032,
+       "mean_ms": 6.141118410317063
+      },
+      "infer_latency": null,
+      "loop": {
+       "seconds": 5.124,
+       "on_ac": null,
+       "system_cpu_pct": 36.6,
+       "own_cpu_pct": 36.8,
+       "other_cpu_pct": 0.0,
+       "cpu_mhz": [
+        2400,
+        2400
+       ],
+       "arm_mhz": [
+        2146,
+        1500
+       ],
+       "temp_c": 83.7,
+       "throttled_before": "0xe0008",
+       "throttled": "0xe0008"
+      },
+      "error": null,
+      "pi": null
+     },
+     {
+      "what": "classifier",
+      "key": "efficientnet_lite0_int8",
+      "threads": 4,
+      "max_side": null,
+      "load_s": 0.13348971100003837,
+      "rss_import_mb": 75.61216,
+      "rss_load_mb": 99.77856,
+      "rss_peak_mb": 106.82368,
+      "latency": {
+       "n": 842,
+       "p50_ms": 5.5746860000454035,
+       "p95_ms": 7.177208150051229,
+       "mean_ms": 5.934603377673283
+      },
+      "infer_latency": null,
+      "loop": {
+       "seconds": 5.114,
+       "on_ac": null,
+       "system_cpu_pct": 49.0,
+       "own_cpu_pct": 47.1,
+       "other_cpu_pct": 1.9,
+       "cpu_mhz": [
+        2400,
+        2400
+       ],
+       "arm_mhz": [
+        2146,
+        2201
+       ],
+       "temp_c": 84.8,
+       "throttled_before": "0xe0008",
+       "throttled": "0xe0006"
+      },
+      "error": null,
+      "pi": null
+     }
+    ]
+   },
+   "mobilefacenet": {
+    "precision": "fp32",
+    "runtime": "ort",
+    "file": "facial_expression_recognition_mobilefacenet_2022july.onnx",
+    "file_mb": 4.792,
+    "params": 1193927,
+    "runs": [
+     {
+      "what": "classifier",
+      "key": "mobilefacenet",
+      "threads": 1,
+      "max_side": null,
+      "load_s": 0.01594503300020733,
+      "rss_import_mb": 75.595776,
+      "rss_load_mb": 93.47072,
+      "rss_peak_mb": 102.006784,
+      "latency": {
+       "n": 200,
+       "p50_ms": 27.999384000167993,
+       "p95_ms": 28.70465510009126,
+       "mean_ms": 27.92152202003308
+      },
+      "infer_latency": null,
+      "loop": {
+       "seconds": 6.146,
+       "on_ac": null,
+       "system_cpu_pct": 25.2,
+       "own_cpu_pct": 25.0,
+       "other_cpu_pct": 0.2,
+       "cpu_mhz": [
+        2400,
+        2400
+       ],
+       "arm_mhz": [
+        2146,
+        2146
+       ],
+       "temp_c": 84.25,
+       "throttled_before": "0xe0008",
+       "throttled": "0xe0008"
+      },
+      "error": null,
+      "pi": null
+     },
+     {
+      "what": "classifier",
+      "key": "mobilefacenet",
+      "threads": 2,
+      "max_side": null,
+      "load_s": 0.020753230000082112,
+      "rss_import_mb": 75.628544,
+      "rss_load_mb": 93.585408,
+      "rss_peak_mb": 102.31808,
+      "latency": {
+       "n": 256,
+       "p50_ms": 17.33762399976513,
+       "p95_ms": 24.151073749862917,
+       "mean_ms": 19.565330320320484
+      },
+      "infer_latency": null,
+      "loop": {
+       "seconds": 5.356,
+       "on_ac": null,
+       "system_cpu_pct": 43.5,
+       "own_cpu_pct": 43.5,
+       "other_cpu_pct": 0.0,
+       "cpu_mhz": [
+        2400,
+        2400
+       ],
+       "arm_mhz": [
+        2256,
+        2146
+       ],
+       "temp_c": 84.25,
+       "throttled_before": "0xe0008",
+       "throttled": "0xe0008"
+      },
+      "error": null,
+      "pi": null
+     },
+     {
+      "what": "classifier",
+      "key": "mobilefacenet",
+      "threads": 4,
+      "max_side": null,
+      "load_s": 0.01600514000028852,
+      "rss_import_mb": 75.595776,
+      "rss_load_mb": 93.700096,
+      "rss_peak_mb": 102.56384,
+      "latency": {
+       "n": 320,
+       "p50_ms": 16.585494500077402,
+       "p95_ms": 17.75794844979829,
+       "mean_ms": 15.64641063748553
+      },
+      "infer_latency": null,
+      "loop": {
+       "seconds": 5.404,
+       "on_ac": null,
+       "system_cpu_pct": 67.2,
+       "own_cpu_pct": 69.1,
+       "other_cpu_pct": 0.0,
+       "cpu_mhz": [
+        2400,
+        2400
+       ],
+       "arm_mhz": [
+        1500,
+        1500
+       ],
+       "temp_c": 84.25,
+       "throttled_before": "0xe0006",
+       "throttled": "0xe0008"
+      },
+      "error": null,
+      "pi": null
+     }
+    ]
+   },
+   "mobilefacenet_int8": {
+    "precision": "int8",
+    "runtime": "ort",
+    "file": "facial_expression_recognition_mobilefacenet_2022july_int8.onnx",
+    "file_mb": 1.364,
+    "params": 1194225,
+    "runs": [
+     {
+      "what": "classifier",
+      "key": "mobilefacenet_int8",
+      "threads": 1,
+      "max_side": null,
+      "load_s": 0.039556679999805056,
+      "rss_import_mb": 75.595776,
+      "rss_load_mb": 89.686016,
+      "rss_peak_mb": 99.057664,
+      "latency": {
+       "n": 214,
+       "p50_ms": 23.48595200010095,
+       "p95_ms": 24.066707550173305,
+       "mean_ms": 23.392406271024694
+      },
+      "infer_latency": null,
+      "loop": {
+       "seconds": 5.512,
+       "on_ac": null,
+       "system_cpu_pct": 25.2,
+       "own_cpu_pct": 25.0,
+       "other_cpu_pct": 0.2,
+       "cpu_mhz": [
+        2400,
+        2400
+       ],
+       "arm_mhz": [
+        1500,
+        2201
+       ],
+       "temp_c": 84.25,
+       "throttled_before": "0xe0008",
+       "throttled": "0xe0008"
+      },
+      "error": null,
+      "pi": null
+     },
+     {
+      "what": "classifier",
+      "key": "mobilefacenet_int8",
+      "threads": 2,
+      "max_side": null,
+      "load_s": 0.03590271199982453,
+      "rss_import_mb": 75.628544,
+      "rss_load_mb": 89.767936,
+      "rss_peak_mb": 99.237888,
+      "latency": {
+       "n": 293,
+       "p50_ms": 16.403423999690858,
+       "p95_ms": 22.7212540000437,
+       "mean_ms": 17.06359741296549
+      },
+      "infer_latency": null,
+      "loop": {
+       "seconds": 5.338,
+       "on_ac": null,
+       "system_cpu_pct": 39.1,
+       "own_cpu_pct": 39.2,
+       "other_cpu_pct": 0.0,
+       "cpu_mhz": [
+        2400,
+        2400
+       ],
+       "arm_mhz": [
+        2146,
+        2146
+       ],
+       "temp_c": 84.25,
+       "throttled_before": "0xe0008",
+       "throttled": "0xe0008"
+      },
+      "error": null,
+      "pi": null
+     },
+     {
+      "what": "classifier",
+      "key": "mobilefacenet_int8",
+      "threads": 4,
+      "max_side": null,
+      "load_s": 0.035299349000069924,
+      "rss_import_mb": 75.628544,
+      "rss_load_mb": 89.980928,
+      "rss_peak_mb": 99.5328,
+      "latency": {
+       "n": 319,
+       "p50_ms": 14.673554000182776,
+       "p95_ms": 20.31140039971433,
+       "mean_ms": 15.687355655168504
+      },
+      "infer_latency": null,
+      "loop": {
+       "seconds": 5.346,
+       "on_ac": null,
+       "system_cpu_pct": 53.9,
+       "own_cpu_pct": 55.1,
+       "other_cpu_pct": 0.0,
+       "cpu_mhz": [
+        2400,
+        2400
+       ],
+       "arm_mhz": [
+        2146,
+        1500
+       ],
+       "temp_c": 84.25,
+       "throttled_before": "0xe0008",
+       "throttled": "0xe0008"
+      },
+      "error": null,
+      "pi": null
+     }
+    ]
+   },
+   "hsemotion_b0": {
+    "precision": "fp32",
+    "runtime": "ort",
+    "file": "enet_b0_8_best_vgaf.onnx",
+    "file_mb": 16.04,
+    "params": 3996789,
+    "runs": [
+     {
+      "what": "classifier",
+      "key": "hsemotion_b0",
+      "threads": 1,
+      "max_side": null,
+      "load_s": 0.10168862000000445,
+      "rss_import_mb": 75.628544,
+      "rss_load_mb": 107.036672,
+      "rss_peak_mb": 136.675328,
+      "latency": {
+       "n": 200,
+       "p50_ms": 82.24774649988831,
+       "p95_ms": 95.83015795042225,
+       "mean_ms": 83.78630437501215
+      },
+      "infer_latency": null,
+      "loop": {
+       "seconds": 18.41,
+       "on_ac": null,
+       "system_cpu_pct": 25.3,
+       "own_cpu_pct": 25.1,
+       "other_cpu_pct": 0.2,
+       "cpu_mhz": [
+        2400,
+        2400
+       ],
+       "arm_mhz": [
+        2201,
+        2201
+       ],
+       "temp_c": 84.25,
+       "throttled_before": "0xe0008",
+       "throttled": "0xe0008"
+      },
+      "error": null,
+      "pi": null
+     },
+     {
+      "what": "classifier",
+      "key": "hsemotion_b0",
+      "threads": 2,
+      "max_side": null,
+      "load_s": 0.09791721700003109,
+      "rss_import_mb": 75.61216,
+      "rss_load_mb": 107.102208,
+      "rss_peak_mb": 136.527872,
+      "latency": {
+       "n": 200,
+       "p50_ms": 55.60913099975551,
+       "p95_ms": 66.35770180007512,
+       "mean_ms": 57.162320155014186
+      },
+      "infer_latency": null,
+      "loop": {
+       "seconds": 12.611,
+       "on_ac": null,
+       "system_cpu_pct": 45.1,
+       "own_cpu_pct": 45.0,
+       "other_cpu_pct": 0.1,
+       "cpu_mhz": [
+        2400,
+        2400
+       ],
+       "arm_mhz": [
+        2201,
+        1500
+       ],
+       "temp_c": 85.35,
+       "throttled_before": "0xe0008",
+       "throttled": "0xe0006"
+      },
+      "error": null,
+      "pi": null
+     },
+     {
+      "what": "classifier",
+      "key": "hsemotion_b0",
+      "threads": 4,
+      "max_side": null,
+      "load_s": 0.13113831400005438,
+      "rss_import_mb": 75.595776,
+      "rss_load_mb": 107.23328,
+      "rss_peak_mb": 136.790016,
+      "latency": {
+       "n": 200,
+       "p50_ms": 48.12586499974714,
+       "p95_ms": 49.29579199977069,
+       "mean_ms": 46.66232806999005
+      },
+      "infer_latency": null,
+      "loop": {
+       "seconds": 10.265,
+       "on_ac": null,
+       "system_cpu_pct": 78.2,
+       "own_cpu_pct": 77.6,
+       "other_cpu_pct": 0.6,
+       "cpu_mhz": [
+        2400,
+        2400
+       ],
+       "arm_mhz": [
+        2201,
+        1500
+       ],
+       "temp_c": 86.45,
+       "throttled_before": "0xe0008",
+       "throttled": "0xe0006"
+      },
+      "error": null,
+      "pi": null
+     }
+    ]
+   }
+  },
+  "detectors": {
+   "yunet": {
+    "precision": "fp32",
+    "runtime": "opencv",
+    "file": "face_detection_yunet_2023mar.onnx",
+    "file_mb": 0.233,
+    "params": 53121,
+    "runs": [
+     {
+      "what": "detector",
+      "key": "yunet",
+      "threads": 1,
+      "max_side": 320,
+      "load_s": 0.008409742999901937,
+      "rss_import_mb": 75.595776,
+      "rss_load_mb": 81.903616,
+      "rss_peak_mb": 90.963968,
+      "latency": {
+       "n": 327,
+       "p50_ms": 13.954051999917283,
+       "p95_ms": 19.279467700152964,
+       "mean_ms": 15.330210018369103
+      },
+      "infer_latency": null,
+      "loop": {
+       "seconds": 5.353,
+       "on_ac": null,
+       "system_cpu_pct": 25.2,
+       "own_cpu_pct": 25.1,
+       "other_cpu_pct": 0.1,
+       "cpu_mhz": [
+        2400,
+        2400
+       ],
+       "arm_mhz": [
+        2146,
+        2311
+       ],
+       "temp_c": 83.7,
+       "throttled_before": "0xe0008",
+       "throttled": "0xe0008"
+      },
+      "error": null,
+      "pi": null
+     },
+     {
+      "what": "detector",
+      "key": "yunet",
+      "threads": 2,
+      "max_side": 320,
+      "load_s": 0.0059487970002010115,
+      "rss_import_mb": 75.595776,
+      "rss_load_mb": 81.969152,
+      "rss_peak_mb": 91.078656,
+      "latency": {
+       "n": 513,
+       "p50_ms": 10.739699000168912,
+       "p95_ms": 10.823804199935694,
+       "mean_ms": 9.746365350866117
+      },
+      "infer_latency": null,
+      "loop": {
+       "seconds": 5.206,
+       "on_ac": null,
+       "system_cpu_pct": 50.4,
+       "own_cpu_pct": 50.0,
+       "other_cpu_pct": 0.4,
+       "cpu_mhz": [
+        2400,
+        2400
+       ],
+       "arm_mhz": [
+        1500,
+        1500
+       ],
+       "temp_c": 83.7,
+       "throttled_before": "0xe0008",
+       "throttled": "0xe0008"
+      },
+      "error": null,
+      "pi": null
+     },
+     {
+      "what": "detector",
+      "key": "yunet",
+      "threads": 4,
+      "max_side": 320,
+      "load_s": 0.006287457999860635,
+      "rss_import_mb": 75.595776,
+      "rss_load_mb": 82.018304,
+      "rss_peak_mb": 91.127808,
+      "latency": {
+       "n": 666,
+       "p50_ms": 7.5525199999901815,
+       "p95_ms": 7.737186250096784,
+       "mean_ms": 7.503573379880253
+      },
+      "infer_latency": null,
+      "loop": {
+       "seconds": 5.167,
+       "on_ac": null,
+       "system_cpu_pct": 99.4,
+       "own_cpu_pct": 98.9,
+       "other_cpu_pct": 0.5,
+       "cpu_mhz": [
+        2400,
+        2400
+       ],
+       "arm_mhz": [
+        1500,
+        1500
+       ],
+       "temp_c": 85.35,
+       "throttled_before": "0xe0006",
+       "throttled": "0xe0006"
+      },
+      "error": null,
+      "pi": null
+     },
+     {
+      "what": "detector",
+      "key": "yunet",
+      "threads": 1,
+      "max_side": 640,
+      "load_s": 0.005860451999978977,
+      "rss_import_mb": 75.61216,
+      "rss_load_mb": 81.92,
+      "rss_peak_mb": 111.57504,
+      "latency": {
+       "n": 200,
+       "p50_ms": 50.86701200002608,
+       "p95_ms": 69.26988735001487,
+       "mean_ms": 53.871657550009786
+      },
+      "infer_latency": null,
+      "loop": {
+       "seconds": 11.904,
+       "on_ac": null,
+       "system_cpu_pct": 25.3,
+       "own_cpu_pct": 25.1,
+       "other_cpu_pct": 0.2,
+       "cpu_mhz": [
+        2400,
+        2400
+       ],
+       "arm_mhz": [
+        2146,
+        2146
+       ],
+       "temp_c": 84.8,
+       "throttled_before": "0xe0006",
+       "throttled": "0xe0006"
+      },
+      "error": null,
+      "pi": null
+     },
+     {
+      "what": "detector",
+      "key": "yunet",
+      "threads": 2,
+      "max_side": 640,
+      "load_s": 0.00602229099968099,
+      "rss_import_mb": 75.61216,
+      "rss_load_mb": 82.00192,
+      "rss_peak_mb": 109.60896,
+      "latency": {
+       "n": 200,
+       "p50_ms": 39.120962999959374,
+       "p95_ms": 39.55265144986697,
+       "mean_ms": 36.78873914999485
+      },
+      "infer_latency": null,
+      "loop": {
+       "seconds": 8.101,
+       "on_ac": null,
+       "system_cpu_pct": 49.5,
+       "own_cpu_pct": 49.0,
+       "other_cpu_pct": 0.5,
+       "cpu_mhz": [
+        2400,
+        2400
+       ],
+       "arm_mhz": [
+        2201,
+        1500
+       ],
+       "temp_c": 85.35,
+       "throttled_before": "0xe0008",
+       "throttled": "0xe0008"
+      },
+      "error": null,
+      "pi": null
+     },
+     {
+      "what": "detector",
+      "key": "yunet",
+      "threads": 4,
+      "max_side": 640,
+      "load_s": 0.006505597999876045,
+      "rss_import_mb": 75.595776,
+      "rss_load_mb": 82.018304,
+      "rss_peak_mb": 109.740032,
+      "latency": {
+       "n": 200,
+       "p50_ms": 30.84162350000952,
+       "p95_ms": 31.571126250059933,
+       "mean_ms": 30.825378780009487
+      },
+      "infer_latency": null,
+      "loop": {
+       "seconds": 6.796,
+       "on_ac": null,
+       "system_cpu_pct": 92.9,
+       "own_cpu_pct": 91.1,
+       "other_cpu_pct": 1.8,
+       "cpu_mhz": [
+        2400,
+        2400
+       ],
+       "arm_mhz": [
+        1500,
+        1500
+       ],
+       "temp_c": 85.35,
+       "throttled_before": "0xe0008",
+       "throttled": "0xe0006"
+      },
+      "error": null,
+      "pi": null
+     }
+    ]
+   },
+   "yunet_int8": {
+    "precision": "int8",
+    "runtime": "opencv",
+    "file": "face_detection_yunet_2023mar_int8.onnx",
+    "file_mb": 0.1,
+    "params": 53359,
+    "runs": [
+     {
+      "what": "detector",
+      "key": "yunet_int8",
+      "threads": 1,
+      "max_side": 320,
+      "load_s": 0.010327351999876555,
+      "rss_import_mb": 75.628544,
+      "rss_load_mb": 82.7392,
+      "rss_peak_mb": 89.45664,
+      "latency": {
+       "n": 200,
+       "p50_ms": 97.14917900009823,
+       "p95_ms": 100.73071450001407,
+       "mean_ms": 97.41073091001226
+      },
+      "infer_latency": null,
+      "loop": {
+       "seconds": 21.57,
+       "on_ac": null,
+       "system_cpu_pct": 25.2,
+       "own_cpu_pct": 25.0,
+       "other_cpu_pct": 0.2,
+       "cpu_mhz": [
+        2400,
+        2400
+       ],
+       "arm_mhz": [
+        2146,
+        2311
+       ],
+       "temp_c": 83.7,
+       "throttled_before": "0xe0006",
+       "throttled": "0xe0008"
+      },
+      "error": null,
+      "pi": null
+     },
+     {
+      "what": "detector",
+      "key": "yunet_int8",
+      "threads": 2,
+      "max_side": 320,
+      "load_s": 0.010322913999971206,
+      "rss_import_mb": 75.595776,
+      "rss_load_mb": 82.722816,
+      "rss_peak_mb": 89.227264,
+      "latency": {
+       "n": 200,
+       "p50_ms": 55.544066500033296,
+       "p95_ms": 79.04172445012136,
+       "mean_ms": 60.508239634991696
+      },
+      "infer_latency": null,
+      "loop": {
+       "seconds": 13.193,
+       "on_ac": null,
+       "system_cpu_pct": 48.8,
+       "own_cpu_pct": 48.7,
+       "other_cpu_pct": 0.1,
+       "cpu_mhz": [
+        2400,
+        2400
+       ],
+       "arm_mhz": [
+        2201,
+        2201
+       ],
+       "temp_c": 84.8,
+       "throttled_before": "0xe0008",
+       "throttled": "0xe0008"
+      },
+      "error": null,
+      "pi": null
+     },
+     {
+      "what": "detector",
+      "key": "yunet_int8",
+      "threads": 4,
+      "max_side": 320,
+      "load_s": 0.010440566999932344,
+      "rss_import_mb": 75.595776,
+      "rss_load_mb": 82.722816,
+      "rss_peak_mb": 89.2928,
+      "latency": {
+       "n": 200,
+       "p50_ms": 47.89819200004786,
+       "p95_ms": 50.1087823001626,
+       "mean_ms": 44.089246680021006
+      },
+      "infer_latency": null,
+      "loop": {
+       "seconds": 9.704,
+       "on_ac": null,
+       "system_cpu_pct": 82.4,
+       "own_cpu_pct": 82.3,
+       "other_cpu_pct": 0.1,
+       "cpu_mhz": [
+        2400,
+        2400
+       ],
+       "arm_mhz": [
+        1500,
+        2146
+       ],
+       "temp_c": 83.7,
+       "throttled_before": "0xe0006",
+       "throttled": "0xe0008"
+      },
+      "error": null,
+      "pi": null
+     },
+     {
+      "what": "detector",
+      "key": "yunet_int8",
+      "threads": 1,
+      "max_side": 640,
+      "load_s": 0.01067074299999149,
+      "rss_import_mb": 75.61216,
+      "rss_load_mb": 82.722816,
+      "rss_peak_mb": 101.138432,
+      "latency": {
+       "n": 167,
+       "p50_ms": 359.84018299996023,
+       "p95_ms": 367.3389672000212,
+       "mean_ms": 360.1505911077994
+      },
+      "infer_latency": null,
+      "loop": {
+       "seconds": 67.626,
+       "on_ac": null,
+       "system_cpu_pct": 25.2,
+       "own_cpu_pct": 25.0,
+       "other_cpu_pct": 0.2,
+       "cpu_mhz": [
+        2400,
+        2400
+       ],
+       "arm_mhz": [
+        1500,
+        2311
+       ],
+       "temp_c": 82.6,
+       "throttled_before": "0xe0008",
+       "throttled": "0xe0008"
+      },
+      "error": null,
+      "pi": null
+     },
+     {
+      "what": "detector",
+      "key": "yunet_int8",
+      "threads": 2,
+      "max_side": 640,
+      "load_s": 0.00975961099993583,
+      "rss_import_mb": 75.563008,
+      "rss_load_mb": 82.690048,
+      "rss_peak_mb": 101.203968,
+      "latency": {
+       "n": 200,
+       "p50_ms": 222.82932150005763,
+       "p95_ms": 232.3856440500549,
+       "mean_ms": 218.10513653003224
+      },
+      "infer_latency": null,
+      "loop": {
+       "seconds": 47.717,
+       "on_ac": null,
+       "system_cpu_pct": 48.8,
+       "own_cpu_pct": 48.5,
+       "other_cpu_pct": 0.3,
+       "cpu_mhz": [
+        2400,
+        2400
+       ],
+       "arm_mhz": [
+        2256,
+        2146
+       ],
+       "temp_c": 84.8,
+       "throttled_before": "0xe0008",
+       "throttled": "0xe0006"
+      },
+      "error": null,
+      "pi": null
+     },
+     {
+      "what": "detector",
+      "key": "yunet_int8",
+      "threads": 4,
+      "max_side": 640,
+      "load_s": 0.01063180699975419,
+      "rss_import_mb": 75.595776,
+      "rss_load_mb": 82.722816,
+      "rss_peak_mb": 101.302272,
+      "latency": {
+       "n": 200,
+       "p50_ms": 156.03982749962597,
+       "p95_ms": 173.23832105000747,
+       "mean_ms": 154.37871895500166
+      },
+      "infer_latency": null,
+      "loop": {
+       "seconds": 33.95,
+       "on_ac": null,
+       "system_cpu_pct": 80.5,
+       "own_cpu_pct": 80.4,
+       "other_cpu_pct": 0.1,
+       "cpu_mhz": [
+        2400,
+        2400
+       ],
+       "arm_mhz": [
+        2146,
+        1500
+       ],
+       "temp_c": 84.25,
+       "throttled_before": "0xe0006",
+       "throttled": "0xe0008"
+      },
+      "error": null,
+      "pi": null
+     }
+    ]
+   },
+   "mediapipe": {
+    "precision": "fp16",
+    "runtime": "mediapipe",
+    "file": "blaze_face_short_range.tflite",
+    "file_mb": 0.23,
+    "params": null,
+    "runs": [
+     {
+      "what": "detector",
+      "key": "mediapipe",
+      "threads": null,
+      "max_side": 320,
+      "load_s": 0.5572494419998293,
+      "rss_import_mb": 75.628544,
+      "rss_load_mb": 160.923648,
+      "rss_peak_mb": 171.098112,
+      "latency": {
+       "n": 832,
+       "p50_ms": 5.3434124999967025,
+       "p95_ms": 7.3269828000093185,
+       "mean_ms": 6.010928280043861
+      },
+      "infer_latency": null,
+      "loop": {
+       "seconds": 5.116,
+       "on_ac": null,
+       "system_cpu_pct": 34.0,
+       "own_cpu_pct": 34.5,
+       "other_cpu_pct": 0.0,
+       "cpu_mhz": [
+        2400,
+        2400
+       ],
+       "arm_mhz": [
+        2146,
+        1500
+       ],
+       "temp_c": 84.25,
+       "throttled_before": "0xe0008",
+       "throttled": "0xe0008"
+      },
+      "error": null,
+      "pi": null
+     },
+     {
+      "what": "detector",
+      "key": "mediapipe",
+      "threads": null,
+      "max_side": 640,
+      "load_s": 0.5662776019999001,
+      "rss_import_mb": 75.61216,
+      "rss_load_mb": 160.89088,
+      "rss_peak_mb": 172.720128,
+      "latency": {
+       "n": 830,
+       "p50_ms": 5.55169700010083,
+       "p95_ms": 7.514106599955994,
+       "mean_ms": 6.026484912053345
+      },
+      "infer_latency": null,
+      "loop": {
+       "seconds": 5.121,
+       "on_ac": null,
+       "system_cpu_pct": 35.6,
+       "own_cpu_pct": 35.0,
+       "other_cpu_pct": 0.6,
+       "cpu_mhz": [
+        2400,
+        2400
+       ],
+       "arm_mhz": [
+        2201,
+        1500
+       ],
+       "temp_c": 84.25,
+       "throttled_before": "0xe0008",
+       "throttled": "0xe0008"
+      },
+      "error": null,
+      "pi": null
+     }
+    ]
+   },
+   "ultraface": {
+    "precision": "fp32",
+    "runtime": "ort",
+    "file": "version-RFB-320.onnx",
+    "file_mb": 1.271,
+    "params": 281135,
+    "runs": [
+     {
+      "what": "detector",
+      "key": "ultraface",
+      "threads": 1,
+      "max_side": null,
+      "load_s": 0.03294676499990601,
+      "rss_import_mb": 75.595776,
+      "rss_load_mb": 89.358336,
+      "rss_peak_mb": 105.75872,
+      "latency": {
+       "n": 269,
+       "p50_ms": 17.60076999971716,
+       "p95_ms": 23.778278400095587,
+       "mean_ms": 18.64939539776814
+      },
+      "infer_latency": null,
+      "loop": {
+       "seconds": 5.428,
+       "on_ac": null,
+       "system_cpu_pct": 25.2,
+       "own_cpu_pct": 25.0,
+       "other_cpu_pct": 0.2,
+       "cpu_mhz": [
+        2400,
+        2400
+       ],
+       "arm_mhz": [
+        2146,
+        2146
+       ],
+       "temp_c": 84.25,
+       "throttled_before": "0xe0008",
+       "throttled": "0xe0008"
+      },
+      "error": null,
+      "pi": null
+     },
+     {
+      "what": "detector",
+      "key": "ultraface",
+      "threads": 2,
+      "max_side": null,
+      "load_s": 0.02992002200016941,
+      "rss_import_mb": 75.61216,
+      "rss_load_mb": 89.161728,
+      "rss_peak_mb": 106.070016,
+      "latency": {
+       "n": 382,
+       "p50_ms": 11.694190500065815,
+       "p95_ms": 15.309010100031628,
+       "mean_ms": 13.08669625916477
+      },
+      "infer_latency": null,
+      "loop": {
+       "seconds": 5.271,
+       "on_ac": null,
+       "system_cpu_pct": 42.6,
+       "own_cpu_pct": 42.2,
+       "other_cpu_pct": 0.4,
+       "cpu_mhz": [
+        2400,
+        2400
+       ],
+       "arm_mhz": [
+        2201,
+        1500
+       ],
+       "temp_c": 83.7,
+       "throttled_before": "0xe0008",
+       "throttled": "0xe0008"
+      },
+      "error": null,
+      "pi": null
+     },
+     {
+      "what": "detector",
+      "key": "ultraface",
+      "threads": 4,
+      "max_side": null,
+      "load_s": 0.043032736999975896,
+      "rss_import_mb": 75.628544,
+      "rss_load_mb": 89.325568,
+      "rss_peak_mb": 106.463232,
+      "latency": {
+       "n": 414,
+       "p50_ms": 12.545607499987455,
+       "p95_ms": 12.984676049973132,
+       "mean_ms": 12.100957270529648
+      },
+      "infer_latency": null,
+      "loop": {
+       "seconds": 5.275,
+       "on_ac": null,
+       "system_cpu_pct": 68.0,
+       "own_cpu_pct": 67.7,
+       "other_cpu_pct": 0.3,
+       "cpu_mhz": [
+        2400,
+        2400
+       ],
+       "arm_mhz": [
+        2201,
+        2201
+       ],
+       "temp_c": 84.25,
+       "throttled_before": "0xe0008",
+       "throttled": "0xe0008"
+      },
+      "error": null,
+      "pi": null
+     }
+    ]
+   },
+   "retinaface": {
+    "precision": "fp32",
+    "runtime": "ort",
+    "file": "retinaface_mv1_0.25.onnx",
+    "file_mb": 1.737,
+    "params": 423264,
+    "runs": [
+     {
+      "what": "detector",
+      "key": "retinaface",
+      "threads": 1,
+      "max_side": 320,
+      "load_s": 0.029472348000126658,
+      "rss_import_mb": 75.61216,
+      "rss_load_mb": 89.554944,
+      "rss_peak_mb": 100.777984,
+      "latency": {
+       "n": 200,
+       "p50_ms": 27.54861049993451,
+       "p95_ms": 38.52344780009389,
+       "mean_ms": 30.079306284992526
+      },
+      "infer_latency": null,
+      "loop": {
+       "seconds": 6.68,
+       "on_ac": null,
+       "system_cpu_pct": 25.1,
+       "own_cpu_pct": 25.0,
+       "other_cpu_pct": 0.1,
+       "cpu_mhz": [
+        2400,
+        2400
+       ],
+       "arm_mhz": [
+        1500,
+        2256
+       ],
+       "temp_c": 84.25,
+       "throttled_before": "0xe0006",
+       "throttled": "0xe0008"
+      },
+      "error": null,
+      "pi": null
+     },
+     {
+      "what": "detector",
+      "key": "retinaface",
+      "threads": 2,
+      "max_side": 320,
+      "load_s": 0.028373184999963996,
+      "rss_import_mb": 75.595776,
+      "rss_load_mb": 89.604096,
+      "rss_peak_mb": 101.105664,
+      "latency": {
+       "n": 238,
+       "p50_ms": 18.92795499998101,
+       "p95_ms": 25.088956899912773,
+       "mean_ms": 21.054767403360025
+      },
+      "infer_latency": null,
+      "loop": {
+       "seconds": 5.426,
+       "on_ac": null,
+       "system_cpu_pct": 40.6,
+       "own_cpu_pct": 40.7,
+       "other_cpu_pct": 0.0,
+       "cpu_mhz": [
+        2400,
+        2400
+       ],
+       "arm_mhz": [
+        2146,
+        2146
+       ],
+       "temp_c": 83.7,
+       "throttled_before": "0xe0006",
+       "throttled": "0xe0008"
+      },
+      "error": null,
+      "pi": null
+     },
+     {
+      "what": "detector",
+      "key": "retinaface",
+      "threads": 4,
+      "max_side": 320,
+      "load_s": 0.031239691999871866,
+      "rss_import_mb": 75.61216,
+      "rss_load_mb": 89.767936,
+      "rss_peak_mb": 101.433344,
+      "latency": {
+       "n": 271,
+       "p50_ms": 19.18087000012747,
+       "p95_ms": 25.24260049995064,
+       "mean_ms": 18.49447967897269
+      },
+      "infer_latency": null,
+      "loop": {
+       "seconds": 5.388,
+       "on_ac": null,
+       "system_cpu_pct": 58.6,
+       "own_cpu_pct": 58.1,
+       "other_cpu_pct": 0.5,
+       "cpu_mhz": [
+        2400,
+        2400
+       ],
+       "arm_mhz": [
+        1500,
+        1500
+       ],
+       "temp_c": 85.35,
+       "throttled_before": "0xe0006",
+       "throttled": "0xe0006"
+      },
+      "error": null,
+      "pi": null
+     },
+     {
+      "what": "detector",
+      "key": "retinaface",
+      "threads": 1,
+      "max_side": 640,
+      "load_s": 0.030067815000165865,
+      "rss_import_mb": 75.595776,
+      "rss_load_mb": 89.554944,
+      "rss_peak_mb": 127.746048,
+      "latency": {
+       "n": 200,
+       "p50_ms": 104.97237850017882,
+       "p95_ms": 133.21757135008738,
+       "mean_ms": 110.61600931503335
+      },
+      "infer_latency": null,
+      "loop": {
+       "seconds": 24.347,
+       "on_ac": null,
+       "system_cpu_pct": 25.2,
+       "own_cpu_pct": 25.0,
+       "other_cpu_pct": 0.2,
+       "cpu_mhz": [
+        2400,
+        2400
+       ],
+       "arm_mhz": [
+        2201,
+        1500
+       ],
+       "temp_c": 84.25,
+       "throttled_before": "0xe0008",
+       "throttled": "0xe0008"
+      },
+      "error": null,
+      "pi": null
+     },
+     {
+      "what": "detector",
+      "key": "retinaface",
+      "threads": 2,
+      "max_side": 640,
+      "load_s": 0.026418102000207,
+      "rss_import_mb": 75.595776,
+      "rss_load_mb": 89.62048,
+      "rss_peak_mb": 127.614976,
+      "latency": {
+       "n": 200,
+       "p50_ms": 82.83535649979967,
+       "p95_ms": 92.85837169984461,
+       "mean_ms": 81.738495649995
+      },
+      "infer_latency": null,
+      "loop": {
+       "seconds": 17.954,
+       "on_ac": null,
+       "system_cpu_pct": 40.6,
+       "own_cpu_pct": 40.4,
+       "other_cpu_pct": 0.2,
+       "cpu_mhz": [
+        2400,
+        2400
+       ],
+       "arm_mhz": [
+        1500,
+        2201
+       ],
+       "temp_c": 83.15,
+       "throttled_before": "0xe0006",
+       "throttled": "0xe0008"
+      },
+      "error": null,
+      "pi": null
+     },
+     {
+      "what": "detector",
+      "key": "retinaface",
+      "threads": 4,
+      "max_side": 640,
+      "load_s": 0.028599282999948628,
+      "rss_import_mb": 75.595776,
+      "rss_load_mb": 89.751552,
+      "rss_peak_mb": 127.87712,
+      "latency": {
+       "n": 200,
+       "p50_ms": 70.76715450011761,
+       "p95_ms": 75.2788800497683,
+       "mean_ms": 67.43203841501327
+      },
+      "infer_latency": null,
+      "loop": {
+       "seconds": 14.82,
+       "on_ac": null,
+       "system_cpu_pct": 61.1,
+       "own_cpu_pct": 61.3,
+       "other_cpu_pct": 0.0,
+       "cpu_mhz": [
+        2400,
+        2400
+       ],
+       "arm_mhz": [
+        1500,
+        1500
+       ],
+       "temp_c": 84.8,
+       "throttled_before": "0xe0008",
+       "throttled": "0xe0006"
+      },
+      "error": null,
+      "pi": null
+     }
+    ]
+   },
+   "yoloface": {
+    "precision": "fp32",
+    "runtime": "ort",
+    "file": "yolov8n-face-lindevs.onnx",
+    "file_mb": 12.251,
+    "params": 3047872,
+    "runs": [
+     {
+      "what": "detector",
+      "key": "yoloface",
+      "threads": 1,
+      "max_side": null,
+      "load_s": 0.037107912999999826,
+      "rss_import_mb": 75.595776,
+      "rss_load_mb": 103.235584,
+      "rss_peak_mb": 168.689664,
+      "latency": {
+       "n": 135,
+       "p50_ms": 441.77089499999056,
+       "p95_ms": 465.60524900005476,
+       "mean_ms": 445.0871665259169
+      },
+      "infer_latency": null,
+      "loop": {
+       "seconds": 69.25,
+       "on_ac": null,
+       "system_cpu_pct": 25.2,
+       "own_cpu_pct": 25.0,
+       "other_cpu_pct": 0.2,
+       "cpu_mhz": [
+        2400,
+        2400
+       ],
+       "arm_mhz": [
+        2201,
+        2146
+       ],
+       "temp_c": 83.15,
+       "throttled_before": "0xe0008",
+       "throttled": "0xe0008"
+      },
+      "error": null,
+      "pi": null
+     },
+     {
+      "what": "detector",
+      "key": "yoloface",
+      "threads": 2,
+      "max_side": null,
+      "load_s": 0.03699137500007055,
+      "rss_import_mb": 75.595776,
+      "rss_load_mb": 103.284736,
+      "rss_peak_mb": 168.869888,
+      "latency": {
+       "n": 200,
+       "p50_ms": 272.388664500113,
+       "p95_ms": 305.9406093999314,
+       "mean_ms": 279.22934934998693
+      },
+      "infer_latency": null,
+      "loop": {
+       "seconds": 61.168,
+       "on_ac": null,
+       "system_cpu_pct": 47.6,
+       "own_cpu_pct": 47.3,
+       "other_cpu_pct": 0.3,
+       "cpu_mhz": [
+        2400,
+        2400
+       ],
+       "arm_mhz": [
+        1500,
+        2146
+       ],
+       "temp_c": 84.25,
+       "throttled_before": "0xe0008",
+       "throttled": "0xe0008"
+      },
+      "error": null,
+      "pi": null
+     },
+     {
+      "what": "detector",
+      "key": "yoloface",
+      "threads": 4,
+      "max_side": null,
+      "load_s": 0.04310380900005839,
+      "rss_import_mb": 75.595776,
+      "rss_load_mb": 103.432192,
+      "rss_peak_mb": 169.230336,
+      "latency": {
+       "n": 200,
+       "p50_ms": 203.11770400007845,
+       "p95_ms": 209.16414115022235,
+       "mean_ms": 203.7552302650056
+      },
+      "infer_latency": null,
+      "loop": {
+       "seconds": 44.838,
+       "on_ac": null,
+       "system_cpu_pct": 86.7,
+       "own_cpu_pct": 86.6,
+       "other_cpu_pct": 0.1,
+       "cpu_mhz": [
+        2400,
+        2400
+       ],
+       "arm_mhz": [
+        2201,
+        1500
+       ],
+       "temp_c": 85.9,
+       "throttled_before": "0xe0008",
+       "throttled": "0xe0006"
+      },
+      "error": null,
+      "pi": null
+     }
+    ]
+   }
+  },
+  "person": {
+   "yolov8n_hailo_640": {
+    "precision": "fp32",
+    "runtime": "ort",
+    "file": "yolov8n.onnx",
+    "file_mb": 12.822,
+    "params": 3151904,
+    "runs": [
+     {
+      "what": "person",
+      "key": "yolov8n_hailo_640",
+      "threads": 1,
+      "max_side": null,
+      "load_s": 0.048048241999822494,
+      "rss_import_mb": 75.61216,
+      "rss_load_mb": 103.776256,
+      "rss_peak_mb": 170.3936,
+      "latency": {
+       "n": 126,
+       "p50_ms": 482.0878934999655,
+       "p95_ms": 504.70508149999205,
+       "mean_ms": 479.4198140475998
+      },
+      "infer_latency": {
+       "n": 126,
+       "p50_ms": 476.92104449993167,
+       "p95_ms": 499.583183000027,
+       "mean_ms": 474.54369376983095
+      },
+      "loop": {
+       "seconds": 70.446,
+       "on_ac": null,
+       "system_cpu_pct": 25.2,
+       "own_cpu_pct": 25.0,
+       "other_cpu_pct": 0.2,
+       "cpu_mhz": [
+        2400,
+        2400
+       ],
+       "arm_mhz": [
+        2201,
+        2201
+       ],
+       "temp_c": 84.25,
+       "throttled_before": "0xe0006",
+       "throttled": "0xe0008"
+      },
+      "error": null,
+      "pi": null
+     },
+     {
+      "what": "person",
+      "key": "yolov8n_hailo_640",
+      "threads": 2,
+      "max_side": null,
+      "load_s": 0.04055880099986098,
+      "rss_import_mb": 75.595776,
+      "rss_load_mb": 103.858176,
+      "rss_peak_mb": 170.704896,
+      "latency": {
+       "n": 200,
+       "p50_ms": 294.4395510000959,
+       "p95_ms": 326.5963312999929,
+       "mean_ms": 298.8889675449991
+      },
+      "infer_latency": {
+       "n": 200,
+       "p50_ms": 289.6137055001873,
+       "p95_ms": 320.9814181002912,
+       "mean_ms": 293.56344018501204
+      },
+      "loop": {
+       "seconds": 65.865,
+       "on_ac": null,
+       "system_cpu_pct": 47.9,
+       "own_cpu_pct": 47.7,
+       "other_cpu_pct": 0.2,
+       "cpu_mhz": [
+        2400,
+        2400
+       ],
+       "arm_mhz": [
+        2201,
+        2146
+       ],
+       "temp_c": 83.15,
+       "throttled_before": "0xe0008",
+       "throttled": "0xe0008"
+      },
+      "error": null,
+      "pi": null
+     },
+     {
+      "what": "person",
+      "key": "yolov8n_hailo_640",
+      "threads": 4,
+      "max_side": null,
+      "load_s": 0.04494477200023539,
+      "rss_import_mb": 75.61216,
+      "rss_load_mb": 104.005632,
+      "rss_peak_mb": 171.835392,
+      "latency": {
+       "n": 200,
+       "p50_ms": 215.85928700005752,
+       "p95_ms": 223.21426130019972,
+       "mean_ms": 216.7153786749736
+      },
+      "infer_latency": {
+       "n": 200,
+       "p50_ms": 210.196394499917,
+       "p95_ms": 217.2779785999182,
+       "mean_ms": 211.037423985008
+      },
+      "loop": {
+       "seconds": 47.658,
+       "on_ac": null,
+       "system_cpu_pct": 88.2,
+       "own_cpu_pct": 88.2,
+       "other_cpu_pct": 0.0,
+       "cpu_mhz": [
+        2400,
+        2400
+       ],
+       "arm_mhz": [
+        2201,
+        1500
+       ],
+       "temp_c": 87.55,
+       "throttled_before": "0xe0008",
+       "throttled": "0xe0006"
+      },
+      "error": null,
+      "pi": null
+     }
+    ]
+   },
+   "yolov8n_640": {
+    "precision": "fp32",
+    "runtime": "ort",
+    "file": "yolov8n_640.onnx",
+    "file_mb": 12.851,
+    "params": 3193934,
+    "runs": [
+     {
+      "what": "person",
+      "key": "yolov8n_640",
+      "threads": 1,
+      "max_side": null,
+      "load_s": 0.0488532229996963,
+      "rss_import_mb": 75.61216,
+      "rss_load_mb": 103.841792,
+      "rss_peak_mb": 170.049536,
+      "latency": {
+       "n": 125,
+       "p50_ms": 486.3918040000499,
+       "p95_ms": 514.347820599869,
+       "mean_ms": 482.6171279840091
+      },
+      "infer_latency": {
+       "n": 125,
+       "p50_ms": 481.51453299988134,
+       "p95_ms": 508.5842350000348,
+       "mean_ms": 477.5221178800092
+      },
+      "loop": {
+       "seconds": 70.592,
+       "on_ac": null,
+       "system_cpu_pct": 25.2,
+       "own_cpu_pct": 25.0,
+       "other_cpu_pct": 0.2,
+       "cpu_mhz": [
+        2400,
+        2400
+       ],
+       "arm_mhz": [
+        1500,
+        2146
+       ],
+       "temp_c": 84.25,
+       "throttled_before": "0xe0006",
+       "throttled": "0xe0008"
+      },
+      "error": null,
+      "pi": null
+     },
+     {
+      "what": "person",
+      "key": "yolov8n_640",
+      "threads": 2,
+      "max_side": null,
+      "load_s": 0.039750971000103164,
+      "rss_import_mb": 75.61216,
+      "rss_load_mb": 103.923712,
+      "rss_peak_mb": 170.360832,
+      "latency": {
+       "n": 200,
+       "p50_ms": 293.70725300009326,
+       "p95_ms": 322.7536920501734,
+       "mean_ms": 297.92741558499984
+      },
+      "infer_latency": {
+       "n": 200,
+       "p50_ms": 288.66186400000515,
+       "p95_ms": 316.92572010003914,
+       "mean_ms": 292.37501216499595
+      },
+      "loop": {
+       "seconds": 65.432,
+       "on_ac": null,
+       "system_cpu_pct": 47.9,
+       "own_cpu_pct": 47.6,
+       "other_cpu_pct": 0.3,
+       "cpu_mhz": [
+        2400,
+        2400
+       ],
+       "arm_mhz": [
+        2146,
+        1500
+       ],
+       "temp_c": 85.35,
+       "throttled_before": "0xe0008",
+       "throttled": "0xe0006"
+      },
+      "error": null,
+      "pi": null
+     },
+     {
+      "what": "person",
+      "key": "yolov8n_640",
+      "threads": 4,
+      "max_side": null,
+      "load_s": 0.037973054999838496,
+      "rss_import_mb": 75.595776,
+      "rss_load_mb": 104.071168,
+      "rss_peak_mb": 170.754048,
+      "latency": {
+       "n": 200,
+       "p50_ms": 214.80486899986317,
+       "p95_ms": 220.4185482998809,
+       "mean_ms": 215.6305814649909
+      },
+      "infer_latency": {
+       "n": 200,
+       "p50_ms": 208.95642799973757,
+       "p95_ms": 214.55077419973344,
+       "mean_ms": 209.76928758500435
+      },
+      "loop": {
+       "seconds": 47.434,
+       "on_ac": null,
+       "system_cpu_pct": 87.9,
+       "own_cpu_pct": 87.6,
+       "other_cpu_pct": 0.3,
+       "cpu_mhz": [
+        2400,
+        2400
+       ],
+       "arm_mhz": [
+        1500,
+        1500
+       ],
+       "temp_c": 86.45,
+       "throttled_before": "0xe0008",
+       "throttled": "0xe0006"
+      },
+      "error": null,
+      "pi": null
+     }
+    ]
+   },
+   "yolov8n_320": {
+    "precision": "fp32",
+    "runtime": "ort",
+    "file": "yolov8n_320.onnx",
+    "file_mb": 12.725,
+    "params": 3162434,
+    "runs": [
+     {
+      "what": "person",
+      "key": "yolov8n_320",
+      "threads": 1,
+      "max_side": null,
+      "load_s": 0.0486540970000533,
+      "rss_import_mb": 75.595776,
+      "rss_load_mb": 103.71072,
+      "rss_peak_mb": 122.273792,
+      "latency": {
+       "n": 200,
+       "p50_ms": 126.01974100016378,
+       "p95_ms": 149.14639800010718,
+       "mean_ms": 126.57588887001566
+      },
+      "infer_latency": {
+       "n": 200,
+       "p50_ms": 124.12474949996977,
+       "p95_ms": 147.31955350002863,
+       "mean_ms": 124.72236178000685
+      },
+      "loop": {
+       "seconds": 28.29,
+       "on_ac": null,
+       "system_cpu_pct": 25.2,
+       "own_cpu_pct": 25.0,
+       "other_cpu_pct": 0.2,
+       "cpu_mhz": [
+        2400,
+        2400
+       ],
+       "arm_mhz": [
+        1500,
+        1500
+       ],
+       "temp_c": 84.25,
+       "throttled_before": "0xe0006",
+       "throttled": "0xe0008"
+      },
+      "error": null,
+      "pi": null
+     },
+     {
+      "what": "person",
+      "key": "yolov8n_320",
+      "threads": 2,
+      "max_side": null,
+      "load_s": 0.04553249000036885,
+      "rss_import_mb": 75.563008,
+      "rss_load_mb": 103.759872,
+      "rss_peak_mb": 122.585088,
+      "latency": {
+       "n": 200,
+       "p50_ms": 83.56297699992865,
+       "p95_ms": 83.8847918500278,
+       "mean_ms": 77.26327172998481
+      },
+      "infer_latency": {
+       "n": 200,
+       "p50_ms": 81.57694550004635,
+       "p95_ms": 81.89005015019575,
+       "mean_ms": 75.35044925498823
+      },
+      "loop": {
+       "seconds": 16.919,
+       "on_ac": null,
+       "system_cpu_pct": 46.6,
+       "own_cpu_pct": 46.5,
+       "other_cpu_pct": 0.1,
+       "cpu_mhz": [
+        2400,
+        2400
+       ],
+       "arm_mhz": [
+        2146,
+        2146
+       ],
+       "temp_c": 84.25,
+       "throttled_before": "0xe0008",
+       "throttled": "0xe0008"
+      },
+      "error": null,
+      "pi": null
+     },
+     {
+      "what": "person",
+      "key": "yolov8n_320",
+      "threads": 4,
+      "max_side": null,
+      "load_s": 0.042565929000375036,
+      "rss_import_mb": 75.61216,
+      "rss_load_mb": 103.95648,
+      "rss_peak_mb": 122.96192,
+      "latency": {
+       "n": 200,
+       "p50_ms": 54.0256815002067,
+       "p95_ms": 54.8821860498947,
+       "mean_ms": 54.10009728501336
+      },
+      "infer_latency": {
+       "n": 200,
+       "p50_ms": 51.9968239998434,
+       "p95_ms": 52.84608145004768,
+       "mean_ms": 52.076421135011515
+      },
+      "loop": {
+       "seconds": 11.885,
+       "on_ac": null,
+       "system_cpu_pct": 83.0,
+       "own_cpu_pct": 83.3,
+       "other_cpu_pct": 0.0,
+       "cpu_mhz": [
+        2400,
+        2400
+       ],
+       "arm_mhz": [
+        1500,
+        1500
+       ],
+       "temp_c": 85.35,
+       "throttled_before": "0xe0008",
+       "throttled": "0xe0006"
+      },
+      "error": null,
+      "pi": null
+     }
+    ]
+   }
+  },
+  "anchor": {
+   "key": "yolov8n_640",
+   "threads": 4,
+   "settings": "ONNX Runtime defaults (spinning on)",
+   "spin_off_p50_ms": 208.95642799973757,
+   "infer_p50_ms": 205.80578099998093,
+   "loop": {
+    "seconds": 46.342,
+    "on_ac": null,
+    "system_cpu_pct": 100.0,
+    "own_cpu_pct": 99.7,
+    "other_cpu_pct": 0.3,
+    "cpu_mhz": [
+     2400,
+     2400
+    ],
+    "arm_mhz": [
+     1500,
+     1500
+    ],
+    "temp_c": 89.2,
+    "throttled_before": "0xe0006",
+    "throttled": "0xe0006"
+   }
+  },
+  "inputs": {
+   "frame": "/home/irorobo/pi_prithiveen/vision-bench/edgewatch/data/vision_bench/speed/frame.npy",
+   "face": "/home/irorobo/pi_prithiveen/vision-bench/edgewatch/data/vision_bench/speed/face.npy"
+  },
+  "wall_s": 1261.9
+ },
+ "person": {
+  "conditions": {
+   "time": "2026-11-13 16:54:34",
+   "host": "iro",
+   "platform": "Linux-6.18.50+rpt-rpi-2712-aarch64-with-glibc2.41",
+   "machine": "aarch64",
+   "cpu_model": "Cortex-A76",
+   "cores_physical": 4,
+   "cores_logical": 4,
+   "ram_gb": 4.2,
+   "power": {
+    "on_ac": null,
+    "battery_pct": null,
+    "plan": null
+   },
+   "cpu_load_pct": 0.5,
+   "versions": {
+    "python": "3.13.5",
+    "numpy": "2.5.4",
+    "onnxruntime": "1.31.1",
+    "opencv": "5.0.0",
+    "mediapipe": "1.2.2"
+   },
+   "pi": {
+    "model": "Raspberry Pi 5 Model B Rev 1.0",
+    "temp_c": 87.55,
+    "throttled": "0xe0006",
+    "governor": "ondemand",
+    "page_size": 16384
+   }
+  },
+  "settings": {
+   "data_dir": "data/vision_bench",
+   "models_dir": "models/emotion",
+   "yolo_dir": "models/yolo",
+   "person": [
+    "yolov8n_hailo_640",
+    "yolov8n_640",
+    "yolov8n_320"
+   ],
+   "threads": [
+    1,
+    2,
+    4
+   ]
+  },
+  "samples": "/home/irorobo/pi_prithiveen/vision-bench/edgewatch/data/demo/samples.jsonl",
+  "models": {
+   "yolov8n_hailo_640": {
+    "n": 49,
+    "found": 39,
+    "recall": 0.7959183673469388
+   },
+   "yolov8n_640": {
+    "n": 49,
+    "found": 39,
+    "recall": 0.7959183673469388
+   },
+   "yolov8n_320": {
+    "n": 49,
+    "found": 36,
+    "recall": 0.7346938775510204
+   }
+  },
+  "published": {
+   "yolov8n_640": {
+    "coco_map50_95": 37.3,
+    "source": "Ultralytics README, COCO val2017, 640 px"
+   }
+  },
+  "wall_s": 24.4
+ },
+ "e2e": {
+  "conditions": {
+   "time": "2026-11-13 16:54:59",
+   "host": "iro",
+   "platform": "Linux-6.18.50+rpt-rpi-2712-aarch64-with-glibc2.41",
+   "machine": "aarch64",
+   "cpu_model": "Cortex-A76",
+   "cores_physical": 4,
+   "cores_logical": 4,
+   "ram_gb": 4.2,
+   "power": {
+    "on_ac": null,
+    "battery_pct": null,
+    "plan": null
+   },
+   "cpu_load_pct": 0.0,
+   "versions": {
+    "python": "3.13.5",
+    "numpy": "2.5.4",
+    "onnxruntime": "1.31.1",
+    "opencv": "5.0.0",
+    "mediapipe": "1.2.2"
+   },
+   "pi": {
+    "model": "Raspberry Pi 5 Model B Rev 1.0",
+    "temp_c": 87.55,
+    "throttled": "0xe0006",
+    "governor": "ondemand",
+    "page_size": 16384
+   }
+  },
+  "settings": {
+   "data_dir": "data/vision_bench",
+   "models_dir": "models/emotion",
+   "yolo_dir": "models/yolo",
+   "e2e": {
+    "configs": [
+     "configs/emotion.yaml",
+     "configs/emotion_fer.yaml",
+     "configs/vision/yunet07_ferplus.yaml",
+     "configs/vision/retinaface07_ferplus.yaml",
+     "configs/vision/yunet_mobilefacenet.yaml",
+     "configs/vision/ultraface_mini_xception.yaml",
+     "configs/vision/retinaface_efficientnet_lite0.yaml",
+     "configs/vision/retinaface_hsemotion.yaml",
+     "configs/vision/yoloface_mobilenetv3_small.yaml"
+    ],
+    "clips": [
+     "data/vision_bench/clips/faces_640x480.mp4",
+     "data/vision_bench/clips/eldercare_640x480.mp4"
+    ],
+    "max_sides": [
+     320,
+     640
+    ],
+    "person_check": {
+     "configs": [
+      "configs/emotion.yaml",
+      "configs/emotion_fer.yaml"
+     ],
+     "model": "yolov8n_320",
+     "every_s": 0.5
+    },
+    "realtime": {
+     "configs": [
+      "configs/vision/yunet07_ferplus.yaml",
+      "configs/vision/retinaface07_ferplus.yaml",
+      "configs/emotion_fer.yaml"
+     ],
+     "opencv_threads": [
+      1,
+      2
+     ],
+     "min_face_px": 34,
+     "max_side": 320,
+     "person_check": {
+      "configs": [
+       "configs/vision/yunet07_ferplus.yaml",
+       "configs/vision/retinaface07_ferplus.yaml"
+      ],
+      "model": "yolov8n_320",
+      "every_s": 0.5,
+      "threads": 1,
+      "opencv_threads": [
+       1
+      ]
+     }
+    }
+   }
+  },
+  "runs": [
+   {
+    "config": "configs/emotion.yaml",
+    "clip": "/home/irorobo/pi_prithiveen/vision-bench/edgewatch/data/vision_bench/clips/faces_640x480.mp4",
+    "max_side": 320,
+    "person": null,
+    "person_threads": null,
+    "realtime": false,
+    "opencv_threads": 2,
+    "min_face_px": 40,
+    "frames": 435,
+    "dropped": 0,
+    "wall_s": 8.09,
+    "fps": 53.74,
+    "ms_per_frame": 18.61,
+    "cpu_s": 13.98,
+    "detector_ms": {
+     "n": 300,
+     "mean": 10.349855206665476,
+     "p50": 10.969524500069383,
+     "p95": 11.142704749954646,
+     "min": 8.216238000386511,
+     "max": 11.214936000214948
+    },
+    "emotion_ms": {
+     "n": 218,
+     "mean": 8.035982068796171,
+     "p50": 6.4111090000551485,
+     "p95": 20.678896849949524,
+     "min": 4.904495000118914,
+     "max": 20.752337999965675
+    },
+    "person_ms": [],
+    "cpu_pct_mean": 172.4,
+    "rss_peak_mb": 165.0,
+    "loop": {
+     "seconds": 8.095,
+     "on_ac": null,
+     "system_cpu_pct": 43.4,
+     "own_cpu_pct": 43.4,
+     "other_cpu_pct": 0.0,
+     "cpu_mhz": [
+      2400,
+      2400
+     ],
+     "arm_mhz": [
+      1500,
+      1500
+     ],
+     "temp_c": 85.35,
+     "throttled_before": "0xe0006",
+     "throttled": "0xe0006"
+    },
+    "every_s": null
+   },
+   {
+    "config": "configs/emotion.yaml",
+    "clip": "/home/irorobo/pi_prithiveen/vision-bench/edgewatch/data/vision_bench/clips/faces_640x480.mp4",
+    "max_side": 640,
+    "person": null,
+    "person_threads": null,
+    "realtime": false,
+    "opencv_threads": 2,
+    "min_face_px": 40,
+    "frames": 435,
+    "dropped": 0,
+    "wall_s": 20.08,
+    "fps": 21.67,
+    "ms_per_frame": 46.15,
+    "cpu_s": 37.31,
+    "detector_ms": {
+     "n": 300,
+     "mean": 37.88049741667692,
+     "p50": 39.30674799994449,
+     "p95": 39.849353899785456,
+     "min": 30.852933000005578,
+     "max": 46.41310799979692
+    },
+    "emotion_ms": {
+     "n": 235,
+     "mean": 7.655199642555244,
+     "p50": 6.424608000088483,
+     "p95": 16.419062200156986,
+     "min": 4.703111000253557,
+     "max": 21.15542000001369
+    },
+    "person_ms": [],
+    "cpu_pct_mean": 185.7,
+    "rss_peak_mb": 184.4,
+    "loop": {
+     "seconds": 20.076,
+     "on_ac": null,
+     "system_cpu_pct": 47.2,
+     "own_cpu_pct": 46.6,
+     "other_cpu_pct": 0.6,
+     "cpu_mhz": [
+      2400,
+      2400
+     ],
+     "arm_mhz": [
+      2146,
+      1500
+     ],
+     "temp_c": 84.8,
+     "throttled_before": "0xe0006",
+     "throttled": "0xe0006"
+    },
+    "every_s": null
+   },
+   {
+    "config": "configs/emotion_fer.yaml",
+    "clip": "/home/irorobo/pi_prithiveen/vision-bench/edgewatch/data/vision_bench/clips/faces_640x480.mp4",
+    "max_side": 320,
+    "person": null,
+    "person_threads": null,
+    "realtime": false,
+    "opencv_threads": 2,
+    "min_face_px": 40,
+    "frames": 435,
+    "dropped": 0,
+    "wall_s": 5.88,
+    "fps": 73.98,
+    "ms_per_frame": 13.52,
+    "cpu_s": 7.0,
+    "detector_ms": {
+     "n": 300,
+     "mean": 6.212558310013871,
+     "p50": 5.537477000189028,
+     "p95": 7.642070750011953,
+     "min": 5.196149999846966,
+     "max": 7.809257000189973
+    },
+    "emotion_ms": {
+     "n": 248,
+     "mean": 5.7429306008041365,
+     "p50": 4.720421499996519,
+     "p95": 10.111331500024798,
+     "min": 4.240957000092749,
+     "max": 11.981731999640033
+    },
+    "person_ms": [],
+    "cpu_pct_mean": 125.9,
+    "rss_peak_mb": 262.2,
+    "loop": {
+     "seconds": 5.88,
+     "on_ac": null,
+     "system_cpu_pct": 30.4,
+     "own_cpu_pct": 29.8,
+     "other_cpu_pct": 0.6,
+     "cpu_mhz": [
+      2400,
+      2400
+     ],
+     "arm_mhz": [
+      2146,
+      2256
+     ],
+     "temp_c": 84.25,
+     "throttled_before": "0xe0008",
+     "throttled": "0xe0008"
+    },
+    "every_s": null
+   },
+   {
+    "config": "configs/emotion_fer.yaml",
+    "clip": "/home/irorobo/pi_prithiveen/vision-bench/edgewatch/data/vision_bench/clips/faces_640x480.mp4",
+    "max_side": 640,
+    "person": null,
+    "person_threads": null,
+    "realtime": false,
+    "opencv_threads": 2,
+    "min_face_px": 40,
+    "frames": 435,
+    "dropped": 0,
+    "wall_s": 5.97,
+    "fps": 72.89,
+    "ms_per_frame": 13.72,
+    "cpu_s": 7.17,
+    "detector_ms": {
+     "n": 300,
+     "mean": 6.427656383342158,
+     "p50": 5.76565599976675,
+     "p95": 7.769137950140248,
+     "min": 5.333972000244103,
+     "max": 8.356859000286931
+    },
+    "emotion_ms": {
+     "n": 248,
+     "mean": 5.737969915335197,
+     "p50": 4.834200499772123,
+     "p95": 8.549611550120062,
+     "min": 4.157641000347212,
+     "max": 11.965417000283196
+    },
+    "person_ms": [],
+    "cpu_pct_mean": 125.5,
+    "rss_peak_mb": 269.7,
+    "loop": {
+     "seconds": 5.968,
+     "on_ac": null,
+     "system_cpu_pct": 30.5,
+     "own_cpu_pct": 30.1,
+     "other_cpu_pct": 0.4,
+     "cpu_mhz": [
+      2400,
+      1500
+     ],
+     "arm_mhz": [
+      2201,
+      1500
+     ],
+     "temp_c": 82.6,
+     "throttled_before": "0xe0008",
+     "throttled": "0xe0008"
+    },
+    "every_s": null
+   },
+   {
+    "config": "configs/vision/yunet07_ferplus.yaml",
+    "clip": "/home/irorobo/pi_prithiveen/vision-bench/edgewatch/data/vision_bench/clips/faces_640x480.mp4",
+    "max_side": 320,
+    "person": null,
+    "person_threads": null,
+    "realtime": false,
+    "opencv_threads": 2,
+    "min_face_px": 40,
+    "frames": 435,
+    "dropped": 0,
+    "wall_s": 7.86,
+    "fps": 55.33,
+    "ms_per_frame": 18.07,
+    "cpu_s": 13.45,
+    "detector_ms": {
+     "n": 300,
+     "mean": 9.868019243319091,
+     "p50": 10.869698500073355,
+     "p95": 11.172596649862498,
+     "min": 7.963055999880453,
+     "max": 12.005559000044741
+    },
+    "emotion_ms": {
+     "n": 221,
+     "mean": 8.45375089594154,
+     "p50": 6.305001000328048,
+     "p95": 30.071284999849013,
+     "min": 4.346954999618902,
+     "max": 36.94197400000121
+    },
+    "person_ms": [],
+    "cpu_pct_mean": 169.6,
+    "rss_peak_mb": 271.4,
+    "loop": {
+     "seconds": 7.862,
+     "on_ac": null,
+     "system_cpu_pct": 43.1,
+     "own_cpu_pct": 42.9,
+     "other_cpu_pct": 0.2,
+     "cpu_mhz": [
+      2400,
+      2400
+     ],
+     "arm_mhz": [
+      2256,
+      1500
+     ],
+     "temp_c": 84.25,
+     "throttled_before": "0xe0008",
+     "throttled": "0xe0008"
+    },
+    "every_s": null
+   },
+   {
+    "config": "configs/vision/yunet07_ferplus.yaml",
+    "clip": "/home/irorobo/pi_prithiveen/vision-bench/edgewatch/data/vision_bench/clips/faces_640x480.mp4",
+    "max_side": 640,
+    "person": null,
+    "person_threads": null,
+    "realtime": false,
+    "opencv_threads": 2,
+    "min_face_px": 40,
+    "frames": 435,
+    "dropped": 0,
+    "wall_s": 19.76,
+    "fps": 22.01,
+    "ms_per_frame": 45.43,
+    "cpu_s": 36.44,
+    "detector_ms": {
+     "n": 300,
+     "mean": 36.69792745666806,
+     "p50": 38.74221099999886,
+     "p95": 39.20347389992003,
+     "min": 30.247207000229537,
+     "max": 42.23454099974333
+    },
+    "emotion_ms": {
+     "n": 248,
+     "mean": 7.977811024186248,
+     "p50": 6.3117419999798585,
+     "p95": 23.801571799776866,
+     "min": 4.352566999841656,
+     "max": 30.28550199996971
+    },
+    "person_ms": [],
+    "cpu_pct_mean": 184.1,
+    "rss_peak_mb": 282.4,
+    "loop": {
+     "seconds": 19.762,
+     "on_ac": null,
+     "system_cpu_pct": 46.4,
+     "own_cpu_pct": 46.2,
+     "other_cpu_pct": 0.2,
+     "cpu_mhz": [
+      2400,
+      2400
+     ],
+     "arm_mhz": [
+      2146,
+      1500
+     ],
+     "temp_c": 84.8,
+     "throttled_before": "0xe0008",
+     "throttled": "0xe0006"
+    },
+    "every_s": null
+   },
+   {
+    "config": "configs/vision/retinaface07_ferplus.yaml",
+    "clip": "/home/irorobo/pi_prithiveen/vision-bench/edgewatch/data/vision_bench/clips/faces_640x480.mp4",
+    "max_side": 320,
+    "person": null,
+    "person_threads": null,
+    "realtime": false,
+    "opencv_threads": 2,
+    "min_face_px": 40,
+    "frames": 435,
+    "dropped": 0,
+    "wall_s": 13.57,
+    "fps": 32.06,
+    "ms_per_frame": 31.19,
+    "cpu_s": 20.8,
+    "detector_ms": {
+     "n": 300,
+     "mean": 22.819381096678626,
+     "p50": 23.169689999804177,
+     "p95": 26.77416280016587,
+     "min": 18.452009000156977,
+     "max": 27.03737500041825
+    },
+    "emotion_ms": {
+     "n": 248,
+     "mean": 7.566558572596977,
+     "p50": 6.2410944999555795,
+     "p95": 22.32862019982349,
+     "min": 4.24605199987127,
+     "max": 30.423800000335177
+    },
+    "person_ms": [],
+    "cpu_pct_mean": 153.0,
+    "rss_peak_mb": 283.3,
+    "loop": {
+     "seconds": 13.568,
+     "on_ac": null,
+     "system_cpu_pct": 38.5,
+     "own_cpu_pct": 38.5,
+     "other_cpu_pct": 0.0,
+     "cpu_mhz": [
+      2400,
+      2400
+     ],
+     "arm_mhz": [
+      1500,
+      1500
+     ],
+     "temp_c": 84.25,
+     "throttled_before": "0xe0006",
+     "throttled": "0xe0008"
+    },
+    "every_s": null
+   },
+   {
+    "config": "configs/vision/retinaface07_ferplus.yaml",
+    "clip": "/home/irorobo/pi_prithiveen/vision-bench/edgewatch/data/vision_bench/clips/faces_640x480.mp4",
+    "max_side": 640,
+    "person": null,
+    "person_threads": null,
+    "realtime": false,
+    "opencv_threads": 2,
+    "min_face_px": 40,
+    "frames": 435,
+    "dropped": 0,
+    "wall_s": 41.23,
+    "fps": 10.55,
+    "ms_per_frame": 94.79,
+    "cpu_s": 64.4,
+    "detector_ms": {
+     "n": 300,
+     "mean": 86.40674827332835,
+     "p50": 87.88017649999347,
+     "p95": 98.12604745006865,
+     "min": 68.75438999986727,
+     "max": 100.72941399994306
+    },
+    "emotion_ms": {
+     "n": 248,
+     "mean": 8.04107091933533,
+     "p50": 6.236485500039635,
+     "p95": 27.23903490004887,
+     "min": 4.242113000145764,
+     "max": 30.893018999904598
+    },
+    "person_ms": [],
+    "cpu_pct_mean": 156.1,
+    "rss_peak_mb": 299.7,
+    "loop": {
+     "seconds": 41.233,
+     "on_ac": null,
+     "system_cpu_pct": 39.4,
+     "own_cpu_pct": 39.1,
+     "other_cpu_pct": 0.3,
+     "cpu_mhz": [
+      2400,
+      2400
+     ],
+     "arm_mhz": [
+      1500,
+      2201
+     ],
+     "temp_c": 83.7,
+     "throttled_before": "0xe0008",
+     "throttled": "0xe0008"
+    },
+    "every_s": null
+   },
+   {
+    "config": "configs/vision/yunet_mobilefacenet.yaml",
+    "clip": "/home/irorobo/pi_prithiveen/vision-bench/edgewatch/data/vision_bench/clips/faces_640x480.mp4",
+    "max_side": 320,
+    "person": null,
+    "person_threads": null,
+    "realtime": false,
+    "opencv_threads": 2,
+    "min_face_px": 40,
+    "frames": 435,
+    "dropped": 0,
+    "wall_s": 15.38,
+    "fps": 28.27,
+    "ms_per_frame": 35.37,
+    "cpu_s": 20.15,
+    "detector_ms": {
+     "n": 300,
+     "mean": 9.321315419989938,
+     "p50": 8.453312000028745,
+     "p95": 11.081685650333384,
+     "min": 7.910842999990564,
+     "max": 11.225748000015301
+    },
+    "emotion_ms": {
+     "n": 218,
+     "mean": 46.87591944495138,
+     "p50": 34.116298999833816,
+     "p95": 133.32824395010903,
+     "min": 27.39904200007004,
+     "max": 163.3388729997023
+    },
+    "person_ms": [],
+    "cpu_pct_mean": 130.6,
+    "rss_peak_mb": 300.9,
+    "loop": {
+     "seconds": 15.385,
+     "on_ac": null,
+     "system_cpu_pct": 33.1,
+     "own_cpu_pct": 32.8,
+     "other_cpu_pct": 0.3,
+     "cpu_mhz": [
+      2400,
+      2400
+     ],
+     "arm_mhz": [
+      2146,
+      2146
+     ],
+     "temp_c": 84.25,
+     "throttled_before": "0xe0008",
+     "throttled": "0xe0008"
+    },
+    "every_s": null
+   },
+   {
+    "config": "configs/vision/yunet_mobilefacenet.yaml",
+    "clip": "/home/irorobo/pi_prithiveen/vision-bench/edgewatch/data/vision_bench/clips/faces_640x480.mp4",
+    "max_side": 640,
+    "person": null,
+    "person_threads": null,
+    "realtime": false,
+    "opencv_threads": 2,
+    "min_face_px": 40,
+    "frames": 435,
+    "dropped": 0,
+    "wall_s": 27.89,
+    "fps": 15.6,
+    "ms_per_frame": 64.12,
+    "cpu_s": 43.65,
+    "detector_ms": {
+     "n": 300,
+     "mean": 36.55614294331978,
+     "p50": 39.075148499932766,
+     "p95": 39.8246811997069,
+     "min": 30.45997399931366,
+     "max": 42.89467699982197
+    },
+    "emotion_ms": {
+     "n": 235,
+     "mean": 46.44934116598419,
+     "p50": 41.148248000354215,
+     "p95": 122.1571681000114,
+     "min": 28.304459000537463,
+     "max": 152.9110210003637
+    },
+    "person_ms": [],
+    "cpu_pct_mean": 156.2,
+    "rss_peak_mb": 307.4,
+    "loop": {
+     "seconds": 27.894,
+     "on_ac": null,
+     "system_cpu_pct": 39.5,
+     "own_cpu_pct": 39.2,
+     "other_cpu_pct": 0.3,
+     "cpu_mhz": [
+      2400,
+      2400
+     ],
+     "arm_mhz": [
+      2146,
+      1500
+     ],
+     "temp_c": 84.8,
+     "throttled_before": "0xe0008",
+     "throttled": "0xe0006"
+    },
+    "every_s": null
+   },
+   {
+    "config": "configs/vision/ultraface_mini_xception.yaml",
+    "clip": "/home/irorobo/pi_prithiveen/vision-bench/edgewatch/data/vision_bench/clips/faces_640x480.mp4",
+    "max_side": null,
+    "person": null,
+    "person_threads": null,
+    "realtime": false,
+    "opencv_threads": 2,
+    "min_face_px": 40,
+    "frames": 435,
+    "dropped": 0,
+    "wall_s": 7.9,
+    "fps": 55.08,
+    "ms_per_frame": 18.16,
+    "cpu_s": 12.71,
+    "detector_ms": {
+     "n": 300,
+     "mean": 13.83916898664817,
+     "p50": 14.871009000216873,
+     "p95": 15.800659550086493,
+     "min": 11.654445999738527,
+     "max": 17.580460000317544
+    },
+    "emotion_ms": {
+     "n": 233,
+     "mean": 3.445554412050614,
+     "p50": 2.880494000237377,
+     "p95": 10.28559000005771,
+     "min": 2.035196999713662,
+     "max": 12.859987999945588
+    },
+    "person_ms": [],
+    "cpu_pct_mean": 160.5,
+    "rss_peak_mb": 307.9,
+    "loop": {
+     "seconds": 7.898,
+     "on_ac": null,
+     "system_cpu_pct": 40.9,
+     "own_cpu_pct": 40.3,
+     "other_cpu_pct": 0.6,
+     "cpu_mhz": [
+      2400,
+      2400
+     ],
+     "arm_mhz": [
+      1500,
+      1500
+     ],
+     "temp_c": 84.25,
+     "throttled_before": "0xe0008",
+     "throttled": "0xe0006"
+    },
+    "every_s": null
+   },
+   {
+    "config": "configs/vision/retinaface_efficientnet_lite0.yaml",
+    "clip": "/home/irorobo/pi_prithiveen/vision-bench/edgewatch/data/vision_bench/clips/faces_640x480.mp4",
+    "max_side": 320,
+    "person": null,
+    "person_threads": null,
+    "realtime": false,
+    "opencv_threads": 2,
+    "min_face_px": 40,
+    "frames": 435,
+    "dropped": 0,
+    "wall_s": 20.0,
+    "fps": 21.75,
+    "ms_per_frame": 45.98,
+    "cpu_s": 26.96,
+    "detector_ms": {
+     "n": 300,
+     "mean": 21.758979863346514,
+     "p50": 19.38288700011981,
+     "p95": 26.66619730034654,
+     "min": 18.186997999691812,
+     "max": 27.01911399981327
+    },
+    "emotion_ms": {
+     "n": 248,
+     "mean": 35.50684695565656,
+     "p50": 24.977870500151766,
+     "p95": 111.60137745005159,
+     "min": 20.059317000232113,
+     "max": 131.86667599984503
+    },
+    "person_ms": [],
+    "cpu_pct_mean": 134.7,
+    "rss_peak_mb": 329.8,
+    "loop": {
+     "seconds": 19.999,
+     "on_ac": null,
+     "system_cpu_pct": 34.0,
+     "own_cpu_pct": 33.8,
+     "other_cpu_pct": 0.2,
+     "cpu_mhz": [
+      2400,
+      2400
+     ],
+     "arm_mhz": [
+      2146,
+      2146
+     ],
+     "temp_c": 83.7,
+     "throttled_before": "0xe0008",
+     "throttled": "0xe0008"
+    },
+    "every_s": null
+   },
+   {
+    "config": "configs/vision/retinaface_efficientnet_lite0.yaml",
+    "clip": "/home/irorobo/pi_prithiveen/vision-bench/edgewatch/data/vision_bench/clips/faces_640x480.mp4",
+    "max_side": 640,
+    "person": null,
+    "person_threads": null,
+    "realtime": false,
+    "opencv_threads": 2,
+    "min_face_px": 40,
+    "frames": 435,
+    "dropped": 0,
+    "wall_s": 47.06,
+    "fps": 9.24,
+    "ms_per_frame": 108.17,
+    "cpu_s": 69.43,
+    "detector_ms": {
+     "n": 300,
+     "mean": 83.47426709665645,
+     "p50": 82.826355999714,
+     "p95": 98.08087210044505,
+     "min": 69.88644099965313,
+     "max": 99.7353339998881
+    },
+    "emotion_ms": {
+     "n": 248,
+     "mean": 37.050939080637775,
+     "p50": 28.57167349975498,
+     "p95": 122.03277559988238,
+     "min": 20.589247999851068,
+     "max": 134.79444899985538
+    },
+    "person_ms": [],
+    "cpu_pct_mean": 147.5,
+    "rss_peak_mb": 348.2,
+    "loop": {
+     "seconds": 47.055,
+     "on_ac": null,
+     "system_cpu_pct": 37.2,
+     "own_cpu_pct": 36.9,
+     "other_cpu_pct": 0.3,
+     "cpu_mhz": [
+      2400,
+      2400
+     ],
+     "arm_mhz": [
+      2311,
+      1500
+     ],
+     "temp_c": 85.35,
+     "throttled_before": "0xe0008",
+     "throttled": "0xe0006"
+    },
+    "every_s": null
+   },
+   {
+    "config": "configs/vision/retinaface_hsemotion.yaml",
+    "clip": "/home/irorobo/pi_prithiveen/vision-bench/edgewatch/data/vision_bench/clips/faces_640x480.mp4",
+    "max_side": 320,
+    "person": null,
+    "person_threads": null,
+    "realtime": false,
+    "opencv_threads": 2,
+    "min_face_px": 40,
+    "frames": 435,
+    "dropped": 0,
+    "wall_s": 44.36,
+    "fps": 9.81,
+    "ms_per_frame": 101.98,
+    "cpu_s": 51.09,
+    "detector_ms": {
+     "n": 300,
+     "mean": 21.34685129331653,
+     "p50": 19.507757499923173,
+     "p95": 26.798233100544167,
+     "min": 18.04305000041495,
+     "max": 27.146131999870704
+    },
+    "emotion_ms": {
+     "n": 248,
+     "mean": 134.68245991936286,
+     "p50": 94.90892200028611,
+     "p95": 380.7644264993542,
+     "min": 80.32040399939433,
+     "max": 483.3860079997976
+    },
+    "person_ms": [],
+    "cpu_pct_mean": 115.1,
+    "rss_peak_mb": 409.4,
+    "loop": {
+     "seconds": 44.36,
+     "on_ac": null,
+     "system_cpu_pct": 29.1,
+     "own_cpu_pct": 28.8,
+     "other_cpu_pct": 0.3,
+     "cpu_mhz": [
+      2400,
+      2400
+     ],
+     "arm_mhz": [
+      1500,
+      2146
+     ],
+     "temp_c": 83.7,
+     "throttled_before": "0xe0008",
+     "throttled": "0xe0008"
+    },
+    "every_s": null
+   },
+   {
+    "config": "configs/vision/retinaface_hsemotion.yaml",
+    "clip": "/home/irorobo/pi_prithiveen/vision-bench/edgewatch/data/vision_bench/clips/faces_640x480.mp4",
+    "max_side": 640,
+    "person": null,
+    "person_threads": null,
+    "realtime": false,
+    "opencv_threads": 2,
+    "min_face_px": 40,
+    "frames": 435,
+    "dropped": 0,
+    "wall_s": 72.58,
+    "fps": 5.99,
+    "ms_per_frame": 166.85,
+    "cpu_s": 94.43,
+    "detector_ms": {
+     "n": 300,
+     "mean": 82.30781653667994,
+     "p50": 79.3320349998794,
+     "p95": 98.56903879995116,
+     "min": 68.77770800019789,
+     "max": 99.38983800020651
+    },
+    "emotion_ms": {
+     "n": 248,
+     "mean": 141.90856300803952,
+     "p50": 97.67361199965308,
+     "p95": 481.4727437003057,
+     "min": 81.65766399997665,
+     "max": 499.54068699935306
+    },
+    "person_ms": [],
+    "cpu_pct_mean": 130.0,
+    "rss_peak_mb": 432.7,
+    "loop": {
+     "seconds": 72.579,
+     "on_ac": null,
+     "system_cpu_pct": 32.8,
+     "own_cpu_pct": 32.6,
+     "other_cpu_pct": 0.2,
+     "cpu_mhz": [
+      2400,
+      2400
+     ],
+     "arm_mhz": [
+      1500,
+      1500
+     ],
+     "temp_c": 84.25,
+     "throttled_before": "0xe0008",
+     "throttled": "0xe0008"
+    },
+    "every_s": null
+   },
+   {
+    "config": "configs/vision/yoloface_mobilenetv3_small.yaml",
+    "clip": "/home/irorobo/pi_prithiveen/vision-bench/edgewatch/data/vision_bench/clips/faces_640x480.mp4",
+    "max_side": null,
+    "person": null,
+    "person_threads": null,
+    "realtime": false,
+    "opencv_threads": 2,
+    "min_face_px": 40,
+    "frames": 435,
+    "dropped": 0,
+    "wall_s": 128.52,
+    "fps": 3.38,
+    "ms_per_frame": 295.45,
+    "cpu_s": 238.21,
+    "detector_ms": {
+     "n": 300,
+     "mean": 286.7471051999716,
+     "p50": 279.3404419999206,
+     "p95": 312.59290005036746,
+     "min": 250.0250060002145,
+     "max": 314.4861069995386
+    },
+    "emotion_ms": {
+     "n": 248,
+     "mean": 12.584124733907188,
+     "p50": 9.046933500030718,
+     "p95": 40.33315654996841,
+     "min": 6.342454999867186,
+     "max": 48.079285000312666
+    },
+    "person_ms": [],
+    "cpu_pct_mean": 185.3,
+    "rss_peak_mb": 342.6,
+    "loop": {
+     "seconds": 128.522,
+     "on_ac": null,
+     "system_cpu_pct": 46.7,
+     "own_cpu_pct": 46.4,
+     "other_cpu_pct": 0.3,
+     "cpu_mhz": [
+      2400,
+      2400
+     ],
+     "arm_mhz": [
+      2201,
+      2146
+     ],
+     "temp_c": 83.7,
+     "throttled_before": "0xe0008",
+     "throttled": "0xe0008"
+    },
+    "every_s": null
+   },
+   {
+    "config": "configs/emotion.yaml",
+    "clip": "/home/irorobo/pi_prithiveen/vision-bench/edgewatch/data/vision_bench/clips/faces_640x480.mp4",
+    "max_side": 320,
+    "person": "yolov8n_320",
+    "person_threads": 2,
+    "realtime": false,
+    "opencv_threads": 2,
+    "min_face_px": 40,
+    "frames": 435,
+    "dropped": 0,
+    "wall_s": 11.54,
+    "fps": 37.68,
+    "ms_per_frame": 26.54,
+    "cpu_s": 20.38,
+    "detector_ms": {
+     "n": 300,
+     "mean": 9.646365293310737,
+     "p50": 10.086168500038184,
+     "p95": 11.107741099476698,
+     "min": 7.932876999802829,
+     "max": 11.284236000392411
+    },
+    "emotion_ms": {
+     "n": 218,
+     "mean": 7.620091270678757,
+     "p50": 6.417359999886685,
+     "p95": 20.87352900048245,
+     "min": 4.756444999657106,
+     "max": 21.041197999693395
+    },
+    "person_ms": [
+     59.4513719997849,
+     60.67527400045947,
+     57.790372999988904,
+     61.82394900042709,
+     68.38454399985494,
+     68.51747899963812,
+     66.69902699923114,
+     63.87797499974113,
+     61.576365000291844,
+     83.77526000003854,
+     83.80525699976715,
+     60.62731400015764,
+     83.59614800065174,
+     60.62438799926895,
+     83.6631430001944,
+     67.51286100006837,
+     83.55737900001259,
+     71.65901299958932,
+     65.71022699972673,
+     68.89365999995789,
+     83.70650800043222,
+     64.64211100046668,
+     83.54975600013859,
+     60.93221799983439,
+     83.66498800023692,
+     81.0647220005194,
+     76.86342099987087,
+     59.13598799997999,
+     62.20759600000747,
+     67.31823700010864,
+     64.46447799953603,
+     60.389758000383154,
+     83.59626400033449,
+     84.91640700049174,
+     83.73190299971611,
+     65.52268500036007,
+     71.83234500007529,
+     74.34247399942251,
+     77.0233310004187,
+     83.61786099976598,
+     60.697179999806394,
+     60.634072999164346,
+     72.03248699988762,
+     67.12131399945065,
+     83.90333399984229,
+     72.6612260004913,
+     59.27014799999597,
+     72.90152200039302,
+     74.5604989997446,
+     60.50228799995239,
+     83.7037989995224,
+     83.7675720003972,
+     77.40617600029509,
+     76.25317699967127,
+     74.05448899953626
+    ],
+    "cpu_pct_mean": 176.2,
+    "rss_peak_mb": 320.7,
+    "loop": {
+     "seconds": 11.544,
+     "on_ac": null,
+     "system_cpu_pct": 44.5,
+     "own_cpu_pct": 44.2,
+     "other_cpu_pct": 0.3,
+     "cpu_mhz": [
+      2400,
+      2400
+     ],
+     "arm_mhz": [
+      2146,
+      1500
+     ],
+     "temp_c": 85.35,
+     "throttled_before": "0xe0008",
+     "throttled": "0xe0006"
+    },
+    "every_s": 0.5
+   },
+   {
+    "config": "configs/emotion.yaml",
+    "clip": "/home/irorobo/pi_prithiveen/vision-bench/edgewatch/data/vision_bench/clips/faces_640x480.mp4",
+    "max_side": 640,
+    "person": "yolov8n_320",
+    "person_threads": 2,
+    "realtime": false,
+    "opencv_threads": 2,
+    "min_face_px": 40,
+    "frames": 435,
+    "dropped": 0,
+    "wall_s": 23.96,
+    "fps": 18.15,
+    "ms_per_frame": 55.09,
+    "cpu_s": 44.4,
+    "detector_ms": {
+     "n": 300,
+     "mean": 36.98442686335511,
+     "p50": 38.951483499658934,
+     "p95": 39.45714290007345,
+     "min": 30.384917000446876,
+     "max": 42.410107999785396
+    },
+    "emotion_ms": {
+     "n": 235,
+     "mean": 7.4457954213125666,
+     "p50": 6.3793819999773405,
+     "p95": 16.200498300077015,
+     "min": 4.632328000298003,
+     "max": 21.037269999396813
+    },
+    "person_ms": [
+     60.71887400048581,
+     83.86737399996491,
+     83.53819500007376,
+     83.5506820003502,
+     71.50295500014181,
+     83.38465799988626,
+     83.59372300037649,
+     83.48074999958044,
+     83.63968899993779,
+     75.42604799982655,
+     83.79922099993564,
+     83.4957619999841,
+     83.47452300040459,
+     76.63167600003362,
+     69.16846199965221,
+     62.512049000361,
+     83.70809400003054,
+     83.51422599935177,
+     83.54294699984166,
+     60.34857499980717,
+     83.49340199947619,
+     60.33699399995385,
+     83.49196499966638,
+     67.63637399944855,
+     83.61368499936361,
+     74.84639099948254,
+     83.601538000039,
+     83.68496499952016,
+     83.5746590000781,
+     81.4973070000633,
+     76.02516899987677,
+     69.66122099947825,
+     83.50927100036643,
+     83.58987599967804,
+     79.95870000013383,
+     61.12682899947686,
+     83.6948839996694,
+     60.688651999953436,
+     83.76683099959337,
+     83.70139099952212,
+     59.38222599979781,
+     83.81766799993784,
+     83.7867259997438,
+     83.72190600039175,
+     83.80308499999956,
+     83.78592799999751,
+     83.7859830007801,
+     60.43565199979639,
+     67.19725799939624,
+     83.53277900005196,
+     83.64560399968468,
+     83.89003699994646,
+     67.31425100042543,
+     60.36154799949145,
+     83.57292199980293
+    ],
+    "cpu_pct_mean": 185.2,
+    "rss_peak_mb": 328.3,
+    "loop": {
+     "seconds": 23.964,
+     "on_ac": null,
+     "system_cpu_pct": 46.8,
+     "own_cpu_pct": 46.4,
+     "other_cpu_pct": 0.4,
+     "cpu_mhz": [
+      2400,
+      2400
+     ],
+     "arm_mhz": [
+      2146,
+      2146
+     ],
+     "temp_c": 83.7,
+     "throttled_before": "0xe0008",
+     "throttled": "0xe0008"
+    },
+    "every_s": 0.5
+   },
+   {
+    "config": "configs/emotion_fer.yaml",
+    "clip": "/home/irorobo/pi_prithiveen/vision-bench/edgewatch/data/vision_bench/clips/faces_640x480.mp4",
+    "max_side": 320,
+    "person": "yolov8n_320",
+    "person_threads": 2,
+    "realtime": false,
+    "opencv_threads": 2,
+    "min_face_px": 40,
+    "frames": 435,
+    "dropped": 0,
+    "wall_s": 10.14,
+    "fps": 42.89,
+    "ms_per_frame": 23.32,
+    "cpu_s": 14.43,
+    "detector_ms": {
+     "n": 300,
+     "mean": 6.4999840866676095,
+     "p50": 6.613704500068707,
+     "p95": 7.628074599915635,
+     "min": 5.086415999357996,
+     "max": 7.792536000124528
+    },
+    "emotion_ms": {
+     "n": 248,
+     "mean": 5.922406245975165,
+     "p50": 6.202465500336984,
+     "p95": 8.594812399451257,
+     "min": 4.239723999489797,
+     "max": 12.088567000319017
+    },
+    "person_ms": [
+     58.55096199957188,
+     83.73551300064719,
+     64.91662600001291,
+     60.2737649996925,
+     83.46808700025576,
+     65.74630199975218,
+     74.01613799993356,
+     74.61204599985649,
+     58.01571200026956,
+     70.11121300001832,
+     83.594252999319,
+     57.80698800026585,
+     63.655939000454964,
+     83.62055599991436,
+     59.020014999987325,
+     62.743798999690625,
+     60.37928000023385,
+     70.08394700005738,
+     60.50149299971963,
+     60.79027899977518,
+     64.86381000013353,
+     83.6561169999186,
+     60.3954390007857,
+     67.41155599956983,
+     81.33591000023443,
+     80.1799189994199,
+     68.14810100058821,
+     60.46227800015913,
+     60.77903099958348,
+     83.86240700019698,
+     60.406745000364026,
+     59.87205800010997,
+     83.7145559999044,
+     64.65855300029943,
+     59.05038200035051,
+     83.64924699981202,
+     76.53902699985338,
+     60.55133100016974,
+     71.7599869994956,
+     83.57207599965477,
+     83.81703899976856,
+     82.47514400045475,
+     78.5183739999411,
+     59.67400500048825,
+     64.88894599988271,
+     61.67130999983783,
+     60.817415000201436,
+     83.77454200035572,
+     59.16955600059737,
+     83.7943920005273,
+     70.36391400015418,
+     70.70092400044814,
+     83.63750999978947,
+     60.52107300001808,
+     60.516925000229094
+    ],
+    "cpu_pct_mean": 144.2,
+    "rss_peak_mb": 332.2,
+    "loop": {
+     "seconds": 10.143,
+     "on_ac": null,
+     "system_cpu_pct": 35.9,
+     "own_cpu_pct": 35.7,
+     "other_cpu_pct": 0.2,
+     "cpu_mhz": [
+      2400,
+      2400
+     ],
+     "arm_mhz": [
+      2201,
+      2311
+     ],
+     "temp_c": 83.15,
+     "throttled_before": "0xe0008",
+     "throttled": "0xe0008"
+    },
+    "every_s": 0.5
+   },
+   {
+    "config": "configs/emotion_fer.yaml",
+    "clip": "/home/irorobo/pi_prithiveen/vision-bench/edgewatch/data/vision_bench/clips/faces_640x480.mp4",
+    "max_side": 640,
+    "person": "yolov8n_320",
+    "person_threads": 2,
+    "realtime": false,
+    "opencv_threads": 2,
+    "min_face_px": 40,
+    "frames": 435,
+    "dropped": 0,
+    "wall_s": 9.84,
+    "fps": 44.2,
+    "ms_per_frame": 22.63,
+    "cpu_s": 14.37,
+    "detector_ms": {
+     "n": 300,
+     "mean": 6.573676656689713,
+     "p50": 6.889403499826585,
+     "p95": 7.779590099926281,
+     "min": 5.238380999799119,
+     "max": 7.939423999232531
+    },
+    "emotion_ms": {
+     "n": 248,
+     "mean": 6.022719915317647,
+     "p50": 6.246670999644266,
+     "p95": 11.23674270002085,
+     "min": 4.24970000040048,
+     "max": 12.028336000184936
+    },
+    "person_ms": [
+     58.516631999737,
+     67.51636500030145,
+     60.50645600043936,
+     61.23384300008183,
+     84.67026699963753,
+     71.02523499997915,
+     63.628441999753704,
+     59.002383000006375,
+     64.5128169999225,
+     83.75751599942305,
+     59.250975000395556,
+     60.567757000171696,
+     83.78494899989164,
+     59.85249500008649,
+     83.58750099978351,
+     56.82217899993702,
+     83.52330300022004,
+     58.02044900065084,
+     60.31663700014178,
+     62.805754000692104,
+     83.5862329995507,
+     59.21065000075032,
+     62.03326000013476,
+     83.72636100011732,
+     59.17514700013271,
+     63.03408099938679,
+     83.56489299967507,
+     58.000276999337075,
+     60.98566899981961,
+     83.72187199984182,
+     61.17038899992622,
+     60.359602000062296,
+     83.64154399987456,
+     61.80208000023413,
+     60.796845000368194,
+     69.55486200058658,
+     60.59624299996358,
+     70.60948199978156,
+     59.14346999998088,
+     58.01705999965634,
+     62.54345799970906,
+     74.17730099950859,
+     83.03342799990787,
+     83.76124000005802,
+     57.87093599974469,
+     62.113298999975086,
+     67.3202299994955,
+     59.06081700049981,
+     83.79296899965993,
+     60.37132300025405,
+     61.519564999798604,
+     72.06897299965931,
+     70.88791899968783,
+     80.33742199950211,
+     83.55718299935688
+    ],
+    "cpu_pct_mean": 148.5,
+    "rss_peak_mb": 332.3,
+    "loop": {
+     "seconds": 9.843,
+     "on_ac": null,
+     "system_cpu_pct": 37.1,
+     "own_cpu_pct": 36.5,
+     "other_cpu_pct": 0.6,
+     "cpu_mhz": [
+      2400,
+      2400
+     ],
+     "arm_mhz": [
+      2256,
+      2201
+     ],
+     "temp_c": 83.15,
+     "throttled_before": "0xe0008",
+     "throttled": "0xe0008"
+    },
+    "every_s": 0.5
+   },
+   {
+    "config": "configs/vision/yunet07_ferplus.yaml",
+    "clip": "/home/irorobo/pi_prithiveen/vision-bench/edgewatch/data/vision_bench/clips/faces_640x480.mp4",
+    "max_side": 320,
+    "person": null,
+    "person_threads": null,
+    "realtime": true,
+    "opencv_threads": 1,
+    "min_face_px": 34,
+    "frames": 435,
+    "dropped": 0,
+    "wall_s": 14.48,
+    "fps": 30.04,
+    "ms_per_frame": 33.29,
+    "cpu_s": 8.28,
+    "detector_ms": {
+     "n": 300,
+     "mean": 13.465011269981915,
+     "p50": 13.416005499948369,
+     "p95": 13.770813749533772,
+     "min": 12.807090999558568,
+     "max": 17.679435999525595
+    },
+    "emotion_ms": {
+     "n": 111,
+     "mean": 6.7624527837979915,
+     "p50": 4.438956999365473,
+     "p95": 21.415751999938948,
+     "min": 4.164162000051874,
+     "max": 26.10332800031756
+    },
+    "person_ms": [],
+    "cpu_pct_mean": 57.1,
+    "rss_peak_mb": 332.2,
+    "loop": {
+     "seconds": 14.483,
+     "on_ac": null,
+     "system_cpu_pct": 14.8,
+     "own_cpu_pct": 14.3,
+     "other_cpu_pct": 0.5,
+     "cpu_mhz": [
+      2400,
+      2400
+     ],
+     "arm_mhz": [
+      2256,
+      2256
+     ],
+     "temp_c": 83.15,
+     "throttled_before": "0xe0008",
+     "throttled": "0xe0008"
+    },
+    "every_s": null
+   },
+   {
+    "config": "configs/vision/yunet07_ferplus.yaml",
+    "clip": "/home/irorobo/pi_prithiveen/vision-bench/edgewatch/data/vision_bench/clips/faces_640x480.mp4",
+    "max_side": 320,
+    "person": null,
+    "person_threads": null,
+    "realtime": true,
+    "opencv_threads": 2,
+    "min_face_px": 34,
+    "frames": 435,
+    "dropped": 0,
+    "wall_s": 14.48,
+    "fps": 30.05,
+    "ms_per_frame": 33.28,
+    "cpu_s": 10.45,
+    "detector_ms": {
+     "n": 300,
+     "mean": 8.744458426684409,
+     "p50": 9.030786500261456,
+     "p95": 9.53539124998315,
+     "min": 7.667791999665496,
+     "max": 10.377110999797878
+    },
+    "emotion_ms": {
+     "n": 111,
+     "mean": 7.289209729696357,
+     "p50": 5.222793000029924,
+     "p95": 21.07098349961234,
+     "min": 4.130956000153674,
+     "max": 29.99310199993488
+    },
+    "person_ms": [],
+    "cpu_pct_mean": 72.4,
+    "rss_peak_mb": 332.8,
+    "loop": {
+     "seconds": 14.478,
+     "on_ac": null,
+     "system_cpu_pct": 17.4,
+     "own_cpu_pct": 18.3,
+     "other_cpu_pct": 0.0,
+     "cpu_mhz": [
+      2400,
+      2400
+     ],
+     "arm_mhz": [
+      2256,
+      2201
+     ],
+     "temp_c": 82.6,
+     "throttled_before": "0xe0008",
+     "throttled": "0xe0008"
+    },
+    "every_s": null
+   },
+   {
+    "config": "configs/vision/retinaface07_ferplus.yaml",
+    "clip": "/home/irorobo/pi_prithiveen/vision-bench/edgewatch/data/vision_bench/clips/faces_640x480.mp4",
+    "max_side": 320,
+    "person": null,
+    "person_threads": null,
+    "realtime": true,
+    "opencv_threads": 1,
+    "min_face_px": 34,
+    "frames": 411,
+    "dropped": 24,
+    "wall_s": 14.53,
+    "fps": 28.29,
+    "ms_per_frame": 35.35,
+    "cpu_s": 14.82,
+    "detector_ms": {
+     "n": 300,
+     "mean": 30.234254416661013,
+     "p50": 28.611660999558808,
+     "p95": 40.30931610036532,
+     "min": 27.053267000155756,
+     "max": 40.46084299989161
+    },
+    "emotion_ms": {
+     "n": 127,
+     "mean": 6.3505769999389345,
+     "p50": 4.482737999751407,
+     "p95": 17.12405589987611,
+     "min": 4.169728999841027,
+     "max": 17.471260000093025
+    },
+    "person_ms": [],
+    "cpu_pct_mean": 101.9,
+    "rss_peak_mb": 332.8,
+    "loop": {
+     "seconds": 14.527,
+     "on_ac": null,
+     "system_cpu_pct": 25.6,
+     "own_cpu_pct": 25.6,
+     "other_cpu_pct": 0.0,
+     "cpu_mhz": [
+      2400,
+      2400
+     ],
+     "arm_mhz": [
+      2311,
+      1500
+     ],
+     "temp_c": 83.7,
+     "throttled_before": "0xe0008",
+     "throttled": "0xe0008"
+    },
+    "every_s": null
+   },
+   {
+    "config": "configs/vision/retinaface07_ferplus.yaml",
+    "clip": "/home/irorobo/pi_prithiveen/vision-bench/edgewatch/data/vision_bench/clips/faces_640x480.mp4",
+    "max_side": 320,
+    "person": null,
+    "person_threads": null,
+    "realtime": true,
+    "opencv_threads": 2,
+    "min_face_px": 34,
+    "frames": 435,
+    "dropped": 0,
+    "wall_s": 14.49,
+    "fps": 30.02,
+    "ms_per_frame": 33.31,
+    "cpu_s": 17.61,
+    "detector_ms": {
+     "n": 300,
+     "mean": 21.687055553356913,
+     "p50": 19.587582499752898,
+     "p95": 26.915331549889743,
+     "min": 18.07359699978406,
+     "max": 27.342201999999816
+    },
+    "emotion_ms": {
+     "n": 129,
+     "mean": 6.804893961222922,
+     "p50": 4.530377999799384,
+     "p95": 17.504918399936287,
+     "min": 4.224477000207116,
+     "max": 24.069201000202156
+    },
+    "person_ms": [],
+    "cpu_pct_mean": 121.5,
+    "rss_peak_mb": 332.9,
+    "loop": {
+     "seconds": 14.489,
+     "on_ac": null,
+     "system_cpu_pct": 30.6,
+     "own_cpu_pct": 30.5,
+     "other_cpu_pct": 0.1,
+     "cpu_mhz": [
+      2400,
+      2400
+     ],
+     "arm_mhz": [
+      2256,
+      2146
+     ],
+     "temp_c": 84.25,
+     "throttled_before": "0xe0008",
+     "throttled": "0xe0008"
+    },
+    "every_s": null
+   },
+   {
+    "config": "configs/emotion_fer.yaml",
+    "clip": "/home/irorobo/pi_prithiveen/vision-bench/edgewatch/data/vision_bench/clips/faces_640x480.mp4",
+    "max_side": 320,
+    "person": null,
+    "person_threads": null,
+    "realtime": true,
+    "opencv_threads": 1,
+    "min_face_px": 34,
+    "frames": 435,
+    "dropped": 0,
+    "wall_s": 15.07,
+    "fps": 28.86,
+    "ms_per_frame": 34.65,
+    "cpu_s": 5.37,
+    "detector_ms": {
+     "n": 300,
+     "mean": 6.712538159996863,
+     "p50": 6.685430000288761,
+     "p95": 7.086182699640631,
+     "min": 5.990005000057863,
+     "max": 7.703195000431151
+    },
+    "emotion_ms": {
+     "n": 124,
+     "mean": 6.086205919429279,
+     "p50": 5.616123500203685,
+     "p95": 10.59113575001902,
+     "min": 4.091042000254674,
+     "max": 11.282477999884577
+    },
+    "person_ms": [],
+    "cpu_pct_mean": 35.8,
+    "rss_peak_mb": 336.7,
+    "loop": {
+     "seconds": 15.075,
+     "on_ac": null,
+     "system_cpu_pct": 8.7,
+     "own_cpu_pct": 9.0,
+     "other_cpu_pct": 0.0,
+     "cpu_mhz": [
+      2400,
+      1500
+     ],
+     "arm_mhz": [
+      2146,
+      1500
+     ],
+     "temp_c": 77.1,
+     "throttled_before": "0xe0008",
+     "throttled": "0xe0000"
+    },
+    "every_s": null
+   },
+   {
+    "config": "configs/emotion_fer.yaml",
+    "clip": "/home/irorobo/pi_prithiveen/vision-bench/edgewatch/data/vision_bench/clips/faces_640x480.mp4",
+    "max_side": 320,
+    "person": null,
+    "person_threads": null,
+    "realtime": true,
+    "opencv_threads": 2,
+    "min_face_px": 34,
+    "frames": 435,
+    "dropped": 0,
+    "wall_s": 14.86,
+    "fps": 29.28,
+    "ms_per_frame": 34.15,
+    "cpu_s": 5.46,
+    "detector_ms": {
+     "n": 300,
+     "mean": 6.620543466691136,
+     "p50": 6.656739999925776,
+     "p95": 7.040112250342645,
+     "min": 4.951388999870687,
+     "max": 7.589105000079144
+    },
+    "emotion_ms": {
+     "n": 124,
+     "mean": 5.752948290298645,
+     "p50": 5.5722600000081,
+     "p95": 10.468553750661156,
+     "min": 4.039041000396537,
+     "max": 11.473748999378586
+    },
+    "person_ms": [],
+    "cpu_pct_mean": 37.5,
+    "rss_peak_mb": 338.5,
+    "loop": {
+     "seconds": 14.855,
+     "on_ac": null,
+     "system_cpu_pct": 9.3,
+     "own_cpu_pct": 9.2,
+     "other_cpu_pct": 0.1,
+     "cpu_mhz": [
+      2400,
+      1500
+     ],
+     "arm_mhz": [
+      2400,
+      1500
+     ],
+     "temp_c": 75.45,
+     "throttled_before": "0xe0000",
+     "throttled": "0xe0000"
+    },
+    "every_s": null
+   },
+   {
+    "config": "configs/vision/yunet07_ferplus.yaml",
+    "clip": "/home/irorobo/pi_prithiveen/vision-bench/edgewatch/data/vision_bench/clips/faces_640x480.mp4",
+    "max_side": 320,
+    "person": "yolov8n_320",
+    "person_threads": 1,
+    "realtime": true,
+    "opencv_threads": 1,
+    "min_face_px": 34,
+    "frames": 392,
+    "dropped": 43,
+    "wall_s": 14.48,
+    "fps": 27.06,
+    "ms_per_frame": 36.95,
+    "cpu_s": 10.08,
+    "detector_ms": {
+     "n": 300,
+     "mean": 12.831531363320513,
+     "p50": 12.77464599979794,
+     "p95": 12.985985499472008,
+     "min": 12.64006800010975,
+     "max": 16.27922999978182
+    },
+    "emotion_ms": {
+     "n": 109,
+     "mean": 6.433896862357319,
+     "p50": 4.136956000365899,
+     "p95": 20.323347200064745,
+     "min": 4.0860879998945165,
+     "max": 24.9170890001551
+    },
+    "person_ms": [
+     97.31962600017141,
+     97.26970399970014,
+     97.0797340005447,
+     96.78427900053066,
+     96.91850299986982,
+     97.02397599994583,
+     97.30235299957712,
+     97.06357800041587,
+     97.16523099996266,
+     96.86540500024421,
+     97.07964100016397,
+     96.9872600007875,
+     96.88837499925285,
+     97.1508160000667,
+     99.38870899986796,
+     96.96878900012962,
+     97.14580699983344,
+     97.2959049995552,
+     97.33721100019466,
+     97.25775599963526,
+     101.35874499974307,
+     97.30893100004323,
+     97.56081199975597,
+     97.50839100070152,
+     97.17539699977351,
+     96.98378499979299,
+     97.42729699974007,
+     97.55787799986138,
+     96.98644200034323
+    ],
+    "cpu_pct_mean": 69.5,
+    "rss_peak_mb": 338.2,
+    "loop": {
+     "seconds": 14.485,
+     "on_ac": null,
+     "system_cpu_pct": 17.4,
+     "own_cpu_pct": 17.5,
+     "other_cpu_pct": 0.0,
+     "cpu_mhz": [
+      2400,
+      2400
+     ],
+     "arm_mhz": [
+      2400,
+      2400
+     ],
+     "temp_c": 80.4,
+     "throttled_before": "0xe0000",
+     "throttled": "0xe0000"
+    },
+    "every_s": 0.5
+   },
+   {
+    "config": "configs/vision/retinaface07_ferplus.yaml",
+    "clip": "/home/irorobo/pi_prithiveen/vision-bench/edgewatch/data/vision_bench/clips/faces_640x480.mp4",
+    "max_side": 320,
+    "person": "yolov8n_320",
+    "person_threads": 1,
+    "realtime": true,
+    "opencv_threads": 1,
+    "min_face_px": 34,
+    "frames": 341,
+    "dropped": 94,
+    "wall_s": 14.54,
+    "fps": 23.46,
+    "ms_per_frame": 42.63,
+    "cpu_s": 14.9,
+    "detector_ms": {
+     "n": 300,
+     "mean": 28.61063920664795,
+     "p50": 28.176493999580998,
+     "p95": 30.54124904933815,
+     "min": 25.984359000176482,
+     "max": 42.291173999728926
+    },
+    "emotion_ms": {
+     "n": 100,
+     "mean": 6.990973109977858,
+     "p50": 4.386374999739928,
+     "p95": 25.387784900567567,
+     "min": 4.065514999638253,
+     "max": 36.66237500056013
+    },
+    "person_ms": [
+     97.4449569994249,
+     97.3809209999672,
+     97.0415250003498,
+     98.27065500030585,
+     97.07838799931778,
+     101.78652800004784,
+     103.54987299979257,
+     104.82668399981776,
+     104.80903600000602,
+     102.88788499929069,
+     102.70008699990285,
+     107.13101000055758,
+     100.19302399996377,
+     105.03902199980075,
+     105.77151300003607,
+     103.55051799979265,
+     105.35176800021873,
+     107.05257700010407,
+     136.78487800007133,
+     108.8931889999003,
+     101.54707400033658,
+     106.81164400011767,
+     105.13175500000216,
+     105.08530999959476,
+     102.72746200007532,
+     109.80227999971248,
+     105.03099600009591,
+     104.17106699969736,
+     106.47786399931647
+    ],
+    "cpu_pct_mean": 102.4,
+    "rss_peak_mb": 338.1,
+    "loop": {
+     "seconds": 14.536,
+     "on_ac": null,
+     "system_cpu_pct": 26.0,
+     "own_cpu_pct": 25.7,
+     "other_cpu_pct": 0.3,
+     "cpu_mhz": [
+      2400,
+      2400
+     ],
+     "arm_mhz": [
+      2400,
+      2201
+     ],
+     "temp_c": 84.25,
+     "throttled_before": "0xe0000",
+     "throttled": "0xe0008"
+    },
+    "every_s": 0.5
+   },
+   {
+    "config": "configs/emotion.yaml",
+    "clip": "/home/irorobo/pi_prithiveen/vision-bench/edgewatch/data/vision_bench/clips/eldercare_640x480.mp4",
+    "max_side": 320,
+    "person": null,
+    "person_threads": null,
+    "realtime": false,
+    "opencv_threads": 2,
+    "min_face_px": 40,
+    "frames": 1982,
+    "dropped": 0,
+    "wall_s": 21.91,
+    "fps": 90.46,
+    "ms_per_frame": 11.05,
+    "cpu_s": 43.81,
+    "detector_ms": {
+     "n": 300,
+     "mean": 9.712167623320056,
+     "p50": 10.770979999961128,
+     "p95": 11.004217749677991,
+     "min": 8.0144929997914,
+     "max": 11.119568999674811
+    },
+    "emotion_ms": {
+     "n": 0,
+     "mean": NaN,
+     "p50": NaN,
+     "p95": NaN,
+     "min": NaN,
+     "max": NaN
+    },
+    "person_ms": [],
+    "cpu_pct_mean": 199.8,
+    "rss_peak_mb": 338.2,
+    "loop": {
+     "seconds": 21.91,
+     "on_ac": null,
+     "system_cpu_pct": 50.4,
+     "own_cpu_pct": 50.2,
+     "other_cpu_pct": 0.2,
+     "cpu_mhz": [
+      2400,
+      2400
+     ],
+     "arm_mhz": [
+      2256,
+      2146
+     ],
+     "temp_c": 83.7,
+     "throttled_before": "0xe0008",
+     "throttled": "0xe0008"
+    },
+    "every_s": null
+   },
+   {
+    "config": "configs/emotion.yaml",
+    "clip": "/home/irorobo/pi_prithiveen/vision-bench/edgewatch/data/vision_bench/clips/eldercare_640x480.mp4",
+    "max_side": 640,
+    "person": null,
+    "person_threads": null,
+    "realtime": false,
+    "opencv_threads": 2,
+    "min_face_px": 40,
+    "frames": 1982,
+    "dropped": 0,
+    "wall_s": 76.37,
+    "fps": 25.95,
+    "ms_per_frame": 38.53,
+    "cpu_s": 148.87,
+    "detector_ms": {
+     "n": 300,
+     "mean": 36.677762129957046,
+     "p50": 39.10944900007962,
+     "p95": 39.53964725028527,
+     "min": 30.382728000404313,
+     "max": 41.29633299999114
+    },
+    "emotion_ms": {
+     "n": 0,
+     "mean": NaN,
+     "p50": NaN,
+     "p95": NaN,
+     "min": NaN,
+     "max": NaN
+    },
+    "person_ms": [],
+    "cpu_pct_mean": 194.6,
+    "rss_peak_mb": 338.2,
+    "loop": {
+     "seconds": 76.374,
+     "on_ac": null,
+     "system_cpu_pct": 49.2,
+     "own_cpu_pct": 48.9,
+     "other_cpu_pct": 0.3,
+     "cpu_mhz": [
+      2400,
+      2400
+     ],
+     "arm_mhz": [
+      1500,
+      1500
+     ],
+     "temp_c": 85.35,
+     "throttled_before": "0xe0008",
+     "throttled": "0xe0006"
+    },
+    "every_s": null
+   },
+   {
+    "config": "configs/emotion_fer.yaml",
+    "clip": "/home/irorobo/pi_prithiveen/vision-bench/edgewatch/data/vision_bench/clips/eldercare_640x480.mp4",
+    "max_side": 320,
+    "person": null,
+    "person_threads": null,
+    "realtime": false,
+    "opencv_threads": 2,
+    "min_face_px": 40,
+    "frames": 1982,
+    "dropped": 0,
+    "wall_s": 14.92,
+    "fps": 132.82,
+    "ms_per_frame": 7.53,
+    "cpu_s": 18.68,
+    "detector_ms": {
+     "n": 300,
+     "mean": 5.971464863308332,
+     "p50": 5.312785500336759,
+     "p95": 7.2491824000735505,
+     "min": 5.023395000534947,
+     "max": 7.32803699975193
+    },
+    "emotion_ms": {
+     "n": 0,
+     "mean": NaN,
+     "p50": NaN,
+     "p95": NaN,
+     "min": NaN,
+     "max": NaN
+    },
+    "person_ms": [],
+    "cpu_pct_mean": 127.8,
+    "rss_peak_mb": 341.2,
+    "loop": {
+     "seconds": 14.922,
+     "on_ac": null,
+     "system_cpu_pct": 32.0,
+     "own_cpu_pct": 31.4,
+     "other_cpu_pct": 0.6,
+     "cpu_mhz": [
+      2400,
+      2400
+     ],
+     "arm_mhz": [
+      2146,
+      2256
+     ],
+     "temp_c": 84.25,
+     "throttled_before": "0xe0006",
+     "throttled": "0xe0008"
+    },
+    "every_s": null
+   },
+   {
+    "config": "configs/emotion_fer.yaml",
+    "clip": "/home/irorobo/pi_prithiveen/vision-bench/edgewatch/data/vision_bench/clips/eldercare_640x480.mp4",
+    "max_side": 640,
+    "person": null,
+    "person_threads": null,
+    "realtime": false,
+    "opencv_threads": 2,
+    "min_face_px": 40,
+    "frames": 1982,
+    "dropped": 0,
+    "wall_s": 14.76,
+    "fps": 134.27,
+    "ms_per_frame": 7.45,
+    "cpu_s": 18.8,
+    "detector_ms": {
+     "n": 300,
+     "mean": 5.927437446680415,
+     "p50": 5.427144500572467,
+     "p95": 7.374044500102173,
+     "min": 5.047188000389724,
+     "max": 7.46844900004362
+    },
+    "emotion_ms": {
+     "n": 1,
+     "mean": 6.388788000549539,
+     "p50": 6.388788000549539,
+     "p95": 6.388788000549539,
+     "min": 6.388788000549539,
+     "max": 6.388788000549539
+    },
+    "person_ms": [],
+    "cpu_pct_mean": 128.9,
+    "rss_peak_mb": 344.0,
+    "loop": {
+     "seconds": 14.761,
+     "on_ac": null,
+     "system_cpu_pct": 32.2,
+     "own_cpu_pct": 32.1,
+     "other_cpu_pct": 0.1,
+     "cpu_mhz": [
+      2400,
+      2400
+     ],
+     "arm_mhz": [
+      2256,
+      2256
+     ],
+     "temp_c": 83.15,
+     "throttled_before": "0xe0008",
+     "throttled": "0xe0008"
+    },
+    "every_s": null
+   },
+   {
+    "config": "configs/vision/yunet07_ferplus.yaml",
+    "clip": "/home/irorobo/pi_prithiveen/vision-bench/edgewatch/data/vision_bench/clips/eldercare_640x480.mp4",
+    "max_side": 320,
+    "person": null,
+    "person_threads": null,
+    "realtime": false,
+    "opencv_threads": 2,
+    "min_face_px": 40,
+    "frames": 1982,
+    "dropped": 0,
+    "wall_s": 22.85,
+    "fps": 86.75,
+    "ms_per_frame": 11.53,
+    "cpu_s": 45.73,
+    "detector_ms": {
+     "n": 300,
+     "mean": 10.076510539962934,
+     "p50": 10.838878999948065,
+     "p95": 10.998156099640255,
+     "min": 8.085501000095974,
+     "max": 11.806993999925908
+    },
+    "emotion_ms": {
+     "n": 0,
+     "mean": NaN,
+     "p50": NaN,
+     "p95": NaN,
+     "min": NaN,
+     "max": NaN
+    },
+    "person_ms": [],
+    "cpu_pct_mean": 199.9,
+    "rss_peak_mb": 343.7,
+    "loop": {
+     "seconds": 22.848,
+     "on_ac": null,
+     "system_cpu_pct": 50.5,
+     "own_cpu_pct": 50.2,
+     "other_cpu_pct": 0.3,
+     "cpu_mhz": [
+      2400,
+      2400
+     ],
+     "arm_mhz": [
+      2201,
+      1500
+     ],
+     "temp_c": 84.25,
+     "throttled_before": "0xe0008",
+     "throttled": "0xe0008"
+    },
+    "every_s": null
+   },
+   {
+    "config": "configs/vision/yunet07_ferplus.yaml",
+    "clip": "/home/irorobo/pi_prithiveen/vision-bench/edgewatch/data/vision_bench/clips/eldercare_640x480.mp4",
+    "max_side": 640,
+    "person": null,
+    "person_threads": null,
+    "realtime": false,
+    "opencv_threads": 2,
+    "min_face_px": 40,
+    "frames": 1982,
+    "dropped": 0,
+    "wall_s": 77.02,
+    "fps": 25.73,
+    "ms_per_frame": 38.86,
+    "cpu_s": 150.4,
+    "detector_ms": {
+     "n": 300,
+     "mean": 36.94640841663386,
+     "p50": 39.119530000334635,
+     "p95": 39.6312640000815,
+     "min": 30.730769999536278,
+     "max": 41.43208100049378
+    },
+    "emotion_ms": {
+     "n": 0,
+     "mean": NaN,
+     "p50": NaN,
+     "p95": NaN,
+     "min": NaN,
+     "max": NaN
+    },
+    "person_ms": [],
+    "cpu_pct_mean": 195.2,
+    "rss_peak_mb": 343.6,
+    "loop": {
+     "seconds": 77.019,
+     "on_ac": null,
+     "system_cpu_pct": 49.3,
+     "own_cpu_pct": 48.9,
+     "other_cpu_pct": 0.4,
+     "cpu_mhz": [
+      2400,
+      2400
+     ],
+     "arm_mhz": [
+      1500,
+      1500
+     ],
+     "temp_c": 84.8,
+     "throttled_before": "0xe0006",
+     "throttled": "0xe0006"
+    },
+    "every_s": null
+   },
+   {
+    "config": "configs/vision/retinaface07_ferplus.yaml",
+    "clip": "/home/irorobo/pi_prithiveen/vision-bench/edgewatch/data/vision_bench/clips/eldercare_640x480.mp4",
+    "max_side": 320,
+    "person": null,
+    "person_threads": null,
+    "realtime": false,
+    "opencv_threads": 2,
+    "min_face_px": 40,
+    "frames": 1982,
+    "dropped": 0,
+    "wall_s": 49.02,
+    "fps": 40.43,
+    "ms_per_frame": 24.73,
+    "cpu_s": 78.39,
+    "detector_ms": {
+     "n": 300,
+     "mean": 23.28939717668315,
+     "p50": 23.968551999587362,
+     "p95": 26.973883500295415,
+     "min": 18.543658000453433,
+     "max": 27.660376999847358
+    },
+    "emotion_ms": {
+     "n": 0,
+     "mean": NaN,
+     "p50": NaN,
+     "p95": NaN,
+     "min": NaN,
+     "max": NaN
+    },
+    "person_ms": [],
+    "cpu_pct_mean": 159.8,
+    "rss_peak_mb": 343.7,
+    "loop": {
+     "seconds": 49.023,
+     "on_ac": null,
+     "system_cpu_pct": 40.3,
+     "own_cpu_pct": 40.1,
+     "other_cpu_pct": 0.2,
+     "cpu_mhz": [
+      2400,
+      2400
+     ],
+     "arm_mhz": [
+      1500,
+      2256
+     ],
+     "temp_c": 84.25,
+     "throttled_before": "0xe0006",
+     "throttled": "0xe0008"
+    },
+    "every_s": null
+   },
+   {
+    "config": "configs/vision/retinaface07_ferplus.yaml",
+    "clip": "/home/irorobo/pi_prithiveen/vision-bench/edgewatch/data/vision_bench/clips/eldercare_640x480.mp4",
+    "max_side": 640,
+    "person": null,
+    "person_threads": null,
+    "realtime": false,
+    "opencv_threads": 2,
+    "min_face_px": 40,
+    "frames": 1982,
+    "dropped": 0,
+    "wall_s": 173.06,
+    "fps": 11.45,
+    "ms_per_frame": 87.32,
+    "cpu_s": 273.81,
+    "detector_ms": {
+     "n": 300,
+     "mean": 85.31453684331912,
+     "p50": 84.94202199972278,
+     "p95": 99.03819545074839,
+     "min": 71.11912599975767,
+     "max": 99.85086300002877
+    },
+    "emotion_ms": {
+     "n": 0,
+     "mean": NaN,
+     "p50": NaN,
+     "p95": NaN,
+     "min": NaN,
+     "max": NaN
+    },
+    "person_ms": [],
+    "cpu_pct_mean": 158.2,
+    "rss_peak_mb": 343.7,
+    "loop": {
+     "seconds": 173.059,
+     "on_ac": null,
+     "system_cpu_pct": 39.9,
+     "own_cpu_pct": 39.6,
+     "other_cpu_pct": 0.3,
+     "cpu_mhz": [
+      2400,
+      2400
+     ],
+     "arm_mhz": [
+      1500,
+      2201
+     ],
+     "temp_c": 84.25,
+     "throttled_before": "0xe0008",
+     "throttled": "0xe0008"
+    },
+    "every_s": null
+   },
+   {
+    "config": "configs/vision/yunet_mobilefacenet.yaml",
+    "clip": "/home/irorobo/pi_prithiveen/vision-bench/edgewatch/data/vision_bench/clips/eldercare_640x480.mp4",
+    "max_side": 320,
+    "person": null,
+    "person_threads": null,
+    "realtime": false,
+    "opencv_threads": 2,
+    "min_face_px": 40,
+    "frames": 1982,
+    "dropped": 0,
+    "wall_s": 22.98,
+    "fps": 86.24,
+    "ms_per_frame": 11.6,
+    "cpu_s": 45.92,
+    "detector_ms": {
+     "n": 300,
+     "mean": 10.00329324332597,
+     "p50": 10.829745999672014,
+     "p95": 10.989910449643503,
+     "min": 8.015376000003016,
+     "max": 11.272439000094892
+    },
+    "emotion_ms": {
+     "n": 0,
+     "mean": NaN,
+     "p50": NaN,
+     "p95": NaN,
+     "min": NaN,
+     "max": NaN
+    },
+    "person_ms": [],
+    "cpu_pct_mean": 199.5,
+    "rss_peak_mb": 343.6,
+    "loop": {
+     "seconds": 22.982,
+     "on_ac": null,
+     "system_cpu_pct": 50.4,
+     "own_cpu_pct": 50.2,
+     "other_cpu_pct": 0.2,
+     "cpu_mhz": [
+      2400,
+      2400
+     ],
+     "arm_mhz": [
+      1500,
+      1500
+     ],
+     "temp_c": 84.8,
+     "throttled_before": "0xe0008",
+     "throttled": "0xe0006"
+    },
+    "every_s": null
+   },
+   {
+    "config": "configs/vision/yunet_mobilefacenet.yaml",
+    "clip": "/home/irorobo/pi_prithiveen/vision-bench/edgewatch/data/vision_bench/clips/eldercare_640x480.mp4",
+    "max_side": 640,
+    "person": null,
+    "person_threads": null,
+    "realtime": false,
+    "opencv_threads": 2,
+    "min_face_px": 40,
+    "frames": 1982,
+    "dropped": 0,
+    "wall_s": 77.46,
+    "fps": 25.59,
+    "ms_per_frame": 39.08,
+    "cpu_s": 151.33,
+    "detector_ms": {
+     "n": 300,
+     "mean": 37.681838683332295,
+     "p50": 39.312006999807636,
+     "p95": 39.85364949971881,
+     "min": 30.96786300011445,
+     "max": 41.96477700043033
+    },
+    "emotion_ms": {
+     "n": 0,
+     "mean": NaN,
+     "p50": NaN,
+     "p95": NaN,
+     "min": NaN,
+     "max": NaN
+    },
+    "person_ms": [],
+    "cpu_pct_mean": 195.3,
+    "rss_peak_mb": 343.6,
+    "loop": {
+     "seconds": 77.465,
+     "on_ac": null,
+     "system_cpu_pct": 49.2,
+     "own_cpu_pct": 49.0,
+     "other_cpu_pct": 0.2,
+     "cpu_mhz": [
+      2400,
+      2400
+     ],
+     "arm_mhz": [
+      1500,
+      1500
+     ],
+     "temp_c": 85.9,
+     "throttled_before": "0xe0006",
+     "throttled": "0xe0006"
+    },
+    "every_s": null
+   },
+   {
+    "config": "configs/vision/ultraface_mini_xception.yaml",
+    "clip": "/home/irorobo/pi_prithiveen/vision-bench/edgewatch/data/vision_bench/clips/eldercare_640x480.mp4",
+    "max_side": null,
+    "person": null,
+    "person_threads": null,
+    "realtime": false,
+    "opencv_threads": 2,
+    "min_face_px": 40,
+    "frames": 1982,
+    "dropped": 0,
+    "wall_s": 30.22,
+    "fps": 65.59,
+    "ms_per_frame": 15.25,
+    "cpu_s": 51.77,
+    "detector_ms": {
+     "n": 300,
+     "mean": 13.614877499979533,
+     "p50": 15.086937500200293,
+     "p95": 15.361445450071187,
+     "min": 11.307918999591493,
+     "max": 16.916413999751967
+    },
+    "emotion_ms": {
+     "n": 0,
+     "mean": NaN,
+     "p50": NaN,
+     "p95": NaN,
+     "min": NaN,
+     "max": NaN
+    },
+    "person_ms": [],
+    "cpu_pct_mean": 171.2,
+    "rss_peak_mb": 343.7,
+    "loop": {
+     "seconds": 30.217,
+     "on_ac": null,
+     "system_cpu_pct": 43.3,
+     "own_cpu_pct": 43.1,
+     "other_cpu_pct": 0.2,
+     "cpu_mhz": [
+      2400,
+      2400
+     ],
+     "arm_mhz": [
+      2146,
+      2146
+     ],
+     "temp_c": 84.25,
+     "throttled_before": "0xe0008",
+     "throttled": "0xe0008"
+    },
+    "every_s": null
+   },
+   {
+    "config": "configs/vision/retinaface_efficientnet_lite0.yaml",
+    "clip": "/home/irorobo/pi_prithiveen/vision-bench/edgewatch/data/vision_bench/clips/eldercare_640x480.mp4",
+    "max_side": 320,
+    "person": null,
+    "person_threads": null,
+    "realtime": false,
+    "opencv_threads": 2,
+    "min_face_px": 40,
+    "frames": 1982,
+    "dropped": 0,
+    "wall_s": 48.86,
+    "fps": 40.57,
+    "ms_per_frame": 24.65,
+    "cpu_s": 78.05,
+    "detector_ms": {
+     "n": 300,
+     "mean": 22.594431953360374,
+     "p50": 20.15627700029654,
+     "p95": 26.971924250074153,
+     "min": 18.600473999867972,
+     "max": 27.78699200007395
+    },
+    "emotion_ms": {
+     "n": 0,
+     "mean": NaN,
+     "p50": NaN,
+     "p95": NaN,
+     "min": NaN,
+     "max": NaN
+    },
+    "person_ms": [],
+    "cpu_pct_mean": 159.7,
+    "rss_peak_mb": 343.7,
+    "loop": {
+     "seconds": 48.857,
+     "on_ac": null,
+     "system_cpu_pct": 40.2,
+     "own_cpu_pct": 40.1,
+     "other_cpu_pct": 0.1,
+     "cpu_mhz": [
+      2400,
+      2400
+     ],
+     "arm_mhz": [
+      2201,
+      1500
+     ],
+     "temp_c": 84.8,
+     "throttled_before": "0xe0008",
+     "throttled": "0xe0006"
+    },
+    "every_s": null
+   },
+   {
+    "config": "configs/vision/retinaface_efficientnet_lite0.yaml",
+    "clip": "/home/irorobo/pi_prithiveen/vision-bench/edgewatch/data/vision_bench/clips/eldercare_640x480.mp4",
+    "max_side": 640,
+    "person": null,
+    "person_threads": null,
+    "realtime": false,
+    "opencv_threads": 2,
+    "min_face_px": 40,
+    "frames": 1982,
+    "dropped": 0,
+    "wall_s": 173.68,
+    "fps": 11.41,
+    "ms_per_frame": 87.63,
+    "cpu_s": 274.2,
+    "detector_ms": {
+     "n": 300,
+     "mean": 85.56180495666922,
+     "p50": 84.71260550004445,
+     "p95": 99.35620115020356,
+     "min": 71.02043500071886,
+     "max": 101.68054799942183
+    },
+    "emotion_ms": {
+     "n": 0,
+     "mean": NaN,
+     "p50": NaN,
+     "p95": NaN,
+     "min": NaN,
+     "max": NaN
+    },
+    "person_ms": [],
+    "cpu_pct_mean": 157.9,
+    "rss_peak_mb": 346.6,
+    "loop": {
+     "seconds": 173.677,
+     "on_ac": null,
+     "system_cpu_pct": 39.8,
+     "own_cpu_pct": 39.5,
+     "other_cpu_pct": 0.3,
+     "cpu_mhz": [
+      2400,
+      2400
+     ],
+     "arm_mhz": [
+      1500,
+      2146
+     ],
+     "temp_c": 84.8,
+     "throttled_before": "0xe0008",
+     "throttled": "0xe0008"
+    },
+    "every_s": null
+   },
+   {
+    "config": "configs/vision/retinaface_hsemotion.yaml",
+    "clip": "/home/irorobo/pi_prithiveen/vision-bench/edgewatch/data/vision_bench/clips/eldercare_640x480.mp4",
+    "max_side": 320,
+    "person": null,
+    "person_threads": null,
+    "realtime": false,
+    "opencv_threads": 2,
+    "min_face_px": 40,
+    "frames": 1982,
+    "dropped": 0,
+    "wall_s": 49.18,
+    "fps": 40.3,
+    "ms_per_frame": 24.81,
+    "cpu_s": 78.46,
+    "detector_ms": {
+     "n": 300,
+     "mean": 23.383358116655774,
+     "p50": 24.15505099997972,
+     "p95": 27.05069854996509,
+     "min": 18.669616999432037,
+     "max": 27.34565399987332
+    },
+    "emotion_ms": {
+     "n": 0,
+     "mean": NaN,
+     "p50": NaN,
+     "p95": NaN,
+     "min": NaN,
+     "max": NaN
+    },
+    "person_ms": [],
+    "cpu_pct_mean": 159.5,
+    "rss_peak_mb": 346.6,
+    "loop": {
+     "seconds": 49.181,
+     "on_ac": null,
+     "system_cpu_pct": 40.2,
+     "own_cpu_pct": 40.0,
+     "other_cpu_pct": 0.2,
+     "cpu_mhz": [
+      2400,
+      2400
+     ],
+     "arm_mhz": [
+      2201,
+      1500
+     ],
+     "temp_c": 83.7,
+     "throttled_before": "0xe0006",
+     "throttled": "0xe0008"
+    },
+    "every_s": null
+   },
+   {
+    "config": "configs/vision/retinaface_hsemotion.yaml",
+    "clip": "/home/irorobo/pi_prithiveen/vision-bench/edgewatch/data/vision_bench/clips/eldercare_640x480.mp4",
+    "max_side": 640,
+    "person": null,
+    "person_threads": null,
+    "realtime": false,
+    "opencv_threads": 2,
+    "min_face_px": 40,
+    "frames": 1982,
+    "dropped": 0,
+    "wall_s": 173.18,
+    "fps": 11.44,
+    "ms_per_frame": 87.37,
+    "cpu_s": 273.33,
+    "detector_ms": {
+     "n": 300,
+     "mean": 84.99352883330175,
+     "p50": 84.73925850012165,
+     "p95": 99.26888924987907,
+     "min": 70.98206800037588,
+     "max": 101.22344100000191
+    },
+    "emotion_ms": {
+     "n": 0,
+     "mean": NaN,
+     "p50": NaN,
+     "p95": NaN,
+     "min": NaN,
+     "max": NaN
+    },
+    "person_ms": [],
+    "cpu_pct_mean": 157.8,
+    "rss_peak_mb": 346.6,
+    "loop": {
+     "seconds": 173.177,
+     "on_ac": null,
+     "system_cpu_pct": 39.8,
+     "own_cpu_pct": 39.5,
+     "other_cpu_pct": 0.3,
+     "cpu_mhz": [
+      2400,
+      2400
+     ],
+     "arm_mhz": [
+      1500,
+      1500
+     ],
+     "temp_c": 84.8,
+     "throttled_before": "0xe0008",
+     "throttled": "0xe0006"
+    },
+    "every_s": null
+   },
+   {
+    "config": "configs/vision/yoloface_mobilenetv3_small.yaml",
+    "clip": "/home/irorobo/pi_prithiveen/vision-bench/edgewatch/data/vision_bench/clips/eldercare_640x480.mp4",
+    "max_side": null,
+    "person": null,
+    "person_threads": null,
+    "realtime": false,
+    "opencv_threads": 2,
+    "min_face_px": 40,
+    "frames": 1982,
+    "dropped": 0,
+    "wall_s": 566.03,
+    "fps": 3.5,
+    "ms_per_frame": 285.59,
+    "cpu_s": 1063.42,
+    "detector_ms": {
+     "n": 300,
+     "mean": 284.5406058299917,
+     "p50": 279.66198949980026,
+     "p95": 311.11515924981177,
+     "min": 240.6381880000481,
+     "max": 313.5932020004475
+    },
+    "emotion_ms": {
+     "n": 0,
+     "mean": NaN,
+     "p50": NaN,
+     "p95": NaN,
+     "min": NaN,
+     "max": NaN
+    },
+    "person_ms": [],
+    "cpu_pct_mean": 187.9,
+    "rss_peak_mb": 368.5,
+    "loop": {
+     "seconds": 566.035,
+     "on_ac": null,
+     "system_cpu_pct": 47.3,
+     "own_cpu_pct": 47.0,
+     "other_cpu_pct": 0.3,
+     "cpu_mhz": [
+      2400,
+      2400
+     ],
+     "arm_mhz": [
+      2201,
+      1500
+     ],
+     "temp_c": 85.35,
+     "throttled_before": "0xe0008",
+     "throttled": "0xe0006"
+    },
+    "every_s": null
+   },
+   {
+    "config": "configs/emotion.yaml",
+    "clip": "/home/irorobo/pi_prithiveen/vision-bench/edgewatch/data/vision_bench/clips/eldercare_640x480.mp4",
+    "max_side": 320,
+    "person": "yolov8n_320",
+    "person_threads": 2,
+    "realtime": false,
+    "opencv_threads": 2,
+    "min_face_px": 40,
+    "frames": 1982,
+    "dropped": 0,
+    "wall_s": 33.33,
+    "fps": 59.46,
+    "ms_per_frame": 16.82,
+    "cpu_s": 65.27,
+    "detector_ms": {
+     "n": 300,
+     "mean": 10.22013004336562,
+     "p50": 10.799906500324141,
+     "p95": 10.92598394984634,
+     "min": 7.869445000324049,
+     "max": 11.302969999633206
+    },
+    "emotion_ms": {
+     "n": 0,
+     "mean": NaN,
+     "p50": NaN,
+     "p95": NaN,
+     "min": NaN,
+     "max": NaN
+    },
+    "person_ms": [
+     59.92436499946052,
+     84.0446249994784,
+     84.01715899981355,
+     83.88084699981846,
+     76.24387499981822,
+     83.80050399955508,
+     83.8724759996694,
+     60.634566999397066,
+     60.685851000016555,
+     64.90553300045576,
+     75.21625299978041,
+     83.85099499992066,
+     83.73075799954677,
+     83.73796300020331,
+     83.82469499974832,
+     83.73294499961048,
+     75.28080999964004,
+     61.67999399986002,
+     83.88542699958634,
+     83.76359900012176,
+     83.6854230001336,
+     58.434538999790675,
+     83.85136899960344,
+     71.23939000030077,
+     82.09888300007151,
+     83.78023299974302,
+     83.91999100058456,
+     77.48425799945835,
+     59.39747799948236,
+     83.86941400021897,
+     83.91201099948375,
+     83.84691300034319,
+     77.17157899969607,
+     83.77998000014486,
+     83.85287700002664,
+     62.08884300031059,
+     60.48754099992948,
+     72.17897099963011,
+     83.84206400023686,
+     80.7088069996098,
+     83.79932299976645,
+     75.13223699970695,
+     65.49509299929923,
+     83.91474700056278,
+     69.75297899953148,
+     60.590004999539815,
+     75.09435100018891,
+     83.94647699969937,
+     59.274899999763875,
+     65.48866999946767,
+     80.22131599955173,
+     83.8757869996698,
+     79.95556799960468,
+     84.62033900013921,
+     80.10226999977021,
+     60.813052999947104,
+     83.7252189994615,
+     60.67199900007836,
+     83.52110200030438,
+     83.87500099979661,
+     82.34282200010057,
+     83.87005599979602,
+     60.53375600004074,
+     71.6060960003233,
+     61.92461699993146,
+     81.10738699997455,
+     84.02041199951782,
+     74.72926499940513,
+     83.78333400014526,
+     73.71798099939042,
+     83.9184420001402,
+     59.705054000005475,
+     83.75618799982476,
+     73.51459599976806,
+     83.95169199957309,
+     69.58822700016754,
+     83.96666200042091,
+     79.70631900025182,
+     83.94488199974148,
+     78.03526399948169,
+     83.89538200026436,
+     77.24787799998012,
+     84.00763600002392,
+     64.95197799995367,
+     83.92668799933745,
+     68.95993700072722,
+     83.9178179994633,
+     66.05754300016997,
+     83.9210459998867,
+     65.90445199981332,
+     60.74378900029842,
+     75.36248599990358,
+     84.04538200011302,
+     72.96339899949089,
+     83.9384440005233,
+     83.68642200002796,
+     80.07521599938627,
+     60.563390999959665,
+     83.62384199972439,
+     83.69965399924695,
+     83.81412899962015,
+     83.70861699950183,
+     83.7292919995889,
+     60.61489100011386,
+     83.7389060006899,
+     59.10170099923562,
+     83.71990500018,
+     83.71070700013661,
+     63.432316000216815,
+     83.59182300046086,
+     67.34986600076809,
+     83.83261800008768,
+     83.74481100054254,
+     63.345636000121885,
+     83.82934699966427,
+     63.56969500029663,
+     83.75732100012101,
+     83.66631100034283,
+     59.425507999549154,
+     84.03491500030214,
+     61.25376700038032,
+     83.72308500020154,
+     76.02571999996144,
+     60.48969899984513,
+     83.93226499993034,
+     57.90722699930484,
+     83.8469680002163,
+     58.16895900079544,
+     83.73028799996973,
+     81.5357680003217,
+     66.77868499991746,
+     83.76622800005862,
+     68.06360499922448
+    ],
+    "cpu_pct_mean": 195.7,
+    "rss_peak_mb": 346.6,
+    "loop": {
+     "seconds": 33.333,
+     "on_ac": null,
+     "system_cpu_pct": 49.3,
+     "own_cpu_pct": 49.1,
+     "other_cpu_pct": 0.2,
+     "cpu_mhz": [
+      2400,
+      2400
+     ],
+     "arm_mhz": [
+      1500,
+      1500
+     ],
+     "temp_c": 84.8,
+     "throttled_before": "0xe0008",
+     "throttled": "0xe0006"
+    },
+    "every_s": 0.5
+   },
+   {
+    "config": "configs/emotion.yaml",
+    "clip": "/home/irorobo/pi_prithiveen/vision-bench/edgewatch/data/vision_bench/clips/eldercare_640x480.mp4",
+    "max_side": 640,
+    "person": "yolov8n_320",
+    "person_threads": 2,
+    "realtime": false,
+    "opencv_threads": 2,
+    "min_face_px": 40,
+    "frames": 1982,
+    "dropped": 0,
+    "wall_s": 87.63,
+    "fps": 22.62,
+    "ms_per_frame": 44.21,
+    "cpu_s": 170.62,
+    "detector_ms": {
+     "n": 300,
+     "mean": 37.675551470007726,
+     "p50": 39.1399694995016,
+     "p95": 39.539087249977456,
+     "min": 30.42877500047325,
+     "max": 41.992243000095186
+    },
+    "emotion_ms": {
+     "n": 0,
+     "mean": NaN,
+     "p50": NaN,
+     "p95": NaN,
+     "min": NaN,
+     "max": NaN
+    },
+    "person_ms": [
+     60.787876000176766,
+     64.60095999955229,
+     83.73592800035112,
+     83.80756600035966,
+     83.67572800034395,
+     70.89630599966767,
+     60.59371899937105,
+     60.678579000523314,
+     60.76264399962383,
+     65.42787200032762,
+     83.91770199978055,
+     69.96122700002161,
+     80.38322100037476,
+     68.50782699984848,
+     83.81205699970451,
+     85.2681760006817,
+     64.83098399985465,
+     81.12234800046281,
+     83.77201999974204,
+     83.77645800010214,
+     64.00433799990424,
+     83.76676599982602,
+     73.67137799974444,
+     80.74274900081946,
+     63.13646800026618,
+     83.89781599998969,
+     83.61870700082363,
+     83.69508500072698,
+     83.60247699965839,
+     83.90835599948332,
+     83.70870599992486,
+     59.50548099917796,
+     83.78066500063142,
+     62.15877700014971,
+     83.88652399935381,
+     83.59150099931867,
+     83.71122300013667,
+     83.96885599995585,
+     83.7829829997645,
+     73.00315400061663,
+     83.96462500058988,
+     83.74510900011956,
+     83.7248380003075,
+     83.96167299997614,
+     83.76071600014257,
+     82.06897699983529,
+     83.82618899941008,
+     83.77716299946769,
+     83.84453899998334,
+     66.17749799988815,
+     83.68523600074695,
+     67.72363600066456,
+     79.58849300030124,
+     77.03042000048299,
+     83.97554099974514,
+     84.03428499968868,
+     83.8024470003802,
+     83.84763499998371,
+     83.8167229994724,
+     69.95093400018959,
+     83.92426799946406,
+     82.54174099965894,
+     83.76506500007963,
+     64.84381199970812,
+     83.9916959994298,
+     65.665562000504,
+     83.18213299935451,
+     71.09517299977597,
+     83.78869199987093,
+     83.50473700011207,
+     83.74214900049992,
+     83.65341799981252,
+     83.65750899974955,
+     83.6675099999411,
+     83.8428600000043,
+     59.15123399972799,
+     85.59590000004391,
+     83.74172099956922,
+     83.67034299953957,
+     83.61613400029455,
+     64.42110799980583,
+     60.52742399970157,
+     71.58017100027791,
+     83.80533800027479,
+     66.71719200039661,
+     60.69230800039804,
+     83.72340499954589,
+     60.35735699970246,
+     64.36370400024316,
+     76.2703500004136,
+     83.7729130007574,
+     81.31336699989333,
+     83.73250299973733,
+     83.83053200032009,
+     80.0353439999526,
+     83.80999499968311,
+     81.68946400019195,
+     83.9660499996171,
+     83.75032599997212,
+     59.267915000418725,
+     83.74482899944269,
+     83.68026700009068,
+     83.87099000083253,
+     64.21159700039425,
+     83.79539399993519,
+     61.12426300023799,
+     81.70407600027829,
+     65.00901699928363,
+     83.76588000010088,
+     84.03448199987906,
+     75.11894000072061,
+     77.07419799953641,
+     67.3396070005765,
+     83.77253700018628,
+     86.99176000027364,
+     73.55460300004779,
+     81.40419800020027,
+     73.03464400047233,
+     77.554980000059,
+     83.84953899985703,
+     60.213122999812185,
+     61.836007999772846,
+     83.87832600055845,
+     83.74922599978163,
+     83.95722800014482,
+     76.83311800064985,
+     60.58864399983577,
+     68.09997500022291,
+     81.52606099974946,
+     72.8741330003686,
+     61.16195000049629,
+     63.906102999681025,
+     83.65540900013002
+    ],
+    "cpu_pct_mean": 194.7,
+    "rss_peak_mb": 347.1,
+    "loop": {
+     "seconds": 87.626,
+     "on_ac": null,
+     "system_cpu_pct": 49.1,
+     "own_cpu_pct": 48.7,
+     "other_cpu_pct": 0.4,
+     "cpu_mhz": [
+      2400,
+      2400
+     ],
+     "arm_mhz": [
+      2146,
+      1500
+     ],
+     "temp_c": 83.7,
+     "throttled_before": "0xe0008",
+     "throttled": "0xe0008"
+    },
+    "every_s": 0.5
+   },
+   {
+    "config": "configs/emotion_fer.yaml",
+    "clip": "/home/irorobo/pi_prithiveen/vision-bench/edgewatch/data/vision_bench/clips/eldercare_640x480.mp4",
+    "max_side": 320,
+    "person": "yolov8n_320",
+    "person_threads": 2,
+    "realtime": false,
+    "opencv_threads": 2,
+    "min_face_px": 40,
+    "frames": 1982,
+    "dropped": 0,
+    "wall_s": 25.17,
+    "fps": 78.74,
+    "ms_per_frame": 12.7,
+    "cpu_s": 36.77,
+    "detector_ms": {
+     "n": 300,
+     "mean": 6.4193627399951465,
+     "p50": 7.172498999807431,
+     "p95": 7.303760549530125,
+     "min": 5.01196900040668,
+     "max": 7.834602000002633
+    },
+    "emotion_ms": {
+     "n": 0,
+     "mean": NaN,
+     "p50": NaN,
+     "p95": NaN,
+     "min": NaN,
+     "max": NaN
+    },
+    "person_ms": [
+     59.754762999546074,
+     83.75955399969826,
+     60.83490699984395,
+     83.70074800041039,
+     64.52360299954307,
+     59.30177299978823,
+     60.5211389993201,
+     73.13534399963828,
+     66.54907099982665,
+     83.38350000030914,
+     61.49117999939335,
+     59.24187000073289,
+     60.53200899987132,
+     83.62402000057045,
+     70.03161200009345,
+     84.09297300022445,
+     79.22475299983489,
+     71.48722900001303,
+     63.59566100036318,
+     59.28605200006132,
+     60.44983799984038,
+     72.01538099980098,
+     64.33534799998597,
+     83.77265699982672,
+     59.36061299962603,
+     83.69039699937275,
+     57.905171000129485,
+     60.483770000246295,
+     76.67292799942516,
+     59.09446499936166,
+     64.7587299999941,
+     70.99848899997596,
+     83.6592349996863,
+     59.17106600008992,
+     60.494481999739946,
+     60.63256200013711,
+     65.75789299949975,
+     83.67449999968812,
+     61.47142200006783,
+     60.48054599978059,
+     60.59375599943451,
+     71.68342499971914,
+     60.692480000398064,
+     83.68533700013359,
+     65.01828400087106,
+     59.202102000199375,
+     83.64480299951538,
+     59.21715300064534,
+     59.50208699960058,
+     83.77414500046143,
+     72.24075999965862,
+     67.9891449999559,
+     83.74647499931598,
+     67.90621100026328,
+     71.83560799967381,
+     83.29082000000199,
+     71.04530000015075,
+     65.5524260000675,
+     60.52548099978594,
+     57.99278299946309,
+     83.7120269998195,
+     75.16176599983737,
+     67.71459799983859,
+     61.49427799937257,
+     81.30688999972335,
+     60.47685700013972,
+     83.63570199981041,
+     69.74236500082043,
+     62.7906889994847,
+     60.7540639994113,
+     83.67305899992061,
+     75.49694599947543,
+     67.50846399972943,
+     72.44235500002105,
+     78.97834199957288,
+     83.62118499917415,
+     67.1700660004717,
+     59.261233000142965,
+     60.5467020004653,
+     60.48052000005555,
+     65.260237000075,
+     62.26294800035248,
+     78.26430600016465,
+     76.66714300012245,
+     75.80810200033739,
+     60.60185200021806,
+     63.957861999369925,
+     60.625936000178626,
+     60.64570899980026,
+     61.39549299950886,
+     67.55008999971324,
+     60.76028200004657,
+     60.63193599948136,
+     61.052277000271715,
+     83.74589100003504,
+     71.08009799958381,
+     83.79637399957574,
+     60.92928099951678,
+     64.8680249996687,
+     83.71044599971356,
+     59.997201000442146,
+     59.06123299973842,
+     60.53241200061166,
+     83.67743899998459,
+     72.72761100011849,
+     67.97878100041999,
+     59.02420200072811,
+     60.71662700014713,
+     60.44629000007262,
+     61.688900999797625,
+     68.1367830002273,
+     64.22823999946559,
+     74.75779400010651,
+     83.67452099992079,
+     57.948904000113544,
+     60.624909000580374,
+     83.69283199954225,
+     74.60380300017277,
+     66.70883300012065,
+     83.94558300005883,
+     58.887588000288815,
+     59.07980400024826,
+     60.52002799970069,
+     83.88101099990308,
+     72.45972300006542,
+     65.75132299985853,
+     60.56121199981135,
+     59.1656549995605,
+     60.51544899946748,
+     60.30310799997096,
+     83.69963799941615,
+     71.50201600052242,
+     65.50718200014671
+    ],
+    "cpu_pct_mean": 146.9,
+    "rss_peak_mb": 347.5,
+    "loop": {
+     "seconds": 25.17,
+     "on_ac": null,
+     "system_cpu_pct": 37.0,
+     "own_cpu_pct": 36.6,
+     "other_cpu_pct": 0.4,
+     "cpu_mhz": [
+      2400,
+      2400
+     ],
+     "arm_mhz": [
+      2146,
+      2201
+     ],
+     "temp_c": 83.15,
+     "throttled_before": "0xe0008",
+     "throttled": "0xe0008"
+    },
+    "every_s": 0.5
+   },
+   {
+    "config": "configs/emotion_fer.yaml",
+    "clip": "/home/irorobo/pi_prithiveen/vision-bench/edgewatch/data/vision_bench/clips/eldercare_640x480.mp4",
+    "max_side": 640,
+    "person": "yolov8n_320",
+    "person_threads": 2,
+    "realtime": false,
+    "opencv_threads": 2,
+    "min_face_px": 40,
+    "frames": 1982,
+    "dropped": 0,
+    "wall_s": 25.18,
+    "fps": 78.71,
+    "ms_per_frame": 12.7,
+    "cpu_s": 37.15,
+    "detector_ms": {
+     "n": 300,
+     "mean": 6.502344140038379,
+     "p50": 7.268023000051471,
+     "p95": 7.453632250462761,
+     "min": 5.177596000066842,
+     "max": 7.795395999892207
+    },
+    "emotion_ms": {
+     "n": 1,
+     "mean": 6.371238999236084,
+     "p50": 6.371238999236084,
+     "p95": 6.371238999236084,
+     "min": 6.371238999236084,
+     "max": 6.371238999236084
+    },
+    "person_ms": [
+     61.063776000082726,
+     59.118810000654776,
+     80.5780880000384,
+     83.71834699937608,
+     82.14371000030951,
+     76.11739900039538,
+     71.23605900051189,
+     65.5112590002318,
+     60.504754000248795,
+     59.01430900030391,
+     60.72413099991536,
+     64.36224099979881,
+     83.80013900023187,
+     64.11407699943084,
+     68.51866899978631,
+     69.76450700040004,
+     77.24075700025423,
+     83.72855800007528,
+     59.238687999823014,
+     60.48023499988631,
+     60.50759800018568,
+     83.71205499952339,
+     70.96647699927416,
+     62.84459800008335,
+     59.129555000254186,
+     60.45578300017951,
+     83.96874699974433,
+     59.37481300043146,
+     59.36533500062069,
+     62.06543300049816,
+     83.83127900015097,
+     69.64573499953985,
+     63.270154000747425,
+     60.46000800051843,
+     59.287725999638496,
+     74.30061500053853,
+     76.32044099955237,
+     69.42050399993605,
+     64.38644300033047,
+     60.708416000125,
+     84.80179400066845,
+     60.51834199934092,
+     58.21748900052626,
+     61.01751000005606,
+     83.77768799982732,
+     72.67908200083184,
+     65.4195939996498,
+     63.455204000092635,
+     60.67916299980425,
+     60.41921900032321,
+     60.683531999529805,
+     65.5832399997962,
+     72.88901100037037,
+     83.81319199997961,
+     60.49175099997228,
+     60.554454999874,
+     70.89918400015449,
+     83.69192999998631,
+     59.44997400001739,
+     61.053307999827666,
+     83.8791680007489,
+     72.44255900059215,
+     64.8727180005153,
+     60.515868999573286,
+     80.04828199955227,
+     83.90535800026555,
+     81.19766100026027,
+     60.888832000273396,
+     62.949932999799785,
+     72.08961000014824,
+     83.7702030003129,
+     59.186636000049475,
+     59.2459540002892,
+     60.51591199957329,
+     70.67011999970418,
+     83.82623299985426,
+     67.59513799988781,
+     62.06978599948343,
+     60.52825299957476,
+     60.839296000267495,
+     60.69834499976423,
+     62.02325699996436,
+     83.80074799970316,
+     67.66716299989639,
+     83.7602590008828,
+     67.04983700001321,
+     55.663750000348955,
+     59.29135000042152,
+     59.35744199996407,
+     64.66454600013094,
+     66.34671400024672,
+     72.57571300033305,
+     60.74501499915641,
+     60.58437400042749,
+     82.29892599956656,
+     83.86240900017583,
+     81.144753999979,
+     59.20484399939596,
+     83.79600399985065,
+     72.08580299993628,
+     66.79165400055354,
+     59.268719000101555,
+     60.538360999998986,
+     61.86069300019881,
+     83.6366410003393,
+     70.02688400007173,
+     62.69353600055183,
+     59.51465399994049,
+     81.24425499954668,
+     59.10661399957462,
+     60.68452999988949,
+     79.23584200034384,
+     72.78357999985019,
+     65.74590899981558,
+     59.33236999953806,
+     60.686237000481924,
+     59.21867800043401,
+     83.75925099971937,
+     73.46089499969821,
+     66.45099800061871,
+     57.9743709995455,
+     68.80706999982067,
+     60.78176800019719,
+     60.789602999648196,
+     68.74330899972847,
+     83.64920100029849,
+     69.41602400002012,
+     59.30665300002147,
+     81.33645499947306,
+     83.54329699977825,
+     60.57219700051064,
+     59.555678999458905,
+     63.9370750004673
+    ],
+    "cpu_pct_mean": 148.4,
+    "rss_peak_mb": 350.3,
+    "loop": {
+     "seconds": 25.18,
+     "on_ac": null,
+     "system_cpu_pct": 37.2,
+     "own_cpu_pct": 37.1,
+     "other_cpu_pct": 0.1,
+     "cpu_mhz": [
+      2400,
+      2400
+     ],
+     "arm_mhz": [
+      2201,
+      2146
+     ],
+     "temp_c": 82.6,
+     "throttled_before": "0xe0008",
+     "throttled": "0xe0008"
+    },
+    "every_s": 0.5
+   },
+   {
+    "config": "configs/vision/yunet07_ferplus.yaml",
+    "clip": "/home/irorobo/pi_prithiveen/vision-bench/edgewatch/data/vision_bench/clips/eldercare_640x480.mp4",
+    "max_side": 320,
+    "person": null,
+    "person_threads": null,
+    "realtime": true,
+    "opencv_threads": 1,
+    "min_face_px": 34,
+    "frames": 1982,
+    "dropped": 0,
+    "wall_s": 66.05,
+    "fps": 30.01,
+    "ms_per_frame": 33.33,
+    "cpu_s": 31.24,
+    "detector_ms": {
+     "n": 300,
+     "mean": 12.93563227668225,
+     "p50": 12.503596499755076,
+     "p95": 15.302034550359167,
+     "min": 12.415787000463752,
+     "max": 16.371491999962018
+    },
+    "emotion_ms": {
+     "n": 0,
+     "mean": NaN,
+     "p50": NaN,
+     "p95": NaN,
+     "min": NaN,
+     "max": NaN
+    },
+    "person_ms": [],
+    "cpu_pct_mean": 47.3,
+    "rss_peak_mb": 350.6,
+    "loop": {
+     "seconds": 66.052,
+     "on_ac": null,
+     "system_cpu_pct": 12.2,
+     "own_cpu_pct": 11.8,
+     "other_cpu_pct": 0.4,
+     "cpu_mhz": [
+      2400,
+      2400
+     ],
+     "arm_mhz": [
+      1500,
+      2400
+     ],
+     "temp_c": 80.4,
+     "throttled_before": "0xe0006",
+     "throttled": "0xe0000"
+    },
+    "every_s": null
+   },
+   {
+    "config": "configs/vision/yunet07_ferplus.yaml",
+    "clip": "/home/irorobo/pi_prithiveen/vision-bench/edgewatch/data/vision_bench/clips/eldercare_640x480.mp4",
+    "max_side": 320,
+    "person": null,
+    "person_threads": null,
+    "realtime": true,
+    "opencv_threads": 2,
+    "min_face_px": 34,
+    "frames": 1982,
+    "dropped": 0,
+    "wall_s": 66.05,
+    "fps": 30.01,
+    "ms_per_frame": 33.32,
+    "cpu_s": 42.96,
+    "detector_ms": {
+     "n": 300,
+     "mean": 9.32522402331415,
+     "p50": 9.310819499660283,
+     "p95": 9.412944300038362,
+     "min": 9.236204999979236,
+     "max": 10.762664000139921
+    },
+    "emotion_ms": {
+     "n": 0,
+     "mean": NaN,
+     "p50": NaN,
+     "p95": NaN,
+     "min": NaN,
+     "max": NaN
+    },
+    "person_ms": [],
+    "cpu_pct_mean": 65.1,
+    "rss_peak_mb": 350.5,
+    "loop": {
+     "seconds": 66.048,
+     "on_ac": null,
+     "system_cpu_pct": 15.6,
+     "own_cpu_pct": 16.5,
+     "other_cpu_pct": 0.0,
+     "cpu_mhz": [
+      2400,
+      1800
+     ],
+     "arm_mhz": [
+      2400,
+      1800
+     ],
+     "temp_c": 75.45,
+     "throttled_before": "0xe0000",
+     "throttled": "0xe0000"
+    },
+    "every_s": null
+   },
+   {
+    "config": "configs/vision/retinaface07_ferplus.yaml",
+    "clip": "/home/irorobo/pi_prithiveen/vision-bench/edgewatch/data/vision_bench/clips/eldercare_640x480.mp4",
+    "max_side": 320,
+    "person": null,
+    "person_threads": null,
+    "realtime": true,
+    "opencv_threads": 1,
+    "min_face_px": 34,
+    "frames": 1982,
+    "dropped": 0,
+    "wall_s": 66.07,
+    "fps": 30.0,
+    "ms_per_frame": 33.33,
+    "cpu_s": 60.51,
+    "detector_ms": {
+     "n": 300,
+     "mean": 29.809647753339352,
+     "p50": 28.38521800003946,
+     "p95": 40.4216495498531,
+     "min": 25.94245599993883,
+     "max": 40.560371000538
+    },
+    "emotion_ms": {
+     "n": 0,
+     "mean": NaN,
+     "p50": NaN,
+     "p95": NaN,
+     "min": NaN,
+     "max": NaN
+    },
+    "person_ms": [],
+    "cpu_pct_mean": 91.6,
+    "rss_peak_mb": 351.3,
+    "loop": {
+     "seconds": 66.068,
+     "on_ac": null,
+     "system_cpu_pct": 23.1,
+     "own_cpu_pct": 22.9,
+     "other_cpu_pct": 0.2,
+     "cpu_mhz": [
+      2400,
+      2400
+     ],
+     "arm_mhz": [
+      2400,
+      2201
+     ],
+     "temp_c": 83.15,
+     "throttled_before": "0xe0000",
+     "throttled": "0xe0008"
+    },
+    "every_s": null
+   },
+   {
+    "config": "configs/vision/retinaface07_ferplus.yaml",
+    "clip": "/home/irorobo/pi_prithiveen/vision-bench/edgewatch/data/vision_bench/clips/eldercare_640x480.mp4",
+    "max_side": 320,
+    "person": null,
+    "person_threads": null,
+    "realtime": true,
+    "opencv_threads": 2,
+    "min_face_px": 34,
+    "frames": 1982,
+    "dropped": 0,
+    "wall_s": 66.06,
+    "fps": 30.0,
+    "ms_per_frame": 33.33,
+    "cpu_s": 66.69,
+    "detector_ms": {
+     "n": 300,
+     "mean": 20.21067817333763,
+     "p50": 19.294147999971756,
+     "p95": 26.758796100057225,
+     "min": 18.38371499979985,
+     "max": 26.95920099995419
+    },
+    "emotion_ms": {
+     "n": 0,
+     "mean": NaN,
+     "p50": NaN,
+     "p95": NaN,
+     "min": NaN,
+     "max": NaN
+    },
+    "person_ms": [],
+    "cpu_pct_mean": 101.0,
+    "rss_peak_mb": 352.8,
+    "loop": {
+     "seconds": 66.058,
+     "on_ac": null,
+     "system_cpu_pct": 25.1,
+     "own_cpu_pct": 25.4,
+     "other_cpu_pct": 0.0,
+     "cpu_mhz": [
+      2400,
+      2400
+     ],
+     "arm_mhz": [
+      2201,
+      2146
+     ],
+     "temp_c": 83.15,
+     "throttled_before": "0xe0008",
+     "throttled": "0xe0008"
+    },
+    "every_s": null
+   },
+   {
+    "config": "configs/emotion_fer.yaml",
+    "clip": "/home/irorobo/pi_prithiveen/vision-bench/edgewatch/data/vision_bench/clips/eldercare_640x480.mp4",
+    "max_side": 320,
+    "person": null,
+    "person_threads": null,
+    "realtime": true,
+    "opencv_threads": 1,
+    "min_face_px": 34,
+    "frames": 1982,
+    "dropped": 0,
+    "wall_s": 66.45,
+    "fps": 29.83,
+    "ms_per_frame": 33.52,
+    "cpu_s": 18.92,
+    "detector_ms": {
+     "n": 300,
+     "mean": 6.735821686670533,
+     "p50": 6.795585499730805,
+     "p95": 6.885688999318518,
+     "min": 6.379361000654171,
+     "max": 7.704292999733298
+    },
+    "emotion_ms": {
+     "n": 0,
+     "mean": NaN,
+     "p50": NaN,
+     "p95": NaN,
+     "min": NaN,
+     "max": NaN
+    },
+    "person_ms": [],
+    "cpu_pct_mean": 28.6,
+    "rss_peak_mb": 353.3,
+    "loop": {
+     "seconds": 66.447,
+     "on_ac": null,
+     "system_cpu_pct": 8.4,
+     "own_cpu_pct": 7.0,
+     "other_cpu_pct": 1.4,
+     "cpu_mhz": [
+      2400,
+      1500
+     ],
+     "arm_mhz": [
+      2146,
+      1500
+     ],
+     "temp_c": 71.05,
+     "throttled_before": "0xe0008",
+     "throttled": "0xe0000"
+    },
+    "every_s": null
+   },
+   {
+    "config": "configs/emotion_fer.yaml",
+    "clip": "/home/irorobo/pi_prithiveen/vision-bench/edgewatch/data/vision_bench/clips/eldercare_640x480.mp4",
+    "max_side": 320,
+    "person": null,
+    "person_threads": null,
+    "realtime": true,
+    "opencv_threads": 2,
+    "min_face_px": 34,
+    "frames": 1982,
+    "dropped": 0,
+    "wall_s": 66.25,
+    "fps": 29.92,
+    "ms_per_frame": 33.43,
+    "cpu_s": 20.14,
+    "detector_ms": {
+     "n": 300,
+     "mean": 6.659655960026309,
+     "p50": 6.716337999932875,
+     "p95": 6.8369256501682685,
+     "min": 6.287449999945238,
+     "max": 14.610813999752281
+    },
+    "emotion_ms": {
+     "n": 0,
+     "mean": NaN,
+     "p50": NaN,
+     "p95": NaN,
+     "min": NaN,
+     "max": NaN
+    },
+    "person_ms": [],
+    "cpu_pct_mean": 30.4,
+    "rss_peak_mb": 354.3,
+    "loop": {
+     "seconds": 66.251,
+     "on_ac": null,
+     "system_cpu_pct": 6.9,
+     "own_cpu_pct": 7.7,
+     "other_cpu_pct": 0.0,
+     "cpu_mhz": [
+      1600,
+      1600
+     ],
+     "arm_mhz": [
+      2400,
+      1600
+     ],
+     "temp_c": 68.3,
+     "throttled_before": "0xe0000",
+     "throttled": "0xe0000"
+    },
+    "every_s": null
+   },
+   {
+    "config": "configs/vision/yunet07_ferplus.yaml",
+    "clip": "/home/irorobo/pi_prithiveen/vision-bench/edgewatch/data/vision_bench/clips/eldercare_640x480.mp4",
+    "max_side": 320,
+    "person": "yolov8n_320",
+    "person_threads": 1,
+    "realtime": true,
+    "opencv_threads": 1,
+    "min_face_px": 34,
+    "frames": 1845,
+    "dropped": 137,
+    "wall_s": 66.11,
+    "fps": 27.91,
+    "ms_per_frame": 35.83,
+    "cpu_s": 41.3,
+    "detector_ms": {
+     "n": 300,
+     "mean": 12.789869393342693,
+     "p50": 12.654257999656693,
+     "p95": 13.346297100088126,
+     "min": 12.570623000101477,
+     "max": 15.522609999607084
+    },
+    "emotion_ms": {
+     "n": 0,
+     "mean": NaN,
+     "p50": NaN,
+     "p95": NaN,
+     "min": NaN,
+     "max": NaN
+    },
+    "person_ms": [
+     97.22784799942019,
+     97.17051400002674,
+     97.16911600025924,
+     97.2433760007334,
+     97.10232799989171,
+     97.21473599984165,
+     97.08968900031323,
+     97.1827809999013,
+     97.08843800035538,
+     97.0085310000286,
+     97.10111399999732,
+     97.05122499963181,
+     97.03693699975702,
+     97.07038199940143,
+     97.14039099981164,
+     97.24931700020534,
+     96.99654700034444,
+     97.05041699999128,
+     97.1984629995859,
+     97.14794400042592,
+     97.01819300062198,
+     97.15987899926404,
+     97.18066599998565,
+     97.20957300032751,
+     97.16532200036454,
+     97.07393200005754,
+     97.04275500007498,
+     97.21286700005294,
+     97.14770800019323,
+     97.17813400038722,
+     114.13845799961564,
+     97.04499399958877,
+     97.0342789996721,
+     96.98803900027997,
+     96.91924900016602,
+     96.9153420001021,
+     96.92679500039958,
+     96.9270730001881,
+     96.88320900022518,
+     97.00350599996455,
+     97.96222399927501,
+     97.00231100032397,
+     96.97628100002476,
+     97.08417099955113,
+     96.90891799982637,
+     97.01988199958578,
+     97.07113100012066,
+     97.00644500026101,
+     97.07993499978329,
+     97.10267499940528,
+     97.04873800001224,
+     97.06925700083957,
+     97.00937400066323,
+     97.107170999152,
+     96.91314100018644,
+     97.06041899971751,
+     97.02529599962872,
+     97.16251999998349,
+     97.04099000009592,
+     97.07580400026927,
+     96.95969999938825,
+     97.06286700020428,
+     96.95337299945095,
+     97.18552300000738,
+     96.9528799996624,
+     97.18778900059988,
+     97.077759000058,
+     97.14277700004459,
+     97.12311699968268,
+     97.0733209996979,
+     97.22416200020234,
+     97.19868100000895,
+     97.0933349999541,
+     99.77639100088709,
+     97.06919399923208,
+     97.13080500023352,
+     97.01951399983955,
+     97.18146099930891,
+     97.05748499982292,
+     97.18455900019762,
+     97.0208979997551,
+     97.18119599983766,
+     97.08896099982667,
+     99.06977200080291,
+     97.074985999825,
+     97.14937599983386,
+     97.12021500035917,
+     97.15230799974961,
+     97.07059199990908,
+     97.20827799992549,
+     97.00454199992237,
+     97.10450599959586,
+     96.96056699976907,
+     99.29199199996219,
+     97.15624099953857,
+     97.16631500032236,
+     97.06983900014166,
+     97.2522480005864,
+     97.12045600008423,
+     97.18877300019813,
+     97.03383200030657,
+     109.2350599992642,
+     97.05733800001326,
+     98.94028000053368,
+     97.0059740002398,
+     97.14217900000222,
+     97.05294299965317,
+     97.16116700019484,
+     97.04107899960945,
+     97.16208000008919,
+     97.06512200045836,
+     106.48579300050187,
+     96.97940499972901,
+     97.39894599988475,
+     97.08704199965723,
+     97.15098700053204,
+     97.14527000051021,
+     97.04126900032861,
+     97.0169590000296,
+     97.19044200028293,
+     97.09709599974303,
+     97.14455899938912,
+     109.51441199995315,
+     97.05741600009787,
+     96.99558800002706,
+     97.15862600023684,
+     96.95420400021248,
+     97.02961199946003,
+     97.05765399939992,
+     96.92020900001808,
+     97.06141900005605,
+     97.19358700021985,
+     97.14427800008707
+    ],
+    "cpu_pct_mean": 62.4,
+    "rss_peak_mb": 354.4,
+    "loop": {
+     "seconds": 66.113,
+     "on_ac": null,
+     "system_cpu_pct": 15.6,
+     "own_cpu_pct": 15.7,
+     "other_cpu_pct": 0.0,
+     "cpu_mhz": [
+      2400,
+      2400
+     ],
+     "arm_mhz": [
+      2400,
+      2400
+     ],
+     "temp_c": 77.65,
+     "throttled_before": "0xe0000",
+     "throttled": "0xe0000"
+    },
+    "every_s": 0.5
+   },
+   {
+    "config": "configs/vision/retinaface07_ferplus.yaml",
+    "clip": "/home/irorobo/pi_prithiveen/vision-bench/edgewatch/data/vision_bench/clips/eldercare_640x480.mp4",
+    "max_side": 320,
+    "person": "yolov8n_320",
+    "person_threads": 1,
+    "realtime": true,
+    "opencv_threads": 1,
+    "min_face_px": 34,
+    "frames": 1694,
+    "dropped": 288,
+    "wall_s": 66.13,
+    "fps": 25.62,
+    "ms_per_frame": 39.04,
+    "cpu_s": 64.87,
+    "detector_ms": {
+     "n": 300,
+     "mean": 28.964451266656397,
+     "p50": 27.51826550002079,
+     "p95": 40.612040599398824,
+     "min": 26.14893600002688,
+     "max": 40.813746999447176
+    },
+    "emotion_ms": {
+     "n": 0,
+     "mean": NaN,
+     "p50": NaN,
+     "p95": NaN,
+     "min": NaN,
+     "max": NaN
+    },
+    "person_ms": [
+     97.19259199937369,
+     97.01055899950006,
+     96.96315100063657,
+     96.79424699970696,
+     97.37125300034677,
+     97.00405099920317,
+     98.38715699970635,
+     97.18339200026094,
+     97.1894100002828,
+     97.13723000004393,
+     98.54385400012688,
+     98.29791199990723,
+     98.2547080002405,
+     97.01449800013506,
+     97.02601700064406,
+     98.0898090001574,
+     98.10168000058184,
+     99.74490399963543,
+     97.13395400012814,
+     97.0408650000536,
+     98.08802299994568,
+     96.98696299983567,
+     97.06668499984517,
+     97.41015600047831,
+     97.07522799999424,
+     97.01215799941565,
+     97.18238200002816,
+     97.12016400044376,
+     97.18329299994366,
+     102.67588900023839,
+     101.19782000037958,
+     102.75563599952875,
+     101.11452699948131,
+     99.68436899998778,
+     97.03480700045475,
+     96.82773500026087,
+     96.96949600038351,
+     96.89166700081842,
+     96.86857300039264,
+     96.83641199990234,
+     97.04689499994856,
+     96.93208399949071,
+     97.06730699963373,
+     96.8183830000271,
+     98.22154599987698,
+     97.53085800002737,
+     99.7669729995323,
+     97.83110699936515,
+     97.3264720005318,
+     96.82417499971052,
+     98.17194799961726,
+     102.74994399969728,
+     104.03438199955417,
+     103.72181000002456,
+     99.80489899953682,
+     103.45833000064886,
+     103.2405869991635,
+     104.19774999991205,
+     113.56934800005547,
+     101.12107500026468,
+     96.8377330000294,
+     105.89616600009322,
+     104.74778299976606,
+     105.19664499952341,
+     106.8080690001807,
+     112.3394290007127,
+     96.9580250002764,
+     97.08362299988949,
+     96.9582329998957,
+     98.27682500053925,
+     97.06510900014109,
+     97.64552700016793,
+     96.95829700012837,
+     97.44897199925617,
+     97.21737800009578,
+     97.69140499975038,
+     97.87744500044937,
+     97.74653900058183,
+     97.82228099993517,
+     97.11899899957643,
+     99.29952299989964,
+     101.57925600015005,
+     98.34992400010378,
+     98.43005800030369,
+     98.13661099997262,
+     102.02054700039298,
+     98.19902300023386,
+     100.79166700052156,
+     100.7965550006702,
+     102.63500600012776,
+     105.11145899999974,
+     103.97430299963162,
+     104.82440500072698,
+     102.65749600057461,
+     107.40265999993426,
+     100.1071740001862,
+     100.37558599924523,
+     98.2455650000702,
+     100.31968100065569,
+     99.79412400025467,
+     98.26647599948046,
+     101.22653199960041,
+     100.32683699955669,
+     97.41888200005633,
+     101.66092999952525,
+     131.10097099979612,
+     113.11437899985322,
+     105.96246799923392,
+     112.06003799998143,
+     125.74230900008843,
+     117.67164299999422,
+     108.06218400011858,
+     125.14884299980622,
+     127.95776900020428,
+     109.42905599949881,
+     107.44574099953752,
+     125.69417400027305,
+     107.54106100011995,
+     105.075642999509,
+     107.05224399953295,
+     107.3317099999258,
+     107.84916400007205,
+     99.14863699941634,
+     97.59103000033065,
+     99.13712100023986,
+     99.41644300033659,
+     99.52874000009615,
+     99.0193489997182,
+     98.4524909999891,
+     99.05442699982814,
+     100.3058679998503,
+     98.47392299980129,
+     100.28511099972093
+    ],
+    "cpu_pct_mean": 98.1,
+    "rss_peak_mb": 354.3,
+    "loop": {
+     "seconds": 66.13,
+     "on_ac": null,
+     "system_cpu_pct": 24.7,
+     "own_cpu_pct": 24.6,
+     "other_cpu_pct": 0.1,
+     "cpu_mhz": [
+      2400,
+      2400
+     ],
+     "arm_mhz": [
+      2400,
+      2311
+     ],
+     "temp_c": 82.6,
+     "throttled_before": "0xe0000",
+     "throttled": "0xe0008"
+    },
+    "every_s": 0.5
+   }
+  ],
+  "wall_s": 2962.1
+ },
+ "report": {
+  "conditions": {
+   "time": "2026-11-13 17:44:22",
+   "host": "iro",
+   "platform": "Linux-6.18.50+rpt-rpi-2712-aarch64-with-glibc2.41",
+   "machine": "aarch64",
+   "cpu_model": "Cortex-A76",
+   "cores_physical": 4,
+   "cores_logical": 4,
+   "ram_gb": 4.2,
+   "power": {
+    "on_ac": null,
+    "battery_pct": null,
+    "plan": null
+   },
+   "cpu_load_pct": 0.0,
+   "versions": {
+    "python": "3.13.5",
+    "numpy": "2.5.4",
+    "onnxruntime": "1.31.1",
+    "opencv": "5.0.0",
+    "mediapipe": "1.2.2"
+   },
+   "pi": {
+    "model": "Raspberry Pi 5 Model B Rev 1.0",
+    "temp_c": 82.6,
+    "throttled": "0xe0008",
+    "governor": "ondemand",
+    "page_size": 16384
+   }
+  },
+  "settings": {
+   "data_dir": "data/vision_bench",
+   "models_dir": "models/emotion",
+   "yolo_dir": "models/yolo",
+   "pi": {
+    "anchor": "yolov8n_640",
+    "anchor_threads": 4,
+    "band": 0.5
+   }
+  },
+  "pi": {
+   "anchor": "yolov8n_640",
+   "anchor_threads": 4,
+   "anchor_ms": 205.80578099998093,
+   "anchor_spin_off_ms": 208.95642799973757,
+   "anchor_loop": {
+    "seconds": 46.342,
+    "on_ac": null,
+    "system_cpu_pct": 100.0,
+    "own_cpu_pct": 99.7,
+    "other_cpu_pct": 0.3,
+    "cpu_mhz": [
+     2400,
+     2400
+    ],
+    "arm_mhz": [
+     1500,
+     1500
+    ],
+    "temp_c": 89.2,
+    "throttled_before": "0xe0006",
+    "throttled": "0xe0006"
+   },
+   "pi5_ms": 198.69,
+   "factor": null,
+   "band": 0.5,
+   "anchor_status": null,
+   "measured_on": "Raspberry Pi 5 Model B Rev 1.0"
+  },
+  "wall_s": 0.0
+ }
+}

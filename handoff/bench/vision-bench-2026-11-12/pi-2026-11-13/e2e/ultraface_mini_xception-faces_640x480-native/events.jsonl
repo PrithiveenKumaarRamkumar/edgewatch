@@ -1,0 +1,25 @@
+{"type": "face_entered", "t": 0.53, "face": 1, "text": "face #1 in view", "details": {"box": [272, 62, 126, 190]}}
+{"type": "emotion_change", "t": 0.8, "face": 1, "text": "#1 start -> happy (86%)", "details": {"from": null, "to": "happy", "confidence": 0.861, "since_t": 0.0}}
+{"type": "emotion_change", "t": 5.2, "face": 1, "text": "#1 happy -> neutral (68%)", "details": {"from": "happy", "to": "neutral", "confidence": 0.675, "since_t": 4.27}}
+{"type": "emotion_change", "t": 9.87, "face": 1, "text": "#1 neutral -> angry (33%)", "details": {"from": "neutral", "to": "angry", "confidence": 0.328, "since_t": 9.07}}
+{"type": "emotion_change", "t": 10.93, "face": 1, "text": "#1 angry -> neutral (34%)", "details": {"from": "angry", "to": "neutral", "confidence": 0.335, "since_t": 10.13}}
+{"type": "emotion_change", "t": 17.6, "face": 1, "text": "#1 neutral -> happy (32%)", "details": {"from": "neutral", "to": "happy", "confidence": 0.32, "since_t": 16.8}}
+{"type": "emotion_change", "t": 18.8, "face": 1, "text": "#1 happy -> neutral (33%)", "details": {"from": "happy", "to": "neutral", "confidence": 0.328, "since_t": 18.0}}
+{"type": "face_entered", "t": 21.53, "face": 2, "text": "face #2 in view", "details": {"box": [149, 228, 96, 125]}}
+{"type": "face_entered", "t": 21.53, "face": 3, "text": "face #3 in view", "details": {"box": [365, 86, 112, 143]}}
+{"type": "face_entered", "t": 21.53, "face": 4, "text": "face #4 in view", "details": {"box": [248, 93, 75, 103]}}
+{"type": "face_entered", "t": 21.53, "face": 5, "text": "face #5 in view", "details": {"box": [80, 191, 57, 89]}}
+{"type": "emotion_change", "t": 21.8, "face": 5, "text": "#5 start -> happy (56%)", "details": {"from": null, "to": "happy", "confidence": 0.563, "since_t": 21.0}}
+{"type": "emotion_change", "t": 21.8, "face": 4, "text": "#4 start -> happy (93%)", "details": {"from": null, "to": "happy", "confidence": 0.927, "since_t": 21.0}}
+{"type": "emotion_change", "t": 21.8, "face": 3, "text": "#3 start -> happy (100%)", "details": {"from": null, "to": "happy", "confidence": 0.999, "since_t": 21.0}}
+{"type": "emotion_change", "t": 21.8, "face": 2, "text": "#2 start -> happy (96%)", "details": {"from": null, "to": "happy", "confidence": 0.965, "since_t": 21.0}}
+{"type": "face_left", "t": 22.0, "face": 1, "text": "face #1 left after 21 s (neutral)", "details": {"seen_s": 20.9, "last": "neutral"}}
+{"type": "face_entered", "t": 22.0, "face": 6, "text": "face #6 in view", "details": {"box": [501, 52, 74, 132]}}
+{"type": "emotion_change", "t": 22.27, "face": 6, "text": "#6 start -> happy (82%)", "details": {"from": null, "to": "happy", "confidence": 0.819, "since_t": 21.47}}
+{"type": "face_entered", "t": 25.53, "face": 7, "text": "face #7 in view", "details": {"box": [216, 67, 229, 319]}}
+{"type": "emotion_change", "t": 25.8, "face": 7, "text": "#7 start -> neutral (59%)", "details": {"from": null, "to": "neutral", "confidence": 0.586, "since_t": 25.0}}
+{"type": "face_left", "t": 26.0, "face": 2, "text": "face #2 left after 4 s (happy)", "details": {"seen_s": 3.9, "last": "happy"}}
+{"type": "face_left", "t": 26.0, "face": 3, "text": "face #3 left after 4 s (happy)", "details": {"seen_s": 3.9, "last": "happy"}}
+{"type": "face_left", "t": 26.0, "face": 4, "text": "face #4 left after 4 s (happy)", "details": {"seen_s": 3.9, "last": "happy"}}
+{"type": "face_left", "t": 26.0, "face": 5, "text": "face #5 left after 4 s (happy)", "details": {"seen_s": 3.9, "last": "happy"}}
+{"type": "face_left", "t": 26.0, "face": 6, "text": "face #6 left after 4 s (happy)", "details": {"seen_s": 3.5, "last": "happy"}}

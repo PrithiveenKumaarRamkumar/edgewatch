@@ -1,0 +1,229 @@
+{
+  "kind": "vision",
+  "created": "2026-11-13 16:21:43",
+  "host": "iro",
+  "platform": "Linux 6.18.50+rpt-rpi-2712 aarch64",
+  "python": "3.13.5",
+  "cpu_count": 4,
+  "ram_gb": 4.2,
+  "bench": {
+    "vision": {
+      "phases": [
+        "speed"
+      ],
+      "data_dir": "data/vision_bench",
+      "models_dir": "models/emotion",
+      "yolo_dir": "models/yolo",
+      "classifiers": [
+        "ferplus"
+      ],
+      "detectors": [
+        "yunet",
+        "mediapipe"
+      ],
+      "person": [
+        "yolov8n_320"
+      ],
+      "threads": [
+        1
+      ],
+      "detector_sides": [
+        320
+      ],
+      "timing": {
+        "warmup": 5,
+        "min_runs": 20,
+        "min_seconds": 1,
+        "max_seconds": 5
+      },
+      "accuracy": {
+        "batch": 64
+      },
+      "wider": {
+        "limit": null,
+        "min_face_px": 34
+      },
+      "e2e": {
+        "configs": [
+          "configs/emotion.yaml",
+          "configs/emotion_fer.yaml",
+          "configs/vision/yunet07_ferplus.yaml",
+          "configs/vision/retinaface07_ferplus.yaml",
+          "configs/vision/yunet_mobilefacenet.yaml",
+          "configs/vision/ultraface_mini_xception.yaml",
+          "configs/vision/retinaface_efficientnet_lite0.yaml",
+          "configs/vision/retinaface_hsemotion.yaml",
+          "configs/vision/yoloface_mobilenetv3_small.yaml"
+        ],
+        "clips": [
+          "data/vision_bench/clips/faces_640x480.mp4",
+          "data/vision_bench/clips/eldercare_640x480.mp4"
+        ],
+        "max_sides": [
+          320,
+          640
+        ],
+        "person_check": {
+          "configs": [
+            "configs/emotion.yaml",
+            "configs/emotion_fer.yaml"
+          ],
+          "model": "yolov8n_320",
+          "every_s": 0.5
+        },
+        "realtime": {
+          "configs": [
+            "configs/vision/yunet07_ferplus.yaml",
+            "configs/vision/retinaface07_ferplus.yaml",
+            "configs/emotion_fer.yaml"
+          ],
+          "opencv_threads": [
+            1,
+            2
+          ],
+          "min_face_px": 34,
+          "max_side": 320,
+          "person_check": {
+            "configs": [
+              "configs/vision/yunet07_ferplus.yaml",
+              "configs/vision/retinaface07_ferplus.yaml"
+            ],
+            "model": "yolov8n_320",
+            "every_s": 0.5,
+            "threads": 1,
+            "opencv_threads": [
+              1
+            ]
+          }
+        }
+      },
+      "pi": {
+        "anchor": "yolov8n_640",
+        "anchor_threads": 4,
+        "band": 0.5
+      }
+    }
+  },
+  "pipeline": {
+    "scene": "home",
+    "camera": {
+      "source": "auto",
+      "width": 1280,
+      "height": 720,
+      "fps": 30,
+      "realtime_files": true,
+      "file_fps": null
+    },
+    "detector": {
+      "backend": "auto",
+      "model": "yolov8n",
+      "hef": null,
+      "onnx": "models/yolo/yolov8n.onnx",
+      "score_threshold": 0.45,
+      "low_score_threshold": 0.1,
+      "classes": [
+        "person"
+      ],
+      "every_n_frames": 1,
+      "hailo_group_id": "SHARED"
+    },
+    "tracker": {
+      "iou_threshold": 0.3,
+      "max_missed_s": 1.0,
+      "max_missed_low_s": 15.0,
+      "history_s": 6.0,
+      "min_hits": 3
+    },
+    "buffer": {
+      "window_s": 20,
+      "fps": 10,
+      "jpeg_quality": 85,
+      "max_side": 768
+    },
+    "events": {
+      "descent": {
+        "window_s": 2.0,
+        "min_drop_frac": 0.4,
+        "settle_s": 0.3,
+        "max_wait_s": 1.2,
+        "cooldown_s": 5.0
+      },
+      "low_posture": {
+        "aspect_min": 1.0,
+        "height_frac_max": 0.55,
+        "min_duration_s": 2.0
+      },
+      "long_lie_s": 30,
+      "rose_up": {
+        "height_frac_min": 0.8,
+        "min_duration_s": 1.0
+      },
+      "presence": {
+        "min_track_age_s": 1.0
+      },
+      "camera_moved": {
+        "enabled": true,
+        "shift_px": 12,
+        "check_every_s": 1.0,
+        "suppress_s": 3.0
+      },
+      "periodic_s": 0
+    },
+    "semantic": {
+      "enabled": true,
+      "vlm": "smolvlm-500m",
+      "manage_server": true,
+      "base_url": null,
+      "threads": null,
+      "on_events": [
+        "descent",
+        "low_posture",
+        "long_lie",
+        "rose_up",
+        "query",
+        "recheck"
+      ],
+      "keyframe_offsets": [
+        -3.0,
+        -1.0,
+        0.0,
+        1.0
+      ],
+      "image_max_side": 512,
+      "multi_image": "auto",
+      "max_tokens": 96,
+      "temperature": 0.1,
+      "recheck_every_s": 15,
+      "state_max_chars": 1200
+    },
+    "openjev": {
+      "enabled": true,
+      "base_url": "http://127.0.0.1:8080",
+      "model": "jev-latest",
+      "api_key": null,
+      "send_images": false,
+      "timeout_s": 30
+    },
+    "incident": {
+      "open_threshold": 0.6,
+      "close_threshold": 0.25,
+      "recovered_floor_max": 0.3,
+      "escalate_after_s": 60,
+      "notify": {
+        "webhook_url": null,
+        "command": null
+      }
+    },
+    "api": {
+      "enabled": true,
+      "host": "127.0.0.1",
+      "port": 8765
+    },
+    "logging": {
+      "dir": "runs",
+      "save_keyframes": true,
+      "perf_every_s": 5
+    }
+  },
+  "pi_model": "Raspberry Pi 5 Model B Rev 1.0"
+}

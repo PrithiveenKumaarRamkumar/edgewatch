@@ -1,8 +1,9 @@
 # IRO vision benchmark: results and recommendation
 
 Status: measured on 2026-11-12 on the second laptop, then argued against by a fresh reviewer, whose numbers were
-rerun before they went in here. **The recommendation is a proposal for the user to agree or change**; the next
-branch (IRO as a companion) starts from what they decide. Nothing here has run on IRO's Pi yet.
+rerun before they went in here. **On 2026-11-13 it ran on IRO's own Pi 5**, thermally throttled throughout
+(section 2, "On IRO's Pi 5"). **The recommendation is a proposal for the user to agree or change**; the next
+branch (`iro-companion`, IRO as a companion) starts from what they decide.
 
 Design: `docs/superpowers/specs/2026-11-10-iro-vision-benchmark-design.md`. The generated report, raw results and
 every extra check are in `handoff/bench/vision-bench-2026-11-12/` (section 8 lists the files).
@@ -41,7 +42,10 @@ in a short burst, 194 ms sustained.
   - The factor (Pi 5 published 198.69 ms ÷ 141.18 ms = **1.41**) is self-consistent at 4 threads.
   - A Pi 5 has no turbo and should scale closer to linearly, so the lower thread counts are probably
     optimistic: **2-thread estimates by about 1.3×** (inside the ±50% band) and **1-thread estimates by
-    about 2×**. These are assumptions until the Pi run.
+    about 2×**. These were assumptions until the Pi run.
+  - **IRO then measured** 1.40× the estimates at 1 thread, 0.96× at 2 and 0.84× at 4 (medians over 15 rows
+    each), while throttled (section 2, "On IRO's Pi 5"). So the 1-thread estimates were optimistic by about
+    1.4×, and the others were about right.
   - Tiny models are dominated by per-call overhead, which follows single-core speed. The laptop is 1.8–2.2×
     faster single-core than a Pi 5 (research note).
   - Read the 1-thread Pi estimates as lower bounds.
@@ -53,19 +57,19 @@ in a short burst, 194 ms sustained.
 ### Face detectors
 
 WIDER FACE validation (3,226 images). The bins are face widths in the pixels the detector read, at 320 px unless
-stated. Laptop times are p50 at 1 thread. Pi times are estimates with a ±50% band ("needs the Pi run" for OpenCV
-and MediaPipe).
+stated. Laptop times are p50 at 1 thread. The Pi column was estimated with a ±50% band before the Pi run; where it
+says "IRO", it is IRO's measured p50 at 1 thread, throttled (section 2, "On IRO's Pi 5").
 
 | Detector | Threshold | 16–32 px | 32–64 px | 64–128 px | 128+ px | False positives / image | Laptop ms | Pi 5 ms |
 |---|---|---|---|---|---|---|---|---|
-| YuNet (edgewatch's default) | 0.9 | 17.7% | 58.2% | 72.3% | 75.6% | 0.001 | 8.5 | needs the Pi run (Pi 4B, published: 33 ms at 320×240, 4 threads) |
-| **YuNet** | **0.7** | **74.4%** | **86.5%** | **90.5%** | **91.1%** | **0.140** | **8.5 (timed at 0.9)** | needs the Pi run |
-| YuNet | 0.6 | 78.4% | 88.5% | 90.5% | 91.1% | 0.399 | 8.5 (timed at 0.9) | needs the Pi run |
-| YuNet | 0.5 | 80.6% | 89.6% | 91.3% | 93.3% | 0.820 | 8.5 (timed at 0.9) | needs the Pi run |
-| RetinaFace mv1_0.25 | 0.6 | 73.4% | 88.4% | 94.4% | 100% | 0.130 | 14.9 | 21.0 (10.5–31.5); about 2× that on 1 thread (section 1) |
-| UltraFace RFB-320 (native 320×240) | 0.7 | 76.9% | 85.1% | 92.0% | 88.9% | 0.483 | 16.5 | 23.3 (11.6–34.9) |
-| YOLOv8n-face (native 640) | 0.5 | 83.7% | 91.5% | 94.3% | 96.4% | 0.155 | 179.9 | 253 (127–380) |
-| MediaPipe BlazeFace short range | 0.5 | see below | | | | 0.165 | 5.6 | needs the Pi run |
+| YuNet (edgewatch's default) | 0.9 | 17.7% | 58.2% | 72.3% | 75.6% | 0.001 | 8.5 | IRO: 13.95 (Pi 4B, published: 33 ms at 320×240, 4 threads) |
+| **YuNet** | **0.7** | **74.4%** | **86.5%** | **90.5%** | **91.1%** | **0.140** | **8.5 (timed at 0.9)** | **IRO: 13.95 (timed at 0.9)** |
+| YuNet | 0.6 | 78.4% | 88.5% | 90.5% | 91.1% | 0.399 | 8.5 (timed at 0.9) | IRO: 13.95 (timed at 0.9) |
+| YuNet | 0.5 | 80.6% | 89.6% | 91.3% | 93.3% | 0.820 | 8.5 (timed at 0.9) | IRO: 13.95 (timed at 0.9) |
+| RetinaFace mv1_0.25 | 0.6 | 73.4% | 88.4% | 94.4% | 100% | 0.130 | 14.9 | 21.0 (10.5–31.5); IRO: 27.55 |
+| UltraFace RFB-320 (native 320×240) | 0.7 | 76.9% | 85.1% | 92.0% | 88.9% | 0.483 | 16.5 | 23.3 (11.6–34.9); IRO: 17.60 |
+| YOLOv8n-face (native 640) | 0.5 | 83.7% | 91.5% | 94.3% | 96.4% | 0.155 | 179.9 | 253 (127–380); IRO: 441.8 |
+| MediaPipe BlazeFace short range | 0.5 | see below | | | | 0.165 | 5.6 | IRO: 5.34 (its own threads) |
 
 - **MediaPipe shrinks every frame to 128 px itself**, so what matters is a face's size in IRO's 640-px frame.
   There it finds 0% of 16–32 px faces, 3.2% of 32–64 px, 70.1% of 64–128 px and 90.5% of 128+ px faces.
@@ -133,19 +137,19 @@ attribute over the faces the pipeline would keep, rerun on the laptop on 2026-11
 
 FER2013 PrivateTest, 3,589 faces with the original 7 labels. FER+ is scored on one common basis: the 3,137 of
 those faces whose FER+ majority label is not contempt, over 7 classes. ECE is the calibration error, where 0 means
-a 70% answer is right 70% of the time. Laptop times are p50 at 1 thread; Pi times are estimates, about 2×
-optimistic at 1 thread (section 1).
+a 70% answer is right 70% of the time. Laptop times are p50 at 1 thread. The Pi column was estimated before the
+Pi run; "IRO" is IRO's measured p50 at 1 thread, throttled (section 2, "On IRO's Pi 5").
 
 | Model | FER2013 acc. / macro-F1 | FER+ acc. / macro-F1 | Both keys agree (2,114 faces) | ECE FER2013 / FER+ | Laptop ms | Pi 5 ms | File | Licence |
 |---|---|---|---|---|---|---|---|---|
-| C1 deepface (IRO's other profile) | 55.8% / 0.545 | 57.2% / 0.481 | 69.5% / 0.598 | 0.280 / 0.274 | 3.7 | 5.2 | 6.0 MB | MIT |
-| **C2 FER-Plus (vicksam; IRO's default)** | 61.1% / 0.525 | **88.0% / 0.766** | **92.1% / 0.825** | 0.202 / **0.044** | **1.9** | 2.7 | 0.7 MB | **none (own robot only)** |
-| C3 Mini-Xception | 65.5% / 0.636 | 67.3% / 0.566 | 82.7% / 0.722 | 0.060 / 0.057 | 0.9 | 1.3 | 0.2 MB | MIT |
-| C4 FER+ VGG13 (Microsoft) | 56.8% / 0.474 | 83.9% / 0.714 | 87.0% / 0.775 | 0.242 / 0.018 | 30.1 | 42.4 | 35 MB (int8: 19 MB, −0.1 pp) | MIT |
-| C5 MobileNetV3-Small (fine-tuned here) | **67.3% / 0.661** | 68.5% / 0.602 | 84.0% / 0.770 | **0.030 / 0.035** | 2.0 | 2.9 | 6.1 MB | BSD-3 code, ImageNet terms |
-| C6 EfficientNet-Lite0 (fine-tuned here, 3 epochs) | 63.8% / 0.580 | 69.3% / 0.601 | 82.4% / 0.719 | 0.039 / 0.078 | 7.2 | 10.1 | 13.5 MB | Apache-2.0 |
-| C7 MobileFaceNet (colour, aligned) | 45.6% / 0.339 | 62.8% / 0.430 | 66.9% / 0.467 | 0.358 / 0.196 | 31.3 | 44.1 | 4.8 MB | Apache-2.0; RAF-DB research-only |
-| C8 HSEmotion B0 (colour) | 54.5% / 0.508 | 59.5% / 0.507 | 69.2% / 0.601 | 0.139 / 0.101 | 33.0 | 46.4 | 16 MB | Apache-2.0; AffectNet research-only |
+| C1 deepface (IRO's other profile) | 55.8% / 0.545 | 57.2% / 0.481 | 69.5% / 0.598 | 0.280 / 0.274 | 3.7 | 5.2; IRO 3.96 | 6.0 MB | MIT |
+| **C2 FER-Plus (vicksam; IRO's default)** | 61.1% / 0.525 | **88.0% / 0.766** | **92.1% / 0.825** | 0.202 / **0.044** | **1.9** | 2.7; IRO 3.64 | 0.7 MB | **none (own robot only)** |
+| C3 Mini-Xception | 65.5% / 0.636 | 67.3% / 0.566 | 82.7% / 0.722 | 0.060 / 0.057 | 0.9 | 1.3; IRO 1.59 | 0.2 MB | MIT |
+| C4 FER+ VGG13 (Microsoft) | 56.8% / 0.474 | 83.9% / 0.714 | 87.0% / 0.775 | 0.242 / 0.018 | 30.1 | 42.4; IRO 59.5 | 35 MB (int8: 19 MB, −0.1 pp) | MIT |
+| C5 MobileNetV3-Small (fine-tuned here) | **67.3% / 0.661** | 68.5% / 0.602 | 84.0% / 0.770 | **0.030 / 0.035** | 2.0 | 2.9; IRO 5.83 | 6.1 MB | BSD-3 code, ImageNet terms |
+| C6 EfficientNet-Lite0 (fine-tuned here, 3 epochs) | 63.8% / 0.580 | 69.3% / 0.601 | 82.4% / 0.719 | 0.039 / 0.078 | 7.2 | 10.1; IRO 20.1 | 13.5 MB | Apache-2.0 |
+| C7 MobileFaceNet (colour, aligned) | 45.6% / 0.339 | 62.8% / 0.430 | 66.9% / 0.467 | 0.358 / 0.196 | 31.3 | 44.1; IRO 28.0 | 4.8 MB | Apache-2.0; RAF-DB research-only |
+| C8 HSEmotion B0 (colour) | 54.5% / 0.508 | 59.5% / 0.507 | 69.2% / 0.601 | 0.139 / 0.101 | 33.0 | 46.4; IRO 82.3 | 16 MB | Apache-2.0; AffectNet research-only |
 
 - **The two label sets.** FER+ relabelled FER2013's faces with 10 taggers each, so it is the cleaner answer key.
   Each label set favours the models trained on it. "Both keys agree" scores the 2,114 faces where FER2013's label
@@ -257,14 +261,102 @@ is recall / precision: the share of true faces caught, then the share of calls t
   - **Peak memory**, fresh process, faces clip, 2 OpenCV threads, with the YOLOv8n 320 person check twice a
     second: YuNet 0.7 + FER-Plus 164 MB; MediaPipe + FER-Plus 207 MB.
 
+### On IRO's Pi 5 (2026-11-13)
+
+**Conditions.**
+- **The machine:** IRO itself. Raspberry Pi 5 Model B Rev 1.0, 4 GB, four Cortex-A76 cores at up to 2.4 GHz, Debian 13
+  (trixie), kernel 6.18.50+rpt-rpi-2712 with 16 KB pages, governor `ondemand`.
+- **The software:** Python 3.13.5 with the laptop's packages (ONNX Runtime 1.31.1, OpenCV 5.0.0.93, MediaPipe 1.2.2,
+  NumPy 2.5.4).
+- **The run:** `--bench-set "vision.phases=[speed,person,e2e,report]"`, 16:33–17:44, exit 0, no errors.
+  - Phase times: speed 1,262 s (the laptop's 907 s), person 24 s, end to end 2,962 s.
+  - It was set up in `~/pi_prithiveen/vision-bench/`, without git on IRO, following the user's rules there
+    (`pi-setup-2026-11-13/`, section 8).
+- **Not run on IRO:**
+  - `prepare` and `accuracy`, since accuracy doesn't depend on the machine;
+  - `detectors`, since IRO runs the laptop's OpenCV, so YuNet's WIDER numbers stand.
+- **Load:** IRO was otherwise idle, at 0.0–0.5% CPU before each phase, with none of its own programs running.
+- **It ran hot, so every number below is throttled.**
+  - IRO has no fan and runs on a phone charger. The user turned the robot for better airflow before the run.
+  - Over the run's 849 five-second samples, the CPU averaged 1.79 GHz of its 2.4 GHz and was below 2.4 GHz in
+    93% of them.
+  - 82% of the samples read 84 °C or more, with a peak of 89.5 °C.
+  - The input stayed between 4.75 and 5.04 V, and no under-voltage flag was set.
+  - `vision_results.json` holds each timed loop's clock, temperature and flags, and the report flags them.
+  - These are IRO's numbers as it is today. A fan and the 27 W supply would make it faster, most of all at
+    1 thread.
+
+**Speed, one call, p50, IRO / laptop:**
+
+| Model | 1 thread (ms) | 2 threads (ms) | Peak RSS, fresh process (MB) |
+|---|---|---|---|
+| C1 deepface | 3.96 / 3.72 | 3.10 / 4.57 | 101 / 83 |
+| **C2 FER-Plus** | **3.64 / 1.90** | 2.20 / 1.80 | 90 / 76 |
+| YuNet, 320 px | 13.95 / 8.51 | 10.74 / 7.95 | 91 / 77 |
+| RetinaFace, 320 px | 27.55 / 14.92 | 18.93 / 13.68 | 101 / 87 |
+| MediaPipe, 320 px (its own threads) | 5.34 / 5.63 | – | 171 / 130 |
+| YOLOv8n 320, the person check | 126.0 / 48.5 | 83.6 / 53.5 | 122 / 105 |
+
+- **Against the laptop:** over all 74 rows, IRO took 1.88× the laptop's time at 1 thread, 1.33× at 2 and 1.15× at
+  4 (medians). On one thread the laptop is faster per core; on more threads its 15 W limit holds it back.
+- **int8 on IRO:**
+  - faster than fp32 for C5 (2.1×), C6 (2.7×), C7 (1.2×) and C3 (1.1×), and the same for C4;
+  - 7× slower for YuNet's int8 copy, which runs through OpenCV;
+  - there is no int8 FER-Plus in the benchmark.
+- **The person check's accuracy** is the laptop's exactly: 39, 39 and 36 of the 49 demo frames.
+
+**Real time on IRO.** Each clip played at 30 fps (the faces clip is 435 frames, the eldercare clip 1,982), with
+faces detected at 320 px and `min_face_px` 34. CPU is a share of one core.
+
+| Setup | OpenCV threads | CPU, faces / eldercare | CPU ms per camera frame | Frames skipped |
+|---|---|---|---|---|
+| **YuNet 0.7 + FER-Plus** | **1** | **57% / 47%** | **19.0 / 15.8** | **0 / 0** |
+| YuNet 0.7 + FER-Plus | 2 | 72% / 65% | 24.0 / 21.7 | 0 / 0 |
+| RetinaFace 0.7 + FER-Plus | 1 | 102% / 92% | 34.1 / 30.5 | 24 / 0 |
+| RetinaFace 0.7 + FER-Plus | 2 | 122% / 101% | 40.5 / 33.6 | 0 / 0 |
+| MediaPipe + FER-Plus (IRO's profile today) | 1 | 36% / 29% | 12.3 / 9.5 | 0 / 0 |
+| YuNet 0.7 + FER-Plus + person check | 1 | 70% / 62% | 23.2 / 20.8 | 43 / 137 |
+| RetinaFace 0.7 + FER-Plus + person check | 1 | 102% / 98% | 34.3 / 32.7 | 94 / 288 |
+
+- **The person check:** YOLOv8n 320 twice a second on 1 ONNX Runtime thread, inside the pipeline's thread.
+  - It took 97 ms a call (p50), over 29 and 133 calls.
+  - Each call holds the loop for about three camera frames, which is where the skipped frames come from.
+  - In a thread of its own it would cost about 0.2 of a core and skip none.
+- **Two OpenCV threads** change MediaPipe + FER-Plus little: 38% / 30%.
+- **The laptop's figures for the same rows** (`realtime-laptop/`):
+  - YuNet 70% / 54%, RetinaFace 90% / 81%;
+  - with the check, 80% / 70% and 95% / 87%.
+  - IRO used less CPU for YuNet than the laptop did. During these rows the laptop sat at its 1.3 GHz sustained
+    clock, while IRO ran at 1.5–2.4 GHz.
+- **Memory:** each model alone peaks at 90–173 MB on IRO (the speed table above).
+  - The end-to-end rows share one process, which peaked at 333–354 MB in the real-time rows, with every pipeline
+    loaded in turn. That figure bounds the benchmark process, not any one pipeline.
+  - IRO idles at about 0.46 GB used of its 4 GB.
+- **Files:** `pi-2026-11-13/` (section 8) has the report, the results, and both tables row by row against the
+  laptop (`speed_compare.md`, `e2e_compare.md`).
+
+**What IRO's run settles:**
+- **Detector:** on IRO, RetinaFace costs about 1.8–1.9× YuNet's CPU per frame. It is also the only candidate that
+  skips frames at 1 thread without the person check. At 320 px WIDER doesn't separate the two (section 2). So
+  YuNet 0.7, unless turned faces at 640 px matter more than CPU.
+- **Settings:**
+  - 1 OpenCV thread uses 21–28% less CPU than 2 for YuNet, with no frames skipped, so keep `opencv_threads=1`.
+  - YuNet 0.7 + FER-Plus takes about half a core at 30 fps, below the 0.8–1.5 Pi cores estimated before the run.
+  - The person check has to move into its own thread.
+  - CPU doesn't force `camera.fps=15`, but heat might: IRO already sits at its limit at this load.
+- **Emotion model:** FER-Plus and deepface cost the same on IRO (3.64 and 3.96 ms), so speed no longer separates
+  them; accuracy and calibration still do.
+
 ## 3. Recommendation (for the user to agree or change)
 
-1. **Face detector: YuNet at 0.7 by default, with RetinaFace mv1_0.25 at 0.7 as an equal candidate for the Pi run
-   to settle. Drop MediaPipe for IRO.**
+1. **Face detector: YuNet at 0.7 by default. Drop MediaPipe for IRO.** RetinaFace mv1_0.25 at 0.7 was the equal
+   candidate for the Pi run to settle. On IRO it costs about 1.8–1.9× YuNet's CPU per frame and skips frames at
+   1 thread, so it stays the fallback (section 2, "On IRO's Pi 5").
    - At the sizes the pipeline keeps, the two tie: 0.022 against 0.026 false positives per image, and 82.2%
      against 82.5% recall (94.4% against 93.7% on clean faces).
    - **YuNet's case is CPU:** 8.5 against 14.9 ms per call on the laptop (the benchmark, 1 thread), and it is
-     already integrated.
+     already integrated. On IRO, it takes 13.95 against 27.55 ms per call, and 15.8–19.0 against 30.5–34.1 CPU
+     ms per camera frame in real time.
    - **RetinaFace's case:** it finds more turned faces (37.1% against 30.8%), more blurred ones (41.9% against
      30.6%) and more large ones (100% against 91% at 128+ px). It runs on ONNX Runtime like the classifiers,
      so it needs no OpenCV change.
@@ -278,7 +370,8 @@ is recall / precision: the share of true faces caught, then the share of calls t
    `--set emotion.detector=yunet` alone, which under `emotion_fer.yaml` runs YuNet at MediaPipe's 0.5.
    - **`emotion.detector=yunet`** and **`emotion.score_threshold=0.7`**.
    - **`emotion.opencv_threads=1`** (IRO has 2): it cuts the pipeline's CPU per frame by 35–40% (above) for 4–8%
-     fewer frames per second.
+     fewer frames per second. On IRO, in real time, it used 21–28% less CPU than 2 threads, with no frames
+     skipped.
    - **`emotion.min_face_px=34`** (today 40):
      - 40 px limits the reach to 1.7 m with a 70° lens (0.84 m with 110°); 34 px reaches 2.0 m (0.99 m with
        110°).
@@ -297,7 +390,8 @@ is recall / precision: the share of true faces caught, then the share of calls t
      - at 0.85, FER-Plus is right 98% of the time on FER+ labels, 99.5% where both agree, and 88% on FER2013's.
    - **Where the two answer keys agree** (2,114 faces), it leads with 92.1% (next, FER+ VGG13, 87.0%).
    - **It holds up best as faces shrink.**
-   - **It is tiny and fast:** 0.7 MB, 1.9 ms.
+   - **It is tiny and fast:** 0.7 MB, and 1.9 ms on the laptop. On IRO it takes 3.64 ms, about the same as
+     deepface's 3.96 ms, so speed no longer separates the two.
    - **No leakage** (section 2).
    - **The trade-off to accept:** few false comfort scenes, but about a third of sad faces and half of fearful
      ones are missed even by FER+'s labels.
@@ -311,21 +405,29 @@ is recall / precision: the share of true faces caught, then the share of calls t
        the face and emotion candidates, only MediaPipe, the detector being dropped, has no research-only data
        caveat.
    - **C7 and C8 stay "not ruled out"** until a labelled colour clip is scored.
-4. **Person check: YOLOv8n at 320 px, twice a second, on 1 thread**, best in its own thread so its ~40 ms (Pi: est.
-   ~80 ms or more) does not stall the face loop.
-   - It costs about 0.08 laptop cores.
+4. **Person check: YOLOv8n at 320 px, twice a second, on 1 thread**, best in its own thread so its ~40 ms does not
+   stall the face loop.
+   - On IRO a call takes 97 ms inside the pipeline, and 126 ms alone while throttled. Inside the pipeline's
+     thread, it made YuNet skip 7–10% of camera frames.
+   - It costs about 0.08 laptop cores, and about 0.2 of a core on IRO.
    - 320 px should do at ≤2 m, where a person fills much of the frame; that is reasoning, not a measurement.
    - Ultralytics' AGPL-3.0 is fine on the user's own robot.
 5. **Rates and CPU.** There is no detection-rate setting: the pipeline detects on every frame the camera delivers
    (30 fps).
    - **On the laptop:** YuNet 0.7 + FER-Plus on 1 OpenCV thread costs 15.4–22.5 CPU ms per frame, so 0.46–0.68
      laptop cores at 30 fps.
-   - **On the Pi:** with the 1.8–2.2× single-core gap that is roughly **0.8–1.5 Pi cores**, before the person
-     check (~0.15–0.2), Laya and Vosk. This is an estimate.
-   - So either **`camera.fps=15`** (halves it) or a **detection-rate limiter**, which is code for the next branch:
-     face detection at 10–15 Hz, emotions at 8 Hz, the stream at 10 Hz.
-   - The Pi run must measure this in real time (section 5).
-6. **Stay with fp32 for now.** No self-built int8 copy was faster here, and FER-Plus and YuNet are already cheap.
+   - **On IRO (measured, throttled):** 15.8–19.0 CPU ms per frame, so **0.47–0.57 of a core** at 30 fps, before
+     Laya and Vosk. It is 0.62–0.70 with the person check in the pipeline's thread. Before the run, the estimate
+     was 0.8–1.5 Pi cores.
+   - **So CPU alone doesn't force a lower rate.** The two options are **`camera.fps=15`**, which halves the cost,
+     and a **detection-rate limiter**, which is code for the next branch (face detection at 10–15 Hz, emotions
+     at 8 Hz, the stream at 10 Hz).
+   - **Heat might force one.** IRO sits at its 85 °C limit at this load without a fan, and halving the rate halves
+     vision's share of it.
+6. **Stay with fp32 for now.**
+   - No self-built int8 copy was faster on the laptop, and FER-Plus and YuNet are already cheap.
+   - On IRO, int8 is faster for C5 (2.1×) and C6 (2.7×), but YuNet's int8 copy is 7× slower through OpenCV.
+   - There is no int8 FER-Plus in the benchmark.
 
 ### Pi memory budget
 
@@ -333,6 +435,8 @@ is recall / precision: the share of true faces caught, then the share of calls t
 |---|---|---|
 | Perception: one process with YuNet 0.7 + FER-Plus + YOLOv8n 320 | 0.16 GB peak (MediaPipe version 0.21 GB) | measured, on the laptop (Windows); without the HTTP API; Linux on ARM will differ |
 | Each vision model alone | 0.07–0.16 GB per fresh process (peak) | measured, on the laptop |
+| Each vision model alone, on IRO | 0.09–0.17 GB per fresh process (peak, Linux `VmHWM`) | measured on IRO, 2026-11-13 |
+| IRO at idle (desktop, Raspberry Pi Connect, services) | about 0.46 GB used of 4 GB; 3.5 GB available | `free -m` on IRO, 2026-11-13 |
 | Laya int8 decider | about 0.8 GB (the model file; its RSS is not measured) | documented (`iro-autonomy/README.md`, `iro.toml`) |
 | 3B agent model on Ollama (optional) | about 2.5 GB | documented (`iro-autonomy/README.md`), not measured here |
 
@@ -349,9 +453,8 @@ Memory does not separate the vision models: each peaks at 0.16 GB or less on its
 
 ## 4. What waits
 
-- **The Pi run.** It measures the YuNet, MediaPipe and int8 speeds, real 1- and 2-thread latencies, real-time CPU
-  and memory on Linux. The four fixes it needed first are done (section 5). The user plans to run it on
-  2026-11-13 and to answer section 7 from it.
+- **The Pi run: done on 2026-11-13** (section 2, "On IRO's Pi 5"), thermally throttled throughout. A rerun with a
+  fan and the official 27 W supply would show an unthrottled Pi 5. The choices in section 3 don't depend on it.
 - **A colour test set.** It decides C7 and C8, and checks the grey models on IRO's own colour frames. A labelled
   clip of the user is one option; ask before turning on any camera.
 - **A no-person room recording at YuNet 0.7 against 0.9.** It counts faces that "enter" from photos, a TV or
@@ -359,8 +462,8 @@ Memory does not separate the vision models: each peaks at 0.16 GB or less on its
 - **The face domain.** FER2013 is mostly frontal, eye-level adult faces, while a small robot looks up at people.
   Elderly faces, glasses and backlight are untested, and that applies to FER-Plus too.
 - **IRO's real camera settings:** the lens and its field of view, the resolution, exposure and mounting. They
-  arrive when the user connects to IRO's Pi directly or remotely. Until then, the face widths assume a 70° or
-  a 110° lens, and the same command reruns with the real ones.
+  are still unread: IRO is connected (2026-11-13), but its camera hasn't been opened, so ask first. Until then,
+  the face widths assume a 70° or a 110° lens, and the same command reruns with the real ones.
 
 ## 5. Pi runbook
 
@@ -445,25 +548,35 @@ its findings are fixed. Later that day the person-check rows of item 3 were adde
        that ended inside it.
      - A since-boot bit already set before a loop cannot show a repeat inside it.
 
-**On the Pi:**
-- **Power and cooling:** the official 27 W (5 V, 5 A) supply and an active cooler. IRO currently runs on a phone
-  charger, which can throttle. The run records the temperature and `vcgencmd get_throttled` around each timed
-  loop.
-- **The code, without GitHub credentials on IRO** (the repo is private):
-  - on the laptop: `git bundle create edgewatch.bundle iro-vision-bench`, copied over;
-  - on the Pi: `git clone -b iro-vision-bench edgewatch.bundle ~/vision-bench/edgewatch`.
-- **What to copy:** `models/emotion/`, `models/yolo/yolov8n_640.onnx`, `models/yolo/yolov8n_320.onnx`,
-  `data/vision_bench/clips/`, `data/vision_bench/speed/` and `data/demo/`, into the same paths under
-  `~/vision-bench/edgewatch/`. Add `data/vision_bench/wider/` if the detectors phase reruns (see the OpenCV note
-  below). `models/emotion/` holds the rebuilt C5 int8 copy, which exists only on this laptop: `models/` is not in
-  git.
-- **A venv of its own:** in the clone, run
-  `python3 -m venv ~/vision-bench/.venv && ~/vision-bench/.venv/bin/pip install -e ".[cv,local]" "opencv-python-headless==5.0.0.93" && ~/vision-bench/.venv/bin/pip install --no-deps mediapipe==1.2.2 absl-py flatbuffers`.
-  Pin `onnxruntime==1.31.1` too if pip has it for the Pi's Python; otherwise note the version it installs.
-- **The one command, in tmux** so a dropped SSH session does not stop it:
-  `tmux new -s bench`, then
-  `cd ~/vision-bench/edgewatch && ~/vision-bench/.venv/bin/python -m edgewatch bench vision --bench configs/bench_vision.yaml --bench-set "vision.phases=[speed,person,e2e,report]"`.
-  Detach with Ctrl-b d and reattach with `tmux attach -t bench`.
+**On the Pi** (as run on IRO on 2026-11-13; `pi-setup-2026-11-13/` has the scripts and logs):
+- **Power and cooling:** the official 27 W (5 V, 5 A) supply and an active cooler. IRO ran on a phone charger with
+  no fan, and was throttled for nearly the whole run (section 2, "On IRO's Pi 5"). The run records the
+  temperature, the ARM clock and `vcgencmd get_throttled` around each timed loop. Reboot first, so the
+  since-boot flags start clear.
+- **Where:** everything goes inside `~/pi_prithiveen/vision-bench/`, since the user's rule is to develop only in
+  `~/pi_prithiveen` on IRO (`iro-robot/README.md` on `iro-companion`).
+- **The code, without git on IRO.** The user's rule is that only the laptop's git commits and pushes, and the repo
+  is private. On the laptop,
+  `git -c core.autocrlf=false archive --format=tar iro-vision-bench -- src configs pyproject.toml README.md`,
+  copied over and unpacked into `~/pi_prithiveen/vision-bench/edgewatch/`.
+- **What to copy:**
+  - `models/emotion/`;
+  - all three files in `models/yolo/`. `yolov8n.onnx` is `yolov8n_hailo_640`, the person phase's first model,
+    which this list missed until 2026-11-13;
+  - `data/vision_bench/clips/`, `data/vision_bench/speed/` and `data/demo/`.
+  - They go into the same paths under `~/pi_prithiveen/vision-bench/edgewatch/`. Add `data/vision_bench/wider/`
+    if the detectors phase reruns (see the OpenCV note below).
+  - `models/emotion/` holds the rebuilt C5 int8 copy, which exists only on the second laptop: `models/` is not in
+    git.
+  - Send them in pieces of about 60 MB at about 2 MB/s (`scp -l 16000`), each with a checksum. IRO dropped off the
+    network once during a 100 MB transfer at full speed.
+- **A venv of its own,** with pip's cache inside the folder (`PIP_CACHE_DIR`):
+  `python3 -m venv ~/pi_prithiveen/vision-bench/.venv && ~/pi_prithiveen/vision-bench/.venv/bin/pip install -e "$HOME/pi_prithiveen/vision-bench/edgewatch[cv,local]" "opencv-python-headless==5.0.0.93" "onnxruntime==1.31.1" && ~/pi_prithiveen/vision-bench/.venv/bin/pip install --no-deps mediapipe==1.2.2 absl-py flatbuffers && ~/pi_prithiveen/vision-bench/.venv/bin/pip install matplotlib`.
+  - pip has all of these as aarch64 wheels for Python 3.13, so nothing compiles.
+  - mediapipe 1.2.2 imports `matplotlib` when it loads, which this list missed until 2026-11-13.
+- **The one command, detached** so a dropped SSH session does not stop it. IRO has no tmux, so use `setsid nohup`:
+  `cd ~/pi_prithiveen/vision-bench/edgewatch && setsid nohup ../.venv/bin/python -m edgewatch bench vision --bench configs/bench_vision.yaml --bench-set "vision.phases=[speed,person,e2e,report]" > ../run.log 2>&1 < /dev/null &`.
+  Follow `../run.log`.
   **How long it takes:**
   - The real-time rows take the same time on any machine: 80 s per config and thread count (the 15-fps faces clip
     plays in 14.5 s at 30 fps, the eldercare clip in 66 s). That is 3 configs × 2 thread counts plus the 2
@@ -472,14 +585,17 @@ its findings are fixed. Later that day the person-check rows of item 3 were adde
     more throughput runs and the real-time rows, that is about an hour.
   - On the Pi, expect roughly 1.5–2 hours. This is an estimate: the slow models' loops and the throughput runs
     scale with the Pi's speed, while the fast models' 5-s loops and the real-time rows do not.
+  - **Measured on IRO, throttled:** 71 minutes. Speed took 21 minutes, person 24 s and end to end 49 minutes.
 - **Accuracy for the ONNX Runtime models does not depend on the machine.** YuNet's WIDER recall depends on the
   OpenCV version: every YuNet number here came from OpenCV 5's engine, for which opencv_zoo points to the newer
   `face_detection_yunet_2026may.onnx`. So wherever the OpenCV differs, add `detectors` to the phases. That means
   IRO's installer venv, and any 4.x.
-- **Over SSH:** copy with `scp -r` (or `rsync -a` from a machine that has it), run the command over `ssh`, then
-  fetch `runs/<stamp>-vision-bench/` back with `scp -r`.
-- **Leave IRO alone:** `~/pi`, `~/robot-venv`, the services and the secrets are never touched. If IRO's own
-  programs are running, the Flag column shows their load; whether to pause them is the user's call.
+- **Over SSH:** copy in checksummed pieces (above), run the command over `ssh`, then fetch
+  `runs/<stamp>-vision-bench/` back as a tar stream (`ssh iro 'tar -cf - ...' > run.tar`) and check it against a
+  `sha256sum` list made on IRO.
+- **Leave IRO alone:** `~/pi`, `~/pi2`, `~/robot-venv`, the firmware, the services and the secrets are never
+  touched. If IRO's own programs are running, the Flag column shows their load; whether to pause them is the
+  user's call.
 - **If IRO's installer venv exists by then** (edgewatch's `.venv`, built on apt's `python3-opencv`, which is 4.6
   on Bookworm and 4.10 on Trixie): run the same command there too, with `detectors`. Note
   `python -c "import cv2; print(cv2.__version__)"`. That shows what IRO would really run, including whether its
@@ -493,21 +609,26 @@ its findings are fixed. Later that day the person-check rows of item 3 were adde
   - fix `install_pi.sh`'s MediaPipe warning and the README's `--set emotion.detector=yunet` fallback;
   - decide the OpenCV IRO runs;
   - add a detection-rate limiter, and run the person check in its own thread on 1 ORT thread.
+- **IRO's cooling and power** (hardware, the user's call): it ran at its 85 °C limit, with no fan, on a phone
+  charger that the firmware doesn't see as a 5 A supply.
 - **Two flagged speed rows were not rerun:** C7 int8 at 2 threads and YuNet int8 at 320 px, 4 threads.
 - **C6 had 3 epochs only.** A longer run could lift it a few points; it is not in contention.
 
 ## 7. Questions for the user (the consensus)
 
-1. **Detector:** YuNet at 0.7 by default, with RetinaFace at 0.7 as an equal candidate the Pi run settles, and drop
-   MediaPipe for IRO?
-2. **Settings:** `opencv_threads=1`, `min_face_px=34`, the person check on 1 thread, and either `camera.fps=15` now
-   or a detection-rate limiter in the next branch?
+IRO's numbers are in (section 2, "On IRO's Pi 5", 2026-11-13). Questions 1–3 are put to the user with them.
+
+1. **Detector:** YuNet at 0.7 by default, with RetinaFace at 0.7 as the fallback, and drop MediaPipe for IRO? On
+   IRO, RetinaFace costs about 1.8–1.9× YuNet's CPU per frame.
+2. **Settings:** `opencv_threads=1`, `min_face_px=34`, and the person check on 1 ONNX Runtime thread in a thread of
+   its own? And either `camera.fps=15` now or a detection-rate limiter in the next branch? On IRO the pipeline
+   takes about half a core at 30 fps, so a lower rate is for heat more than for CPU.
 3. **Emotion model:** keep FER-Plus and retire deepface? That accepts that it misses about a third of sad faces
-   (by FER+'s labels) in exchange for few false comfort scenes.
+   (by FER+'s labels) in exchange for few false comfort scenes. On IRO the two cost the same (3.64 and 3.96 ms).
 4. **The Pi run:** do the section 5 fixes in this branch now, then run on IRO once it is connected?
-   - **The user's answer (2026-11-12):** yes. The fixes were made on 2026-11-13 (section 5), and the run on IRO is
-     planned for 2026-11-13. Questions 1–3 are to be answered from that practical run, not from the laptop
-     estimates.
+   - **The user's answer (2026-11-12):** yes. The fixes were made on 2026-11-13 (section 5), and the run on IRO
+     followed that day (section 2, "On IRO's Pi 5"). Questions 1–3 are answered from that practical run, not from
+     the laptop estimates.
 
 ## 8. Files
 
@@ -526,6 +647,16 @@ its findings are fixed. Later that day the person-check rows of item 3 were adde
 - **`realtime-laptop/`:** the 2026-11-13 laptop check of question 2's settings: the real-time rows of YuNet 0.7 and
   RetinaFace 0.7 + FER-Plus on 1 thread, with and without the person check, in its `report.md` and
   `vision_results.json`.
+- **`pi-setup-2026-11-13/`:** how the benchmark was set up on IRO in `~/pi_prithiveen/vision-bench/`. It has the
+  install, smoke-test and power-log scripts and their logs, the pip freeze, the copied files' checksums and the
+  smoke test's results, with a README. The smoke test was a check, not a result.
+- **`pi-2026-11-13/`:** the run on IRO (2026-11-13, 16:33–17:44, throttled):
+  - its `report.md`, `vision_results.json` and `manifest.json`;
+  - the end-to-end runs' event logs in `e2e/`;
+  - `run.log`, and `power-run.log` (every 5 s: the input voltage, the throttle flags, the temperature and the
+    ARM clock in MHz);
+  - `speed_compare.md` and `e2e_compare.md`: every row against the laptop's, from `checks/pi_vs_laptop.py` and
+    `checks/pi_vs_laptop_e2e.py`.
 - **`checks/`:** the scripts behind the extra checks, each run with the edgewatch venv's Python from the repo root
   (`time_train_batches.py` uses `.venv-torch`):
   - `ferplus_split_check.py`: the leakage check;
@@ -534,7 +665,8 @@ its findings are fixed. Later that day the person-check rows of item 3 were adde
   - `int8_variants.py`, `pre_only.py`, `inspect_qdq.py`, `qdq_debug.py`, `channel_ranges.py`, `exclude_stem.py`:
     the cause of C5's int8 collapse;
   - `pipeline_memory.py`: the whole-pipeline memory;
-  - `time_train_batches.py`: the 50-batch training timing.
+  - `time_train_batches.py`: the 50-batch training timing;
+  - `pi_vs_laptop.py`, `pi_vs_laptop_e2e.py`: IRO's rows against the laptop's.
 - **`checks/review/`:** the adversarial review's scripts, rerun here before their numbers went in:
   - `gates2.py`: precision at IRO's gates, and the negative emotions;
   - `facesize.py`: small faces;

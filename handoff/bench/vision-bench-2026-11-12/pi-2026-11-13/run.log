@@ -1,0 +1,850 @@
+
+== vision speed
+  classifier deepface side=None threads=1: p50 3.96 ms
+  classifier deepface side=None threads=2: p50 3.10 ms
+  classifier deepface side=None threads=4: p50 2.87 ms
+  classifier ferplus side=None threads=1: p50 3.64 ms
+  classifier ferplus side=None threads=2: p50 2.20 ms
+  classifier ferplus side=None threads=4: p50 1.57 ms
+  classifier mini_xception side=None threads=1: p50 1.59 ms
+  classifier mini_xception side=None threads=2: p50 1.22 ms
+  classifier mini_xception side=None threads=4: p50 1.40 ms
+  classifier mini_xception_int8 side=None threads=1: p50 1.44 ms
+  classifier mini_xception_int8 side=None threads=2: p50 1.11 ms
+  classifier mini_xception_int8 side=None threads=4: p50 1.18 ms
+  classifier ferplus_vgg13 side=None threads=1: p50 59.46 ms
+  classifier ferplus_vgg13 side=None threads=2: p50 34.77 ms
+  classifier ferplus_vgg13 side=None threads=4: p50 27.94 ms
+  classifier ferplus_vgg13_int8 side=None threads=1: p50 60.31 ms
+  classifier ferplus_vgg13_int8 side=None threads=2: p50 34.23 ms
+  classifier ferplus_vgg13_int8 side=None threads=4: p50 26.42 ms
+  classifier mobilenetv3_small side=None threads=1: p50 5.83 ms
+  classifier mobilenetv3_small side=None threads=2: p50 4.14 ms
+  classifier mobilenetv3_small side=None threads=4: p50 4.27 ms
+  classifier mobilenetv3_small_int8 side=None threads=1: p50 2.75 ms
+  classifier mobilenetv3_small_int8 side=None threads=2: p50 2.69 ms
+  classifier mobilenetv3_small_int8 side=None threads=4: p50 2.76 ms
+  classifier efficientnet_lite0 side=None threads=1: p50 20.08 ms
+  classifier efficientnet_lite0 side=None threads=2: p50 12.47 ms
+  classifier efficientnet_lite0 side=None threads=4: p50 12.01 ms
+  classifier efficientnet_lite0_int8 side=None threads=1: p50 7.50 ms
+  classifier efficientnet_lite0_int8 side=None threads=2: p50 5.86 ms
+  classifier efficientnet_lite0_int8 side=None threads=4: p50 5.57 ms
+  classifier mobilefacenet side=None threads=1: p50 28.00 ms
+  classifier mobilefacenet side=None threads=2: p50 17.34 ms
+  classifier mobilefacenet side=None threads=4: p50 16.59 ms
+  classifier mobilefacenet_int8 side=None threads=1: p50 23.49 ms
+  classifier mobilefacenet_int8 side=None threads=2: p50 16.40 ms
+  classifier mobilefacenet_int8 side=None threads=4: p50 14.67 ms
+  classifier hsemotion_b0 side=None threads=1: p50 82.25 ms
+  classifier hsemotion_b0 side=None threads=2: p50 55.61 ms
+  classifier hsemotion_b0 side=None threads=4: p50 48.13 ms
+  detector yunet side=320 threads=1: p50 13.95 ms
+  detector yunet side=320 threads=2: p50 10.74 ms
+  detector yunet side=320 threads=4: p50 7.55 ms
+  detector yunet side=640 threads=1: p50 50.87 ms
+  detector yunet side=640 threads=2: p50 39.12 ms
+  detector yunet side=640 threads=4: p50 30.84 ms
+  detector yunet_int8 side=320 threads=1: p50 97.15 ms
+  detector yunet_int8 side=320 threads=2: p50 55.54 ms
+  detector yunet_int8 side=320 threads=4: p50 47.90 ms
+  detector yunet_int8 side=640 threads=1: p50 359.84 ms
+  detector yunet_int8 side=640 threads=2: p50 222.83 ms
+  detector yunet_int8 side=640 threads=4: p50 156.04 ms
+  detector mediapipe side=320 threads=None: p50 5.34 ms
+  detector mediapipe side=640 threads=None: p50 5.55 ms
+  detector ultraface side=None threads=1: p50 17.60 ms
+  detector ultraface side=None threads=2: p50 11.69 ms
+  detector ultraface side=None threads=4: p50 12.55 ms
+  detector retinaface side=320 threads=1: p50 27.55 ms
+  detector retinaface side=320 threads=2: p50 18.93 ms
+  detector retinaface side=320 threads=4: p50 19.18 ms
+  detector retinaface side=640 threads=1: p50 104.97 ms
+  detector retinaface side=640 threads=2: p50 82.84 ms
+  detector retinaface side=640 threads=4: p50 70.77 ms
+  detector yoloface side=None threads=1: p50 441.77 ms
+  detector yoloface side=None threads=2: p50 272.39 ms
+  detector yoloface side=None threads=4: p50 203.12 ms
+  person yolov8n_hailo_640 side=None threads=1: p50 482.09 ms
+  person yolov8n_hailo_640 side=None threads=2: p50 294.44 ms
+  person yolov8n_hailo_640 side=None threads=4: p50 215.86 ms
+  person yolov8n_640 side=None threads=1: p50 486.39 ms
+  person yolov8n_640 side=None threads=2: p50 293.71 ms
+  person yolov8n_640 side=None threads=4: p50 214.80 ms
+  person yolov8n_320 side=None threads=1: p50 126.02 ms
+  person yolov8n_320 side=None threads=2: p50 83.56 ms
+  person yolov8n_320 side=None threads=4: p50 54.03 ms
+== vision speed: 1261.9 s
+
+== vision person
+  yolov8n_hailo_640: {'n': 49, 'found': 39, 'recall': 0.7959183673469388}
+  yolov8n_640: {'n': 49, 'found': 39, 'recall': 0.7959183673469388}
+  yolov8n_320: {'n': 49, 'found': 36, 'recall': 0.7346938775510204}
+== vision person: 24.4 s
+
+== vision e2e
+[edgewatch]    0.5s face #1 in view
+[edgewatch]    0.8s #1 start -> happy (89%)
+[edgewatch]    5.1s #1 happy -> neutral (85%)
+[edgewatch]    9.5s #1 neutral -> sad (37%)
+[edgewatch]   18.7s #1 negative for 10 s (sad): check-in
+[edgewatch]   21.5s face #2 in view
+[edgewatch]   21.5s face #3 in view
+[edgewatch]   21.5s face #4 in view
+[edgewatch]   21.5s face #5 in view
+[edgewatch]   21.8s #5 start -> happy (97%)
+[edgewatch]   21.8s #4 start -> happy (90%)
+[edgewatch]   21.8s #3 start -> happy (95%)
+[edgewatch]   21.8s #2 start -> happy (100%)
+[edgewatch]   22.0s face #1 left after 21 s (sad)
+[edgewatch]   25.5s face #6 in view
+[edgewatch]   25.8s #6 start -> neutral (52%)
+[edgewatch]   26.0s face #2 left after 4 s (happy)
+[edgewatch]   26.0s face #3 left after 4 s (happy)
+[edgewatch]   26.0s face #4 left after 4 s (happy)
+[edgewatch]   26.0s face #5 left after 4 s (happy)
+  emotion-faces_640x480-320: 18.61 ms/frame, 53.74 fps, 13.98 s CPU
+[edgewatch]    0.5s face #1 in view
+[edgewatch]    0.8s #1 start -> happy (97%)
+[edgewatch]    5.2s #1 happy -> neutral (93%)
+[edgewatch]   10.9s #1 neutral -> sad (42%)
+[edgewatch]   20.1s #1 negative for 10 s (sad): check-in
+[edgewatch]   21.5s face #2 in view
+[edgewatch]   21.5s face #3 in view
+[edgewatch]   21.5s face #4 in view
+[edgewatch]   21.8s #4 start -> happy (93%)
+[edgewatch]   21.8s #3 start -> happy (88%)
+[edgewatch]   21.8s #2 start -> happy (100%)
+[edgewatch]   21.9s #1 sad -> happy (82%)
+[edgewatch]   25.5s face #5 in view
+[edgewatch]   25.8s #5 start -> happy (96%)
+[edgewatch]   26.0s face #1 left after 25 s (happy)
+[edgewatch]   26.0s face #2 left after 4 s (happy)
+[edgewatch]   26.0s face #3 left after 4 s (happy)
+[edgewatch]   26.0s face #4 left after 4 s (happy)
+  emotion-faces_640x480-640: 46.15 ms/frame, 21.67 fps, 37.31 s CPU
+WARNING: Logging before InitGoogle() is written to STDERR
+W0000 00:00:1794606930.058103   19685 call_with_core_dump_protection_impl.cc:316] madvise(MADV_NOHUGEPAGE) failed on altstack: Invalid argument [22]
+W0000 00:00:1794606930.058315   19686 call_with_core_dump_protection_impl.cc:316] madvise(MADV_NOHUGEPAGE) failed on altstack: Invalid argument [22]
+W0000 00:00:1794606930.058417   19687 call_with_core_dump_protection_impl.cc:316] madvise(MADV_NOHUGEPAGE) failed on altstack: Invalid argument [22]
+INFO: [environment.cc:36] Creating LiteRT environment with options
+INFO: [accelerator_registry.cc:54] RegisterAccelerator: ptr=0x7fff84004bb0, name=GPU WebGPU
+INFO: [gpu_registry.cc:121] Statically linked GPU accelerator registered.
+INFO: [accelerator_registry.cc:54] RegisterAccelerator: ptr=0x7fff8401f1c0, name=CpuAccelerator
+INFO: [cpu_registry.cc:75] XNNPACK CPU accelerator registered.
+INFO: [compiled_model.cc:981] Flatbuffer model initialized directly from incoming litert model.
+INFO: Created TensorFlow Lite XNNPACK delegate for CPU.
+W0000 00:00:1794606930.083037   19685 inference_runner_litert.cc:1418] Input tensor memory is not aligned according to LiteRt's memory alignment requirements. Reallocating memory and copying data.
+[edgewatch]    0.5s face #1 in view
+[edgewatch]    0.8s #1 start -> happy (80%)
+[edgewatch]    5.3s #1 happy -> neutral (66%)
+W0000 00:00:1794606932.045792   19694 call_with_core_dump_protection_impl.cc:316] madvise(MADV_NOHUGEPAGE) failed on altstack: Invalid argument [22]
+[edgewatch]   21.5s face #2 in view
+[edgewatch]   21.5s face #3 in view
+[edgewatch]   21.8s #3 start -> happy (100%)
+[edgewatch]   21.8s #2 start -> happy (100%)
+[edgewatch]   22.5s #1 neutral -> happy (67%)
+[edgewatch]   25.5s face #4 in view
+[edgewatch]   25.8s #4 start -> happy (69%)
+[edgewatch]   26.0s face #1 left after 25 s (happy)
+[edgewatch]   26.0s face #2 left after 4 s (happy)
+[edgewatch]   26.0s face #3 left after 4 s (happy)
+INFO: [accelerator_registry.cc:43] DestroyAccelerator: ptr=0x7fff8401f1c0, name=CpuAccelerator
+INFO: [accelerator_registry.cc:43] DestroyAccelerator: ptr=0x7fff84004bb0, name=GPU WebGPU
+  emotion_fer-faces_640x480-320: 13.52 ms/frame, 73.98 fps, 7.0 s CPU
+W0000 00:00:1794606936.063516   19719 call_with_core_dump_protection_impl.cc:316] madvise(MADV_NOHUGEPAGE) failed on altstack: Invalid argument [22]
+W0000 00:00:1794606936.063644   19720 call_with_core_dump_protection_impl.cc:316] madvise(MADV_NOHUGEPAGE) failed on altstack: Invalid argument [22]
+INFO: [environment.cc:36] Creating LiteRT environment with options
+INFO: [accelerator_registry.cc:54] RegisterAccelerator: ptr=0x7fff7c0174b0, name=GPU WebGPU
+INFO: [gpu_registry.cc:121] Statically linked GPU accelerator registered.
+INFO: [accelerator_registry.cc:54] RegisterAccelerator: ptr=0x7fff7c0385b0, name=CpuAccelerator
+INFO: [cpu_registry.cc:75] XNNPACK CPU accelerator registered.
+INFO: [compiled_model.cc:981] Flatbuffer model initialized directly from incoming litert model.
+W0000 00:00:1794606936.065274   19721 call_with_core_dump_protection_impl.cc:316] madvise(MADV_NOHUGEPAGE) failed on altstack: Invalid argument [22]
+[edgewatch]    0.5s face #1 in view
+[edgewatch]    0.8s #1 start -> happy (83%)
+[edgewatch]    5.2s #1 happy -> neutral (71%)
+W0000 00:00:1794606937.166833   19728 call_with_core_dump_protection_impl.cc:316] madvise(MADV_NOHUGEPAGE) failed on altstack: Invalid argument [22]
+[edgewatch]   21.5s face #2 in view
+[edgewatch]   21.5s face #3 in view
+[edgewatch]   21.8s #3 start -> happy (100%)
+[edgewatch]   21.8s #2 start -> happy (100%)
+[edgewatch]   22.5s #1 neutral -> happy (68%)
+[edgewatch]   25.5s face #4 in view
+[edgewatch]   25.8s #4 start -> happy (69%)
+[edgewatch]   26.0s face #1 left after 25 s (happy)
+[edgewatch]   26.0s face #2 left after 4 s (happy)
+[edgewatch]   26.0s face #3 left after 4 s (happy)
+INFO: [accelerator_registry.cc:43] DestroyAccelerator: ptr=0x7fff7c0385b0, name=CpuAccelerator
+INFO: [accelerator_registry.cc:43] DestroyAccelerator: ptr=0x7fff7c0174b0, name=GPU WebGPU
+  emotion_fer-faces_640x480-640: 13.72 ms/frame, 72.89 fps, 7.17 s CPU
+[edgewatch]    0.5s face #1 in view
+[edgewatch]    0.8s #1 start -> happy (63%)
+[edgewatch]    5.2s #1 happy -> neutral (72%)
+[edgewatch]   21.5s face #2 in view
+[edgewatch]   21.5s face #3 in view
+[edgewatch]   21.5s face #4 in view
+[edgewatch]   21.5s face #5 in view
+[edgewatch]   21.5s face #6 in view
+[edgewatch]   21.8s #5 start -> happy (95%)
+[edgewatch]   21.8s #4 start -> happy (85%)
+[edgewatch]   21.8s #3 start -> happy (100%)
+[edgewatch]   21.8s #2 start -> happy (100%)
+[edgewatch]   21.8s #6 start -> happy (100%)
+[edgewatch]   22.0s face #1 left after 21 s (neutral)
+[edgewatch]   25.5s face #9 in view
+[edgewatch]   25.8s #9 start -> happy (83%)
+[edgewatch]   26.0s face #2 left after 4 s (happy)
+[edgewatch]   26.0s face #3 left after 4 s (happy)
+[edgewatch]   26.0s face #4 left after 4 s (happy)
+[edgewatch]   26.0s face #5 left after 4 s (happy)
+[edgewatch]   26.0s face #6 left after 4 s (happy)
+  yunet07_ferplus-faces_640x480-320: 18.07 ms/frame, 55.33 fps, 13.45 s CPU
+[edgewatch]    0.5s face #1 in view
+[edgewatch]    0.8s #1 start -> happy (72%)
+[edgewatch]    5.1s #1 happy -> neutral (63%)
+[edgewatch]   21.5s face #2 in view
+[edgewatch]   21.5s face #3 in view
+[edgewatch]   21.5s face #4 in view
+[edgewatch]   21.5s face #5 in view
+[edgewatch]   21.8s #5 start -> happy (99%)
+[edgewatch]   21.8s #4 start -> happy (100%)
+[edgewatch]   21.8s #3 start -> happy (93%)
+[edgewatch]   21.8s #2 start -> happy (100%)
+[edgewatch]   21.8s face #6 in view
+[edgewatch]   22.1s #6 start -> happy (99%)
+[edgewatch]   22.3s #1 neutral -> happy (72%)
+[edgewatch]   24.1s face #6 left after 2 s (happy)
+[edgewatch]   25.5s face #7 in view
+[edgewatch]   25.8s #7 start -> happy (80%)
+[edgewatch]   26.0s face #1 left after 25 s (happy)
+[edgewatch]   26.0s face #2 left after 4 s (happy)
+[edgewatch]   26.0s face #3 left after 4 s (happy)
+[edgewatch]   26.0s face #4 left after 4 s (happy)
+[edgewatch]   26.0s face #5 left after 4 s (happy)
+  yunet07_ferplus-faces_640x480-640: 45.43 ms/frame, 22.01 fps, 36.44 s CPU
+[edgewatch]    0.5s face #1 in view
+[edgewatch]    0.8s #1 start -> happy (67%)
+[edgewatch]    5.2s #1 happy -> neutral (70%)
+[edgewatch]   21.5s face #2 in view
+[edgewatch]   21.5s face #3 in view
+[edgewatch]   21.5s face #4 in view
+[edgewatch]   21.5s face #5 in view
+[edgewatch]   21.7s face #6 in view
+[edgewatch]   21.8s #5 start -> happy (100%)
+[edgewatch]   21.8s #4 start -> happy (97%)
+[edgewatch]   21.8s #3 start -> happy (100%)
+[edgewatch]   21.8s #2 start -> happy (100%)
+[edgewatch]   21.9s #6 start -> happy (99%)
+[edgewatch]   22.3s #1 neutral -> happy (74%)
+[edgewatch]   23.4s face #6 left after 1 s (happy)
+[edgewatch]   24.0s face #7 in view
+[edgewatch]   24.3s #7 start -> happy (100%)
+[edgewatch]   25.5s face #8 in view
+[edgewatch]   25.8s #8 start -> happy (66%)
+[edgewatch]   26.0s face #1 left after 25 s (happy)
+[edgewatch]   26.0s face #2 left after 4 s (happy)
+[edgewatch]   26.0s face #3 left after 4 s (happy)
+[edgewatch]   26.0s face #4 left after 4 s (happy)
+[edgewatch]   26.0s face #5 left after 4 s (happy)
+[edgewatch]   26.0s face #7 left after 2 s (happy)
+  retinaface07_ferplus-faces_640x480-320: 31.19 ms/frame, 32.06 fps, 20.8 s CPU
+[edgewatch]    0.5s face #1 in view
+[edgewatch]    0.8s #1 start -> happy (72%)
+[edgewatch]    5.2s #1 happy -> neutral (65%)
+[edgewatch]   21.5s face #2 in view
+[edgewatch]   21.5s face #3 in view
+[edgewatch]   21.5s face #4 in view
+[edgewatch]   21.5s face #5 in view
+[edgewatch]   21.5s face #6 in view
+[edgewatch]   21.8s #6 start -> happy (99%)
+[edgewatch]   21.8s #5 start -> happy (100%)
+[edgewatch]   21.8s #4 start -> happy (96%)
+[edgewatch]   21.8s #3 start -> happy (100%)
+[edgewatch]   21.8s #2 start -> happy (100%)
+[edgewatch]   22.3s #1 neutral -> happy (81%)
+[edgewatch]   25.5s face #7 in view
+[edgewatch]   25.8s #7 start -> happy (72%)
+[edgewatch]   26.0s face #1 left after 25 s (happy)
+[edgewatch]   26.0s face #2 left after 4 s (happy)
+[edgewatch]   26.0s face #3 left after 4 s (happy)
+[edgewatch]   26.0s face #4 left after 4 s (happy)
+[edgewatch]   26.0s face #5 left after 4 s (happy)
+[edgewatch]   26.0s face #6 left after 4 s (happy)
+  retinaface07_ferplus-faces_640x480-640: 94.79 ms/frame, 10.55 fps, 64.4 s CPU
+[edgewatch]    0.5s face #1 in view
+[edgewatch]    0.8s #1 start -> happy (100%)
+[edgewatch]    5.5s #1 happy -> disgust (85%)
+[edgewatch]    9.2s #1 disgust -> happy (93%)
+[edgewatch]   21.5s face #2 in view
+[edgewatch]   21.5s face #3 in view
+[edgewatch]   21.5s face #4 in view
+[edgewatch]   21.5s face #5 in view
+[edgewatch]   21.8s #5 start -> happy (100%)
+[edgewatch]   21.8s #4 start -> happy (100%)
+[edgewatch]   21.8s #3 start -> happy (100%)
+[edgewatch]   21.8s #2 start -> happy (100%)
+[edgewatch]   22.0s face #1 left after 21 s (happy)
+[edgewatch]   25.5s face #6 in view
+[edgewatch]   25.8s #6 start -> happy (100%)
+[edgewatch]   26.0s face #2 left after 4 s (happy)
+[edgewatch]   26.0s face #3 left after 4 s (happy)
+[edgewatch]   26.0s face #4 left after 4 s (happy)
+[edgewatch]   26.0s face #5 left after 4 s (happy)
+  yunet_mobilefacenet-faces_640x480-320: 35.37 ms/frame, 28.27 fps, 20.15 s CPU
+[edgewatch]    0.5s face #1 in view
+[edgewatch]    0.8s #1 start -> happy (100%)
+[edgewatch]    5.3s #1 happy -> disgust (79%)
+[edgewatch]    9.2s #1 disgust -> happy (93%)
+[edgewatch]   21.5s face #2 in view
+[edgewatch]   21.5s face #3 in view
+[edgewatch]   21.5s face #4 in view
+[edgewatch]   21.8s #4 start -> happy (100%)
+[edgewatch]   21.8s #3 start -> happy (100%)
+[edgewatch]   21.8s #2 start -> happy (100%)
+[edgewatch]   25.5s face #5 in view
+[edgewatch]   25.8s #5 start -> happy (100%)
+[edgewatch]   26.0s face #1 left after 25 s (happy)
+[edgewatch]   26.0s face #2 left after 4 s (happy)
+[edgewatch]   26.0s face #3 left after 4 s (happy)
+[edgewatch]   26.0s face #4 left after 4 s (happy)
+  yunet_mobilefacenet-faces_640x480-640: 64.12 ms/frame, 15.6 fps, 43.65 s CPU
+[edgewatch]    0.5s face #1 in view
+[edgewatch]    0.8s #1 start -> happy (86%)
+[edgewatch]    5.2s #1 happy -> neutral (68%)
+[edgewatch]    9.9s #1 neutral -> angry (33%)
+[edgewatch]   10.9s #1 angry -> neutral (34%)
+[edgewatch]   17.6s #1 neutral -> happy (32%)
+[edgewatch]   18.8s #1 happy -> neutral (33%)
+[edgewatch]   21.5s face #2 in view
+[edgewatch]   21.5s face #3 in view
+[edgewatch]   21.5s face #4 in view
+[edgewatch]   21.5s face #5 in view
+[edgewatch]   21.8s #5 start -> happy (56%)
+[edgewatch]   21.8s #4 start -> happy (93%)
+[edgewatch]   21.8s #3 start -> happy (100%)
+[edgewatch]   21.8s #2 start -> happy (96%)
+[edgewatch]   22.0s face #1 left after 21 s (neutral)
+[edgewatch]   22.0s face #6 in view
+[edgewatch]   22.3s #6 start -> happy (82%)
+[edgewatch]   25.5s face #7 in view
+[edgewatch]   25.8s #7 start -> neutral (59%)
+[edgewatch]   26.0s face #2 left after 4 s (happy)
+[edgewatch]   26.0s face #3 left after 4 s (happy)
+[edgewatch]   26.0s face #4 left after 4 s (happy)
+[edgewatch]   26.0s face #5 left after 4 s (happy)
+[edgewatch]   26.0s face #6 left after 4 s (happy)
+  ultraface_mini_xception-faces_640x480-native: 18.16 ms/frame, 55.08 fps, 12.71 s CPU
+[edgewatch]    0.5s face #1 in view
+[edgewatch]    1.5s #1 start -> happy (48%)
+[edgewatch]    5.5s #1 happy -> sad (42%)
+[edgewatch]   12.3s #1 sad -> neutral (44%)
+[edgewatch]   14.5s #1 neutral -> sad (44%)
+[edgewatch]   15.9s #1 sad -> neutral (44%)
+[edgewatch]   17.7s #1 neutral -> sad (38%)
+[edgewatch]   21.5s face #2 in view
+[edgewatch]   21.5s face #3 in view
+[edgewatch]   21.5s face #4 in view
+[edgewatch]   21.5s face #5 in view
+[edgewatch]   21.7s face #6 in view
+[edgewatch]   21.8s #5 start -> happy (79%)
+[edgewatch]   21.8s #4 start -> happy (73%)
+[edgewatch]   21.8s #3 start -> happy (78%)
+[edgewatch]   21.8s #2 start -> happy (95%)
+[edgewatch]   21.9s #6 start -> happy (71%)
+[edgewatch]   22.0s #1 sad -> neutral (42%)
+[edgewatch]   23.6s #1 neutral -> happy (52%)
+[edgewatch]   25.5s face #7 in view
+[edgewatch]   25.8s #7 start -> happy (35%)
+[edgewatch]   26.0s face #1 left after 25 s (happy)
+[edgewatch]   26.0s face #2 left after 4 s (happy)
+[edgewatch]   26.0s face #3 left after 4 s (happy)
+[edgewatch]   26.0s face #4 left after 4 s (happy)
+[edgewatch]   26.0s face #5 left after 4 s (happy)
+[edgewatch]   26.0s face #6 left after 4 s (happy)
+  retinaface_efficientnet_lite0-faces_640x480-320: 45.98 ms/frame, 21.75 fps, 26.96 s CPU
+[edgewatch]    0.5s face #1 in view
+[edgewatch]    0.8s #1 start -> neutral (51%)
+[edgewatch]    5.6s #1 neutral -> sad (38%)
+[edgewatch]   14.7s #1 negative for 10 s (sad): check-in
+[edgewatch]   21.5s face #2 in view
+[edgewatch]   21.5s face #3 in view
+[edgewatch]   21.5s face #4 in view
+[edgewatch]   21.5s face #5 in view
+[edgewatch]   21.5s face #6 in view
+[edgewatch]   21.8s #6 start -> happy (86%)
+[edgewatch]   21.8s #5 start -> happy (77%)
+[edgewatch]   21.8s #4 start -> happy (90%)
+[edgewatch]   21.8s #3 start -> happy (74%)
+[edgewatch]   21.8s #2 start -> happy (96%)
+[edgewatch]   22.1s #1 sad -> happy (57%)
+[edgewatch]   25.5s face #7 in view
+[edgewatch]   25.8s #7 start -> happy (35%)
+[edgewatch]   26.0s face #1 left after 25 s (happy)
+[edgewatch]   26.0s face #2 left after 4 s (happy)
+[edgewatch]   26.0s face #3 left after 4 s (happy)
+[edgewatch]   26.0s face #4 left after 4 s (happy)
+[edgewatch]   26.0s face #5 left after 4 s (happy)
+[edgewatch]   26.0s face #6 left after 4 s (happy)
+  retinaface_efficientnet_lite0-faces_640x480-640: 108.17 ms/frame, 9.24 fps, 69.43 s CPU
+[edgewatch]    0.5s face #1 in view
+[edgewatch]    0.8s #1 start -> happy (70%)
+[edgewatch]    5.9s #1 happy -> contempt (43%)
+[edgewatch]   21.5s face #2 in view
+[edgewatch]   21.5s face #3 in view
+[edgewatch]   21.5s face #4 in view
+[edgewatch]   21.5s face #5 in view
+[edgewatch]   21.7s face #6 in view
+[edgewatch]   21.8s #5 start -> happy (54%)
+[edgewatch]   21.8s #4 start -> happy (100%)
+[edgewatch]   21.8s #3 start -> happy (66%)
+[edgewatch]   21.8s #2 start -> happy (93%)
+[edgewatch]   21.9s #6 start -> happy (96%)
+[edgewatch]   22.0s #1 contempt -> happy (88%)
+[edgewatch]   23.8s #5 happy -> surprise (52%)
+[edgewatch]   25.5s face #7 in view
+[edgewatch]   25.8s #7 start -> happy (69%)
+[edgewatch]   26.0s face #1 left after 25 s (happy)
+[edgewatch]   26.0s face #2 left after 4 s (happy)
+[edgewatch]   26.0s face #3 left after 4 s (happy)
+[edgewatch]   26.0s face #4 left after 4 s (happy)
+[edgewatch]   26.0s face #5 left after 4 s (surprise)
+[edgewatch]   26.0s face #6 left after 4 s (happy)
+  retinaface_hsemotion-faces_640x480-320: 101.98 ms/frame, 9.81 fps, 51.09 s CPU
+[edgewatch]    0.5s face #1 in view
+[edgewatch]    0.8s #1 start -> happy (74%)
+[edgewatch]    6.1s #1 happy -> contempt (43%)
+[edgewatch]   21.5s face #2 in view
+[edgewatch]   21.5s face #3 in view
+[edgewatch]   21.5s face #4 in view
+[edgewatch]   21.5s face #5 in view
+[edgewatch]   21.5s face #6 in view
+[edgewatch]   21.8s #6 start -> happy (98%)
+[edgewatch]   21.8s #5 start -> happy (65%)
+[edgewatch]   21.8s #4 start -> happy (99%)
+[edgewatch]   21.8s #3 start -> happy (66%)
+[edgewatch]   21.8s #2 start -> happy (97%)
+[edgewatch]   22.0s #1 contempt -> happy (86%)
+[edgewatch]   25.5s face #7 in view
+[edgewatch]   25.8s #7 start -> happy (70%)
+[edgewatch]   26.0s face #1 left after 25 s (happy)
+[edgewatch]   26.0s face #2 left after 4 s (happy)
+[edgewatch]   26.0s face #3 left after 4 s (happy)
+[edgewatch]   26.0s face #4 left after 4 s (happy)
+[edgewatch]   26.0s face #5 left after 4 s (happy)
+[edgewatch]   26.0s face #6 left after 4 s (happy)
+  retinaface_hsemotion-faces_640x480-640: 166.85 ms/frame, 5.99 fps, 94.43 s CPU
+[edgewatch]    0.5s face #1 in view
+[edgewatch]    1.5s #1 start -> neutral (50%)
+[edgewatch]   17.2s #1 neutral -> sad (38%)
+[edgewatch]   18.3s #1 sad -> neutral (36%)
+[edgewatch]   21.5s face #2 in view
+[edgewatch]   21.5s face #3 in view
+[edgewatch]   21.5s face #4 in view
+[edgewatch]   21.5s face #5 in view
+[edgewatch]   21.5s face #6 in view
+[edgewatch]   21.5s face #7 in view
+[edgewatch]   21.8s #6 start -> happy (79%)
+[edgewatch]   21.8s #5 start -> happy (91%)
+[edgewatch]   21.8s #4 start -> happy (94%)
+[edgewatch]   21.8s #3 start -> happy (89%)
+[edgewatch]   21.8s #2 start -> happy (77%)
+[edgewatch]   21.8s #7 start -> happy (94%)
+[edgewatch]   22.0s #1 neutral -> happy (52%)
+[edgewatch]   24.9s face #7 left after 3 s (happy)
+[edgewatch]   25.5s face #8 in view
+[edgewatch]   25.8s #8 start -> fear (23%)
+[edgewatch]   26.0s face #1 left after 25 s (happy)
+[edgewatch]   26.0s face #2 left after 4 s (happy)
+[edgewatch]   26.0s face #3 left after 4 s (happy)
+[edgewatch]   26.0s face #4 left after 4 s (happy)
+[edgewatch]   26.0s face #5 left after 4 s (happy)
+[edgewatch]   26.0s face #6 left after 4 s (happy)
+[edgewatch]   26.9s #8 fear -> angry (24%)
+  yoloface_mobilenetv3_small-faces_640x480-native: 295.45 ms/frame, 3.38 fps, 238.21 s CPU
+[edgewatch]    0.5s face #1 in view
+[edgewatch]    0.8s #1 start -> happy (89%)
+[edgewatch]    5.1s #1 happy -> neutral (85%)
+[edgewatch]    9.5s #1 neutral -> sad (37%)
+[edgewatch]   18.7s #1 negative for 10 s (sad): check-in
+[edgewatch]   21.5s face #2 in view
+[edgewatch]   21.5s face #3 in view
+[edgewatch]   21.5s face #4 in view
+[edgewatch]   21.5s face #5 in view
+[edgewatch]   21.8s #5 start -> happy (97%)
+[edgewatch]   21.8s #4 start -> happy (90%)
+[edgewatch]   21.8s #3 start -> happy (95%)
+[edgewatch]   21.8s #2 start -> happy (100%)
+[edgewatch]   22.0s face #1 left after 21 s (sad)
+[edgewatch]   25.5s face #6 in view
+[edgewatch]   25.8s #6 start -> neutral (52%)
+[edgewatch]   26.0s face #2 left after 4 s (happy)
+[edgewatch]   26.0s face #3 left after 4 s (happy)
+[edgewatch]   26.0s face #4 left after 4 s (happy)
+[edgewatch]   26.0s face #5 left after 4 s (happy)
+  emotion-faces_640x480-320-person: 26.54 ms/frame, 37.68 fps, 20.38 s CPU
+[edgewatch]    0.5s face #1 in view
+[edgewatch]    0.8s #1 start -> happy (97%)
+[edgewatch]    5.2s #1 happy -> neutral (93%)
+[edgewatch]   10.9s #1 neutral -> sad (42%)
+[edgewatch]   20.1s #1 negative for 10 s (sad): check-in
+[edgewatch]   21.5s face #2 in view
+[edgewatch]   21.5s face #3 in view
+[edgewatch]   21.5s face #4 in view
+[edgewatch]   21.8s #4 start -> happy (93%)
+[edgewatch]   21.8s #3 start -> happy (88%)
+[edgewatch]   21.8s #2 start -> happy (100%)
+[edgewatch]   21.9s #1 sad -> happy (82%)
+[edgewatch]   25.5s face #5 in view
+[edgewatch]   25.8s #5 start -> happy (96%)
+[edgewatch]   26.0s face #1 left after 25 s (happy)
+[edgewatch]   26.0s face #2 left after 4 s (happy)
+[edgewatch]   26.0s face #3 left after 4 s (happy)
+[edgewatch]   26.0s face #4 left after 4 s (happy)
+  emotion-faces_640x480-640-person: 55.09 ms/frame, 18.15 fps, 44.4 s CPU
+W0000 00:00:1794607426.745877   21391 call_with_core_dump_protection_impl.cc:316] madvise(MADV_NOHUGEPAGE) failed on altstack: Invalid argument [22]
+W0000 00:00:1794607426.746026   21392 call_with_core_dump_protection_impl.cc:316] madvise(MADV_NOHUGEPAGE) failed on altstack: Invalid argument [22]
+INFO: [environment.cc:36] Creating LiteRT environment with options
+INFO: [accelerator_registry.cc:54] RegisterAccelerator: ptr=0x7fff68003d90, name=GPU WebGPU
+INFO: [gpu_registry.cc:121] Statically linked GPU accelerator registered.
+INFO: [accelerator_registry.cc:54] RegisterAccelerator: ptr=0x7fff6801e720, name=CpuAccelerator
+INFO: [cpu_registry.cc:75] XNNPACK CPU accelerator registered.
+INFO: [compiled_model.cc:981] Flatbuffer model initialized directly from incoming litert model.
+W0000 00:00:1794607426.815083   21400 call_with_core_dump_protection_impl.cc:316] madvise(MADV_NOHUGEPAGE) failed on altstack: Invalid argument [22]
+[edgewatch]    0.5s face #1 in view
+W0000 00:00:1794607427.117142   21401 call_with_core_dump_protection_impl.cc:316] madvise(MADV_NOHUGEPAGE) failed on altstack: Invalid argument [22]
+[edgewatch]    0.8s #1 start -> happy (80%)
+[edgewatch]    5.3s #1 happy -> neutral (66%)
+[edgewatch]   21.5s face #2 in view
+[edgewatch]   21.5s face #3 in view
+[edgewatch]   21.8s #3 start -> happy (100%)
+[edgewatch]   21.8s #2 start -> happy (100%)
+[edgewatch]   22.5s #1 neutral -> happy (67%)
+[edgewatch]   25.5s face #4 in view
+[edgewatch]   25.8s #4 start -> happy (69%)
+[edgewatch]   26.0s face #1 left after 25 s (happy)
+[edgewatch]   26.0s face #2 left after 4 s (happy)
+[edgewatch]   26.0s face #3 left after 4 s (happy)
+INFO: [accelerator_registry.cc:43] DestroyAccelerator: ptr=0x7fff6801e720, name=CpuAccelerator
+INFO: [accelerator_registry.cc:43] DestroyAccelerator: ptr=0x7fff68003d90, name=GPU WebGPU
+  emotion_fer-faces_640x480-320-person: 23.32 ms/frame, 42.89 fps, 14.43 s CPU
+W0000 00:00:1794607437.056679   21441 call_with_core_dump_protection_impl.cc:316] madvise(MADV_NOHUGEPAGE) failed on altstack: Invalid argument [22]
+W0000 00:00:1794607437.056780   21442 call_with_core_dump_protection_impl.cc:316] madvise(MADV_NOHUGEPAGE) failed on altstack: Invalid argument [22]
+W0000 00:00:1794607437.056866   21443 call_with_core_dump_protection_impl.cc:316] madvise(MADV_NOHUGEPAGE) failed on altstack: Invalid argument [22]
+INFO: [environment.cc:36] Creating LiteRT environment with options
+INFO: [accelerator_registry.cc:54] RegisterAccelerator: ptr=0x7fff8c0452b0, name=GPU WebGPU
+INFO: [gpu_registry.cc:121] Statically linked GPU accelerator registered.
+INFO: [accelerator_registry.cc:54] RegisterAccelerator: ptr=0x7fff8c04b5d0, name=CpuAccelerator
+INFO: [cpu_registry.cc:75] XNNPACK CPU accelerator registered.
+INFO: [compiled_model.cc:981] Flatbuffer model initialized directly from incoming litert model.
+[edgewatch]    0.5s face #1 in view
+[edgewatch]    0.8s #1 start -> happy (83%)
+[edgewatch]    5.2s #1 happy -> neutral (71%)
+[edgewatch]   21.5s face #2 in view
+[edgewatch]   21.5s face #3 in view
+[edgewatch]   21.8s #3 start -> happy (100%)
+[edgewatch]   21.8s #2 start -> happy (100%)
+[edgewatch]   22.5s #1 neutral -> happy (68%)
+[edgewatch]   25.5s face #4 in view
+[edgewatch]   25.8s #4 start -> happy (69%)
+[edgewatch]   26.0s face #1 left after 25 s (happy)
+[edgewatch]   26.0s face #2 left after 4 s (happy)
+[edgewatch]   26.0s face #3 left after 4 s (happy)
+INFO: [accelerator_registry.cc:43] DestroyAccelerator: ptr=0x7fff8c04b5d0, name=CpuAccelerator
+INFO: [accelerator_registry.cc:43] DestroyAccelerator: ptr=0x7fff8c0452b0, name=GPU WebGPU
+  emotion_fer-faces_640x480-640-person: 22.63 ms/frame, 44.2 fps, 14.37 s CPU
+[edgewatch]    0.5s face #1 in view
+[edgewatch]    0.8s #1 start -> happy (61%)
+[edgewatch]    3.1s #1 happy -> neutral (72%)
+[edgewatch]   11.0s face #2 in view
+[edgewatch]   11.0s face #3 in view
+[edgewatch]   11.0s face #4 in view
+[edgewatch]   11.0s face #5 in view
+[edgewatch]   11.0s face #6 in view
+[edgewatch]   11.3s #4 start -> happy (82%)
+[edgewatch]   11.3s #3 start -> happy (100%)
+[edgewatch]   11.3s #5 start -> happy (96%)
+[edgewatch]   11.3s #2 start -> happy (100%)
+[edgewatch]   11.3s #6 start -> happy (100%)
+[edgewatch]   11.5s face #1 left after 10 s (neutral)
+[edgewatch]   13.0s face #9 in view
+[edgewatch]   13.3s #9 start -> happy (86%)
+[edgewatch]   13.5s face #2 left after 2 s (happy)
+[edgewatch]   13.5s face #3 left after 2 s (happy)
+[edgewatch]   13.5s face #4 left after 2 s (happy)
+[edgewatch]   13.5s face #5 left after 2 s (happy)
+[edgewatch]   13.5s face #6 left after 2 s (happy)
+  yunet07_ferplus-faces_640x480-320-realtime-1t: 33.29 ms/frame, 30.04 fps, 8.28 s CPU
+[edgewatch]    0.5s face #1 in view
+[edgewatch]    0.8s #1 start -> happy (61%)
+[edgewatch]    3.1s #1 happy -> neutral (72%)
+[edgewatch]   11.0s face #2 in view
+[edgewatch]   11.0s face #3 in view
+[edgewatch]   11.0s face #4 in view
+[edgewatch]   11.0s face #5 in view
+[edgewatch]   11.0s face #6 in view
+[edgewatch]   11.3s #4 start -> happy (82%)
+[edgewatch]   11.3s #3 start -> happy (100%)
+[edgewatch]   11.3s #5 start -> happy (96%)
+[edgewatch]   11.3s #2 start -> happy (100%)
+[edgewatch]   11.3s #6 start -> happy (100%)
+[edgewatch]   11.5s face #1 left after 10 s (neutral)
+[edgewatch]   13.0s face #9 in view
+[edgewatch]   13.3s #9 start -> happy (86%)
+[edgewatch]   13.5s face #2 left after 2 s (happy)
+[edgewatch]   13.5s face #3 left after 2 s (happy)
+[edgewatch]   13.5s face #4 left after 2 s (happy)
+[edgewatch]   13.5s face #5 left after 2 s (happy)
+[edgewatch]   13.5s face #6 left after 2 s (happy)
+  yunet07_ferplus-faces_640x480-320-realtime-2t: 33.28 ms/frame, 30.05 fps, 10.45 s CPU
+[edgewatch]    0.5s face #1 in view
+[edgewatch]    0.8s #1 start -> happy (64%)
+[edgewatch]    3.1s #1 happy -> neutral (66%)
+[edgewatch]   11.0s face #2 in view
+[edgewatch]   11.0s face #3 in view
+[edgewatch]   11.0s face #4 in view
+[edgewatch]   11.0s face #5 in view
+[edgewatch]   11.1s face #6 in view
+[edgewatch]   11.3s #3 start -> happy (100%)
+[edgewatch]   11.3s #2 start -> happy (100%)
+[edgewatch]   11.3s #5 start -> happy (100%)
+[edgewatch]   11.3s #4 start -> happy (96%)
+[edgewatch]   11.7s #6 start -> happy (100%)
+[edgewatch]   11.8s #1 neutral -> happy (70%)
+[edgewatch]   13.0s face #7 in view
+[edgewatch]   13.3s #7 start -> happy (69%)
+[edgewatch]   13.5s face #1 left after 12 s (happy)
+[edgewatch]   13.5s face #2 left after 2 s (happy)
+[edgewatch]   13.5s face #3 left after 2 s (happy)
+[edgewatch]   13.5s face #4 left after 2 s (happy)
+[edgewatch]   13.5s face #5 left after 2 s (happy)
+[edgewatch]   13.5s face #6 left after 2 s (happy)
+  retinaface07_ferplus-faces_640x480-320-realtime-1t: 35.35 ms/frame, 28.29 fps, 14.82 s CPU
+[edgewatch]    0.5s face #1 in view
+[edgewatch]    0.8s #1 start -> happy (64%)
+[edgewatch]    3.1s #1 happy -> neutral (66%)
+[edgewatch]   11.0s face #2 in view
+[edgewatch]   11.0s face #3 in view
+[edgewatch]   11.0s face #4 in view
+[edgewatch]   11.0s face #5 in view
+[edgewatch]   11.1s face #6 in view
+[edgewatch]   11.3s #3 start -> happy (100%)
+[edgewatch]   11.3s #2 start -> happy (100%)
+[edgewatch]   11.3s #5 start -> happy (100%)
+[edgewatch]   11.3s #4 start -> happy (96%)
+[edgewatch]   11.7s #1 neutral -> happy (72%)
+[edgewatch]   11.7s #6 start -> happy (100%)
+[edgewatch]   13.0s face #7 in view
+[edgewatch]   13.3s #7 start -> happy (69%)
+[edgewatch]   13.5s face #1 left after 12 s (happy)
+[edgewatch]   13.5s face #2 left after 2 s (happy)
+[edgewatch]   13.5s face #3 left after 2 s (happy)
+[edgewatch]   13.5s face #4 left after 2 s (happy)
+[edgewatch]   13.5s face #5 left after 2 s (happy)
+[edgewatch]   13.5s face #6 left after 2 s (happy)
+  retinaface07_ferplus-faces_640x480-320-realtime-2t: 33.31 ms/frame, 30.02 fps, 17.61 s CPU
+W0000 00:00:1794607505.694564   21727 call_with_core_dump_protection_impl.cc:316] madvise(MADV_NOHUGEPAGE) failed on altstack: Invalid argument [22]
+W0000 00:00:1794607505.694689   21728 call_with_core_dump_protection_impl.cc:316] madvise(MADV_NOHUGEPAGE) failed on altstack: Invalid argument [22]
+W0000 00:00:1794607505.694790   21729 call_with_core_dump_protection_impl.cc:316] madvise(MADV_NOHUGEPAGE) failed on altstack: Invalid argument [22]
+INFO: [environment.cc:36] Creating LiteRT environment with options
+INFO: [accelerator_registry.cc:54] RegisterAccelerator: ptr=0x7fff88003b60, name=GPU WebGPU
+INFO: [gpu_registry.cc:121] Statically linked GPU accelerator registered.
+INFO: [accelerator_registry.cc:54] RegisterAccelerator: ptr=0x7fff8801e140, name=CpuAccelerator
+INFO: [cpu_registry.cc:75] XNNPACK CPU accelerator registered.
+INFO: [compiled_model.cc:981] Flatbuffer model initialized directly from incoming litert model.
+[edgewatch]    0.5s face #1 in view
+[edgewatch]    0.8s #1 start -> happy (80%)
+[edgewatch]    3.2s #1 happy -> neutral (66%)
+W0000 00:00:1794607513.225230   21758 call_with_core_dump_protection_impl.cc:316] madvise(MADV_NOHUGEPAGE) failed on altstack: Invalid argument [22]
+[edgewatch]   11.0s face #2 in view
+[edgewatch]   11.0s face #3 in view
+[edgewatch]   11.3s #3 start -> happy (100%)
+[edgewatch]   11.3s #2 start -> happy (100%)
+[edgewatch]   12.0s #1 neutral -> happy (73%)
+[edgewatch]   13.0s face #4 in view
+[edgewatch]   13.3s #4 start -> happy (80%)
+[edgewatch]   13.5s face #1 left after 12 s (happy)
+[edgewatch]   13.5s face #2 left after 2 s (happy)
+[edgewatch]   13.5s face #3 left after 2 s (happy)
+INFO: [accelerator_registry.cc:43] DestroyAccelerator: ptr=0x7fff8801e140, name=CpuAccelerator
+INFO: [accelerator_registry.cc:43] DestroyAccelerator: ptr=0x7fff88003b60, name=GPU WebGPU
+  emotion_fer-faces_640x480-320-realtime-1t: 34.65 ms/frame, 28.86 fps, 5.37 s CPU
+W0000 00:00:1794607520.925218   21793 call_with_core_dump_protection_impl.cc:316] madvise(MADV_NOHUGEPAGE) failed on altstack: Invalid argument [22]
+W0000 00:00:1794607520.925318   21794 call_with_core_dump_protection_impl.cc:316] madvise(MADV_NOHUGEPAGE) failed on altstack: Invalid argument [22]
+W0000 00:00:1794607520.925397   21795 call_with_core_dump_protection_impl.cc:316] madvise(MADV_NOHUGEPAGE) failed on altstack: Invalid argument [22]
+INFO: [environment.cc:36] Creating LiteRT environment with options
+INFO: [accelerator_registry.cc:54] RegisterAccelerator: ptr=0x7fff78032240, name=GPU WebGPU
+INFO: [gpu_registry.cc:121] Statically linked GPU accelerator registered.
+INFO: [accelerator_registry.cc:54] RegisterAccelerator: ptr=0x7fff780046e0, name=CpuAccelerator
+INFO: [cpu_registry.cc:75] XNNPACK CPU accelerator registered.
+INFO: [compiled_model.cc:981] Flatbuffer model initialized directly from incoming litert model.
+W0000 00:00:1794607520.954786   21803 call_with_core_dump_protection_impl.cc:316] madvise(MADV_NOHUGEPAGE) failed on altstack: Invalid argument [22]
+[edgewatch]    0.5s face #1 in view
+[edgewatch]    0.8s #1 start -> happy (80%)
+[edgewatch]    3.2s #1 happy -> neutral (66%)
+[edgewatch]   11.0s face #2 in view
+[edgewatch]   11.0s face #3 in view
+[edgewatch]   11.3s #3 start -> happy (100%)
+[edgewatch]   11.3s #2 start -> happy (100%)
+[edgewatch]   12.0s #1 neutral -> happy (73%)
+[edgewatch]   13.0s face #4 in view
+[edgewatch]   13.3s #4 start -> happy (80%)
+[edgewatch]   13.5s face #1 left after 12 s (happy)
+[edgewatch]   13.5s face #2 left after 2 s (happy)
+[edgewatch]   13.5s face #3 left after 2 s (happy)
+INFO: [accelerator_registry.cc:43] DestroyAccelerator: ptr=0x7fff780046e0, name=CpuAccelerator
+INFO: [accelerator_registry.cc:43] DestroyAccelerator: ptr=0x7fff78032240, name=GPU WebGPU
+  emotion_fer-faces_640x480-320-realtime-2t: 34.15 ms/frame, 29.28 fps, 5.46 s CPU
+[edgewatch]    0.5s face #1 in view
+[edgewatch]    0.8s #1 start -> happy (61%)
+[edgewatch]    3.1s #1 happy -> neutral (72%)
+[edgewatch]   11.0s face #2 in view
+[edgewatch]   11.0s face #3 in view
+[edgewatch]   11.0s face #4 in view
+[edgewatch]   11.0s face #5 in view
+[edgewatch]   11.0s face #6 in view
+[edgewatch]   11.3s #3 start -> happy (100%)
+[edgewatch]   11.3s #4 start -> happy (83%)
+[edgewatch]   11.3s #2 start -> happy (100%)
+[edgewatch]   11.3s #6 start -> happy (100%)
+[edgewatch]   11.3s #5 start -> happy (95%)
+[edgewatch]   11.5s face #1 left after 10 s (neutral)
+[edgewatch]   13.0s face #9 in view
+[edgewatch]   13.3s #9 start -> happy (84%)
+[edgewatch]   13.5s face #2 left after 2 s (happy)
+[edgewatch]   13.5s face #3 left after 2 s (happy)
+[edgewatch]   13.5s face #4 left after 2 s (happy)
+[edgewatch]   13.5s face #5 left after 2 s (happy)
+[edgewatch]   13.5s face #6 left after 2 s (happy)
+  yunet07_ferplus-faces_640x480-320-realtime-1t-person: 36.95 ms/frame, 27.06 fps, 10.08 s CPU
+[edgewatch]    0.5s face #1 in view
+[edgewatch]    0.9s #1 start -> happy (67%)
+[edgewatch]    3.1s #1 happy -> neutral (69%)
+[edgewatch]   11.0s face #2 in view
+[edgewatch]   11.0s face #3 in view
+[edgewatch]   11.0s face #4 in view
+[edgewatch]   11.0s face #5 in view
+[edgewatch]   11.1s face #6 in view
+[edgewatch]   11.4s #5 start -> happy (100%)
+[edgewatch]   11.4s #4 start -> happy (95%)
+[edgewatch]   11.4s #3 start -> happy (99%)
+[edgewatch]   11.4s #2 start -> happy (100%)
+[edgewatch]   11.7s #6 start -> happy (100%)
+[edgewatch]   11.8s #1 neutral -> happy (70%)
+[edgewatch]   13.0s face #7 in view
+[edgewatch]   13.4s #7 start -> happy (74%)
+[edgewatch]   13.5s face #1 left after 12 s (happy)
+[edgewatch]   13.5s face #2 left after 2 s (happy)
+[edgewatch]   13.5s face #3 left after 2 s (happy)
+[edgewatch]   13.5s face #4 left after 2 s (happy)
+[edgewatch]   13.5s face #5 left after 2 s (happy)
+[edgewatch]   13.5s face #6 left after 2 s (happy)
+  retinaface07_ferplus-faces_640x480-320-realtime-1t-person: 42.63 ms/frame, 23.46 fps, 14.9 s CPU
+  emotion-eldercare_640x480-320: 11.05 ms/frame, 90.46 fps, 43.81 s CPU
+  emotion-eldercare_640x480-640: 38.53 ms/frame, 25.95 fps, 148.87 s CPU
+W0000 00:00:1794607664.115712   22319 call_with_core_dump_protection_impl.cc:316] madvise(MADV_NOHUGEPAGE) failed on altstack: Invalid argument [22]
+W0000 00:00:1794607664.115902   22320 call_with_core_dump_protection_impl.cc:316] madvise(MADV_NOHUGEPAGE) failed on altstack: Invalid argument [22]
+INFO: [environment.cc:36] Creating LiteRT environment with options
+INFO: [accelerator_registry.cc:54] RegisterAccelerator: ptr=0x7fff8c04bda0, name=GPU WebGPU
+INFO: [gpu_registry.cc:121] Statically linked GPU accelerator registered.
+INFO: [accelerator_registry.cc:54] RegisterAccelerator: ptr=0x7fff8c0480c0, name=CpuAccelerator
+INFO: [cpu_registry.cc:75] XNNPACK CPU accelerator registered.
+INFO: [compiled_model.cc:981] Flatbuffer model initialized directly from incoming litert model.
+W0000 00:00:1794607664.117576   22321 call_with_core_dump_protection_impl.cc:316] madvise(MADV_NOHUGEPAGE) failed on altstack: Invalid argument [22]
+W0000 00:00:1794607664.216244   22344 call_with_core_dump_protection_impl.cc:316] madvise(MADV_NOHUGEPAGE) failed on altstack: Invalid argument [22]
+INFO: [accelerator_registry.cc:43] DestroyAccelerator: ptr=0x7fff8c0480c0, name=CpuAccelerator
+INFO: [accelerator_registry.cc:43] DestroyAccelerator: ptr=0x7fff8c04bda0, name=GPU WebGPU
+  emotion_fer-eldercare_640x480-320: 7.53 ms/frame, 132.82 fps, 18.68 s CPU
+W0000 00:00:1794607679.165014   22384 call_with_core_dump_protection_impl.cc:316] madvise(MADV_NOHUGEPAGE) failed on altstack: Invalid argument [22]
+W0000 00:00:1794607679.165205   22385 call_with_core_dump_protection_impl.cc:316] madvise(MADV_NOHUGEPAGE) failed on altstack: Invalid argument [22]
+INFO: [environment.cc:36] Creating LiteRT environment with options
+INFO: [accelerator_registry.cc:54] RegisterAccelerator: ptr=0x7fff880038e0, name=GPU WebGPU
+INFO: [gpu_registry.cc:121] Statically linked GPU accelerator registered.
+INFO: [accelerator_registry.cc:54] RegisterAccelerator: ptr=0x7fff880126f0, name=CpuAccelerator
+INFO: [cpu_registry.cc:75] XNNPACK CPU accelerator registered.
+INFO: [compiled_model.cc:981] Flatbuffer model initialized directly from incoming litert model.
+W0000 00:00:1794607679.166805   22386 call_with_core_dump_protection_impl.cc:316] madvise(MADV_NOHUGEPAGE) failed on altstack: Invalid argument [22]
+W0000 00:00:1794607679.203692   22393 call_with_core_dump_protection_impl.cc:316] madvise(MADV_NOHUGEPAGE) failed on altstack: Invalid argument [22]
+INFO: [accelerator_registry.cc:43] DestroyAccelerator: ptr=0x7fff880126f0, name=CpuAccelerator
+INFO: [accelerator_registry.cc:43] DestroyAccelerator: ptr=0x7fff880038e0, name=GPU WebGPU
+  emotion_fer-eldercare_640x480-640: 7.45 ms/frame, 134.27 fps, 18.8 s CPU
+  yunet07_ferplus-eldercare_640x480-320: 11.53 ms/frame, 86.75 fps, 45.73 s CPU
+  yunet07_ferplus-eldercare_640x480-640: 38.86 ms/frame, 25.73 fps, 150.4 s CPU
+  retinaface07_ferplus-eldercare_640x480-320: 24.73 ms/frame, 40.43 fps, 78.39 s CPU
+  retinaface07_ferplus-eldercare_640x480-640: 87.32 ms/frame, 11.45 fps, 273.81 s CPU
+  yunet_mobilefacenet-eldercare_640x480-320: 11.6 ms/frame, 86.24 fps, 45.92 s CPU
+  yunet_mobilefacenet-eldercare_640x480-640: 39.08 ms/frame, 25.59 fps, 151.33 s CPU
+  ultraface_mini_xception-eldercare_640x480-native: 15.25 ms/frame, 65.59 fps, 51.77 s CPU
+  retinaface_efficientnet_lite0-eldercare_640x480-320: 24.65 ms/frame, 40.57 fps, 78.05 s CPU
+  retinaface_efficientnet_lite0-eldercare_640x480-640: 87.63 ms/frame, 11.41 fps, 274.2 s CPU
+  retinaface_hsemotion-eldercare_640x480-320: 24.81 ms/frame, 40.3 fps, 78.46 s CPU
+  retinaface_hsemotion-eldercare_640x480-640: 87.37 ms/frame, 11.44 fps, 273.33 s CPU
+  yoloface_mobilenetv3_small-eldercare_640x480-native: 285.59 ms/frame, 3.5 fps, 1063.42 s CPU
+  emotion-eldercare_640x480-320-person: 16.82 ms/frame, 59.46 fps, 65.27 s CPU
+  emotion-eldercare_640x480-640-person: 44.21 ms/frame, 22.62 fps, 170.62 s CPU
+W0000 00:00:1794609281.599999   27407 call_with_core_dump_protection_impl.cc:316] madvise(MADV_NOHUGEPAGE) failed on altstack: Invalid argument [22]
+W0000 00:00:1794609281.600208   27408 call_with_core_dump_protection_impl.cc:316] madvise(MADV_NOHUGEPAGE) failed on altstack: Invalid argument [22]
+INFO: [environment.cc:36] Creating LiteRT environment with options
+INFO: [accelerator_registry.cc:54] RegisterAccelerator: ptr=0x7fff78033da0, name=GPU WebGPU
+INFO: [gpu_registry.cc:121] Statically linked GPU accelerator registered.
+INFO: [accelerator_registry.cc:54] RegisterAccelerator: ptr=0x7fff780121e0, name=CpuAccelerator
+INFO: [cpu_registry.cc:75] XNNPACK CPU accelerator registered.
+INFO: [compiled_model.cc:981] Flatbuffer model initialized directly from incoming litert model.
+W0000 00:00:1794609281.601828   27409 call_with_core_dump_protection_impl.cc:316] madvise(MADV_NOHUGEPAGE) failed on altstack: Invalid argument [22]
+W0000 00:00:1794609281.731090   27417 call_with_core_dump_protection_impl.cc:316] madvise(MADV_NOHUGEPAGE) failed on altstack: Invalid argument [22]
+INFO: [accelerator_registry.cc:43] DestroyAccelerator: ptr=0x7fff780121e0, name=CpuAccelerator
+INFO: [accelerator_registry.cc:43] DestroyAccelerator: ptr=0x7fff78033da0, name=GPU WebGPU
+  emotion_fer-eldercare_640x480-320-person: 12.7 ms/frame, 78.74 fps, 36.77 s CPU
+W0000 00:00:1794609306.927144   27502 call_with_core_dump_protection_impl.cc:316] madvise(MADV_NOHUGEPAGE) failed on altstack: Invalid argument [22]
+W0000 00:00:1794609306.927329   27503 call_with_core_dump_protection_impl.cc:316] madvise(MADV_NOHUGEPAGE) failed on altstack: Invalid argument [22]
+INFO: [environment.cc:36] Creating LiteRT environment with options
+INFO: [accelerator_registry.cc:54] RegisterAccelerator: ptr=0x7fff5c003dd0, name=GPU WebGPU
+INFO: [gpu_registry.cc:121] Statically linked GPU accelerator registered.
+INFO: [accelerator_registry.cc:54] RegisterAccelerator: ptr=0x7fff5c01e570, name=CpuAccelerator
+INFO: [cpu_registry.cc:75] XNNPACK CPU accelerator registered.
+INFO: [compiled_model.cc:981] Flatbuffer model initialized directly from incoming litert model.
+W0000 00:00:1794609306.928863   27504 call_with_core_dump_protection_impl.cc:316] madvise(MADV_NOHUGEPAGE) failed on altstack: Invalid argument [22]
+W0000 00:00:1794609307.188770   27512 call_with_core_dump_protection_impl.cc:316] madvise(MADV_NOHUGEPAGE) failed on altstack: Invalid argument [22]
+INFO: [accelerator_registry.cc:43] DestroyAccelerator: ptr=0x7fff5c01e570, name=CpuAccelerator
+INFO: [accelerator_registry.cc:43] DestroyAccelerator: ptr=0x7fff5c003dd0, name=GPU WebGPU
+  emotion_fer-eldercare_640x480-640-person: 12.7 ms/frame, 78.71 fps, 37.15 s CPU
+  yunet07_ferplus-eldercare_640x480-320-realtime-1t: 33.33 ms/frame, 30.01 fps, 31.24 s CPU
+  yunet07_ferplus-eldercare_640x480-320-realtime-2t: 33.32 ms/frame, 30.01 fps, 42.96 s CPU
+  retinaface07_ferplus-eldercare_640x480-320-realtime-1t: 33.33 ms/frame, 30.0 fps, 60.51 s CPU
+  retinaface07_ferplus-eldercare_640x480-320-realtime-2t: 33.33 ms/frame, 30.0 fps, 66.69 s CPU
+W0000 00:00:1794609597.156621   28488 call_with_core_dump_protection_impl.cc:316] madvise(MADV_NOHUGEPAGE) failed on altstack: Invalid argument [22]
+W0000 00:00:1794609597.156807   28489 call_with_core_dump_protection_impl.cc:316] madvise(MADV_NOHUGEPAGE) failed on altstack: Invalid argument [22]
+INFO: [environment.cc:36] Creating LiteRT environment with options
+INFO: [accelerator_registry.cc:54] RegisterAccelerator: ptr=0x7fff7c01b040, name=GPU WebGPU
+INFO: [gpu_registry.cc:121] Statically linked GPU accelerator registered.
+INFO: [accelerator_registry.cc:54] RegisterAccelerator: ptr=0x7fff7c01ecb0, name=CpuAccelerator
+INFO: [cpu_registry.cc:75] XNNPACK CPU accelerator registered.
+INFO: [compiled_model.cc:981] Flatbuffer model initialized directly from incoming litert model.
+W0000 00:00:1794609597.159209   28490 call_with_core_dump_protection_impl.cc:316] madvise(MADV_NOHUGEPAGE) failed on altstack: Invalid argument [22]
+W0000 00:00:1794609597.253088   28497 call_with_core_dump_protection_impl.cc:316] madvise(MADV_NOHUGEPAGE) failed on altstack: Invalid argument [22]
+INFO: [accelerator_registry.cc:43] DestroyAccelerator: ptr=0x7fff7c01ecb0, name=CpuAccelerator
+INFO: [accelerator_registry.cc:43] DestroyAccelerator: ptr=0x7fff7c01b040, name=GPU WebGPU
+  emotion_fer-eldercare_640x480-320-realtime-1t: 33.52 ms/frame, 29.83 fps, 18.92 s CPU
+W0000 00:00:1794609663.760933   28702 call_with_core_dump_protection_impl.cc:316] madvise(MADV_NOHUGEPAGE) failed on altstack: Invalid argument [22]
+W0000 00:00:1794609663.761164   28703 call_with_core_dump_protection_impl.cc:316] madvise(MADV_NOHUGEPAGE) failed on altstack: Invalid argument [22]
+INFO: [environment.cc:36] Creating LiteRT environment with options
+INFO: [accelerator_registry.cc:54] RegisterAccelerator: ptr=0x7fff5c003db0, name=GPU WebGPU
+INFO: [gpu_registry.cc:121] Statically linked GPU accelerator registered.
+INFO: [accelerator_registry.cc:54] RegisterAccelerator: ptr=0x7fff5c01e620, name=CpuAccelerator
+INFO: [cpu_registry.cc:75] XNNPACK CPU accelerator registered.
+INFO: [compiled_model.cc:981] Flatbuffer model initialized directly from incoming litert model.
+W0000 00:00:1794609663.763306   28704 call_with_core_dump_protection_impl.cc:316] madvise(MADV_NOHUGEPAGE) failed on altstack: Invalid argument [22]
+W0000 00:00:1794609664.010849   28712 call_with_core_dump_protection_impl.cc:316] madvise(MADV_NOHUGEPAGE) failed on altstack: Invalid argument [22]
+INFO: [accelerator_registry.cc:43] DestroyAccelerator: ptr=0x7fff5c01e620, name=CpuAccelerator
+INFO: [accelerator_registry.cc:43] DestroyAccelerator: ptr=0x7fff5c003db0, name=GPU WebGPU
+  emotion_fer-eldercare_640x480-320-realtime-2t: 33.43 ms/frame, 29.92 fps, 20.14 s CPU
+  yunet07_ferplus-eldercare_640x480-320-realtime-1t-person: 35.83 ms/frame, 27.91 fps, 41.3 s CPU
+  retinaface07_ferplus-eldercare_640x480-320-realtime-1t-person: 39.04 ms/frame, 25.62 fps, 64.87 s CPU
+== vision e2e: 2962.1 s
+
+== vision report
+  report: /home/irorobo/pi_prithiveen/vision-bench/edgewatch/runs/20261113-163331-vision-bench/report.md
+== vision report: 0.0 s
+
+results: /home/irorobo/pi_prithiveen/vision-bench/edgewatch/runs/20261113-163331-vision-bench/vision_results.json
+report: /home/irorobo/pi_prithiveen/vision-bench/edgewatch/runs/20261113-163331-vision-bench/report.md
