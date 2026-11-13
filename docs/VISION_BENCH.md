@@ -224,6 +224,7 @@ is recall / precision: the share of true faces caught, then the share of calls t
     HardSwish and the first depthwise convolution), and the copy was rebuilt.
   - **Rerun:** fp32 and int8 side by side, laptop on AC, 9–13% other load (`c5-int8-stem-float/`):
     - accuracy: int8 64.6% FER2013 and 65.3% FER+, against fp32's 67.3% and 68.5%, so −2.7 and −3.2 points;
+      80.4% where both keys agree (fp32 84.0%, from its `accuracy_probs.npz` with `agree_rows.py`'s method);
       on 1,000 PublicTest faces 63.4% (fp32 65.2%, the old copy 17.5%);
     - ECE: int8 0.028 / 0.032 (fp32 0.030 / 0.035);
     - speed: int8 is slower, 4.70 / 3.52 / 3.61 ms at 1 / 2 / 4 threads against fp32's 1.51 / 1.58 / 1.95 ms.
@@ -553,3 +554,7 @@ Beside them, in `handoff/`:
   added.
 - `vision-bench-models-2026-11-12.docx`: the 22 model files the benchmark ran, by task: 13 emotion, 6 face detector
   and 3 person check.
+- `vision-bench-tetrahedra-2026-11-13.excalidraw`: every model as a tetrahedron on latency, memory and accuracy
+  axes, one plot per task with the group's average in gray, then each model file on its own against that average.
+  `handoff/tools/make_vision_bench_tetrahedra.py` regenerates it, byte for byte, from the results files above. Its
+  emotion accuracies, where both keys agree, are `checks/agree_rows.py`'s output, copied into the generator.
