@@ -64,8 +64,8 @@ agreed vision settings ("Next steps", 4). Start it only when the user says so.
     The user made it and a Word report from IRO's numbers. Claude published the page unchanged and
     linked it from the report. Commit there under the GitHub noreply address, since that repo is public.
   - **Copies of both, the report in its final version,** are in
-    [`report-2026-11-14/`](report-2026-11-14/README.md). The originals are in `Downloads\IRO` on the
-    second laptop. Word had the report open there, so the final version hadn't replaced it yet.
+    [`report-2026-11-14/`](report-2026-11-14/README.md). On the second laptop the user's files are in
+    `Downloads\IRO`, where the final version replaced the report on 2026-11-14, once Word had closed it.
 - **IRO is connected, and this branch exists (2026-11-13).**
   - **This branch, `iro-companion`,** is the user's branch for developing IRO as a companion, made from
     `iro-vision-bench` at their request. Its first commit adds IRO's own software untouched, with this

@@ -20,8 +20,9 @@ on the second laptop. Copies are kept here so the next machine has them.
     2026)". Its table is in Courier New, so the columns line up.
 
   It passed the docx skill's `validate.py --original` check, and its pages were checked as Word renders them.
-  On the second laptop the original was still open in Word, so this version hadn't yet replaced it in
-  `Downloads\IRO`. The `_edited` copy there is the earlier build, from before the page went live.
+  On the second laptop it replaced the original in `Downloads\IRO` on 2026-11-14, once Word had closed the
+  file, and the earlier `_edited` build there was deleted. `edit_report.py` asserts that each passage it
+  replaces appears exactly once, so it stops on a report that already has the additions.
 - **`edit_report.py` and `repack.py`:** how the additions were made, on the unpacked original:
 
   ```bash
