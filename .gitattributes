@@ -10,3 +10,6 @@ iro-robot/** text=auto eol=lf
 *.onnx binary
 *.tflite binary
 *.png binary
+# models/ is in git through Git LFS, at the user's request (2026-11-14): 3.26 GB of weights, five files over
+# GitHub's 100 MB limit. Install Git LFS before cloning, or run `git lfs pull` after.
+models/** filter=lfs diff=lfs merge=lfs -text
