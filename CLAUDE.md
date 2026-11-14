@@ -37,9 +37,13 @@ made, next steps. The numbers are in `docs/LOCAL.md`.
   to ONNX without PyTorch. `laya check --model laya-en-fp32` must print PASS.
 - **Benchmarks:** `bench detector|vlm|openjev|replay --bench configs/bench_local.yaml`, on AC power,
   with the conditions written next to the numbers.
-- **Not in git:** `models/`, `data/` (`edgewatch demo-set`) and `runs/`. Exception, chosen by the
-  user: `handoff/assets/` holds the demo video, the converted `ferplus_pd.onnx`, the face test
-  video and the IRO architecture PDF (force-added; keep the repo private).
+- **Not in git:** `data/` (`edgewatch demo-set`) and `runs/`. Exceptions, chosen by the user (keep
+  the repo private: they hold third-party weights, some unlicensed, and footage of people):
+  - `handoff/assets/` holds the demo video, the converted `ferplus_pd.onnx`, the face test video
+    and the IRO architecture PDF (force-added);
+  - since 2026-11-14, `models/` is in git on `iro-vision-bench` and `iro-companion`, through Git
+    LFS (46 files, 3.26 GB). Install Git LFS before cloning, or run `git lfs pull` after. Older
+    branches don't track it, so switching to one removes `models/` until you switch back.
 - **Commits:** commit or push only when the user asks; new directions get a new branch. Python and
   YAML files use LF line endings.
 - **Zero-shot Laya is unreliable on two questions.** Its `fell` and `person_present` answers are

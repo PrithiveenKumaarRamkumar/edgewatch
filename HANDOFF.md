@@ -94,8 +94,11 @@ incident state machine (decision/state.py) ─► dashboard / API (api.py, web/d
 
 ## Setting up on a new machine
 
-The repo does not contain the models, the data, the run logs or the demo video (`models/`, `data/`,
-`runs/`, `bin/`, `third_party/` and `*.mp4` are git-ignored). Recreate them:
+**Since 2026-11-14, `models/` is in git** on `iro-vision-bench` and `iro-companion`, through Git LFS
+(46 files, 3.26 GB): install Git LFS before cloning, and skip the `models download`, `laya install`
+and `emotion install` lines below on those branches. Otherwise, the repo does not contain the models,
+the data, the run logs or the demo video (`models/`, `data/`, `runs/`, `bin/`, `third_party/` and
+`*.mp4` are git-ignored). Recreate them:
 
 ```powershell
 git clone https://github.com/PrithiveenKumaarRamkumar/edgewatch.git
