@@ -3,7 +3,8 @@
 First written on 2026-11-09, at the end of the Claude Code sessions on the first laptop. Updated on
 2026-11-11 and 2026-11-12, at the end of the sessions on the second laptop, where the vision benchmark
 was built and run. Updated again on 2026-11-13, when the user connected IRO and made this branch, and on
-2026-11-14, when they settled the benchmark's last question and published its RPi 5 dashboard. Both
+2026-11-14, when they settled the benchmark's last question, published its RPi 5 dashboard and had the
+models put in git (Git LFS). Both
 laptops were Surface Laptop 3s running Windows 11, and neither should be assumed available. Everything
 needed from them is in this branch, `iro-companion`, or named below with how to get it again.
 
@@ -33,6 +34,25 @@ Read in this order:
 
 ## Where things stand (2026-11-14)
 
+**Run from this branch, `iro-companion`.** The last session stopped here on 2026-11-14 with the vision
+benchmark finished and agreed. The next development step is this branch's first work: adopting the
+agreed vision settings ("Next steps", 4). Start it only when the user says so.
+
+- **The models are in git (2026-11-14), through Git LFS,** on this branch and `iro-vision-bench`: all of
+  `models/`, 46 files and 3.26 GB (the benchmark's emotion and face models, including the fine-tuned C5
+  and C6, Laya's fp32 and int8 graphs, the LFM2.5-VL VLM and the YOLOv8n files). The user asked for this
+  so a new machine needn't rebuild them; that took about 3 h of training, plus conversions and downloads.
+  - **Install Git LFS before cloning** (`git lfs install`), and the clone brings them. If `models/` holds
+    small text pointer files instead, run `git lfs pull`.
+  - **GitHub Free includes 10 GiB of LFS storage and 10 GiB of LFS downloads a month.** A full download
+    of `models/` uses about a third of that month's downloads. `GIT_LFS_SKIP_SMUDGE=1` skips them;
+    `git lfs pull --include "models/emotion/**"` fetches part.
+  - **Older branches don't track `models/`.** Switching to one removes it from the working tree, and
+    switching back restores it from the local LFS store.
+  - **Checked with them in place:** the edgewatch suite gave 280 passed, 3 skipped on this branch
+    (2026-11-14, on battery, in 284 s). The skips are the mtcnn, haar and mediapipe model checks, as
+    before.
+  - `data/` and `runs/` stay out of git.
 - **Question 3 is settled, and the RPi 5 numbers are on a public page (2026-11-14).**
   - **Both emotion models stay, switchable as today** (question 3: 3b, not 3a). FER-Plus stays the
     installer's default, `IRO_EMOTION=deepface` picks deepface, and the agreed detector and pipeline
@@ -41,9 +61,11 @@ Read in this order:
     ([`requests/2026-11-14-dashboard-and-question-3.md`](requests/2026-11-14-dashboard-and-question-3.md)).
   - **The public dashboard:** https://prithiveenkumaarramkumar.github.io/EdgeCNNLatency/, served by
     GitHub Pages from the public repo `PrithiveenKumaarRamkumar/EdgeCNNLatency` (`main`, `index.html`).
-    The user made it and a Word report from IRO's numbers; both files stay on their machine, outside
-    this repo. Claude published the page unchanged and linked it from the report. Commit there under
-    the GitHub noreply address, since that repo is public.
+    The user made it and a Word report from IRO's numbers. Claude published the page unchanged and
+    linked it from the report. Commit there under the GitHub noreply address, since that repo is public.
+  - **Copies of both, the report in its final version,** are in
+    [`report-2026-11-14/`](report-2026-11-14/README.md). The originals are in `Downloads\IRO` on the
+    second laptop. Word had the report open there, so the final version hadn't replaced it yet.
 - **IRO is connected, and this branch exists (2026-11-13).**
   - **This branch, `iro-companion`,** is the user's branch for developing IRO as a companion, made from
     `iro-vision-bench` at their request. Its first commit adds IRO's own software untouched, with this
@@ -132,9 +154,9 @@ Read in this order:
     Codex reading the repo. So no Codex verdict exists for the code yet; see `codex-review.md`.
   - `/codex:review` was blocked both times.
   - On 2026-11-13 both commands were blocked again, on the fixes before the Pi run.
+- **In git since 2026-11-14, through Git LFS:** the models: the downloads, the Mini-Xception port, the two
+  fine-tuned classifiers and their int8 copies, and the YOLOv8n exports.
 - **Not in git, rebuilt by the setup below:**
-  - the models: the downloads, the Mini-Xception port, the two fine-tuned classifiers and their int8
-    copies, and the YOLOv8n exports;
   - `data/vision_bench/`;
   - the run folders.
   - The results themselves are in `bench/vision-bench-2026-11-12/`.
@@ -366,13 +388,15 @@ conditions: [`bench/second-laptop-2026-11-10/`](bench/second-laptop-2026-11-10/R
 ## Setting up the new machine
 
 ```bash
+git lfs install                           # once per machine, so the clone brings models/ (3.26 GB, Git LFS)
 git clone https://github.com/PrithiveenKumaarRamkumar/edgewatch.git && cd edgewatch
-git checkout iro-companion
+git checkout iro-companion                # the branch to run from
+git lfs pull                              # only if models/ holds small text pointer files instead of the models
 python -m venv .venv                      # Python 3.11+; both laptops used 3.14
 .venv/bin/python -m pip install -e ".[cv,dev,local]"      # Windows: .venv\Scripts\python
 # FER-Plus: MediaPipe without its opencv-contrib dependency (docs/EMOTION_FER.md)
 .venv/bin/python -m pip install --no-deps mediapipe==1.2.2 && .venv/bin/python -m pip install absl-py flatbuffers matplotlib sounddevice
-# the models are git-ignored; download / rebuild them
+# the models come with the clone (Git LFS). The next four lines rebuild them only if models/ is missing:
 .venv/bin/python -m edgewatch --config configs/emotion.yaml emotion install          # YuNet, deepface's model, Haar
 .venv/bin/python -m edgewatch --config configs/emotion_fer.yaml emotion install      # BlazeFace and the others
 mkdir -p models/emotion && cp handoff/assets/ferplus_pd.onnx models/emotion/          # the converted FER-Plus model
@@ -391,7 +415,8 @@ cd ..
 python -m venv .venv-torch && .venv-torch/bin/python -m pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
 .venv-torch/bin/python -m pip install -r scripts/requirements-torch.txt                # timm, h5py, onnx, onnxruntime, ultralytics
 
-# the vision benchmark's models and data (docs/VISION_BENCH.md); only to rerun it. Close big apps (Chrome) first.
+# the vision benchmark (docs/VISION_BENCH.md), only to rerun it; close big apps (Chrome) first. Its models are in
+# models/ already (Git LFS), so a rerun needs only the prepare line; the rest rebuilds the models from scratch.
 .venv/bin/python -m edgewatch emotion install --catalog                    # every catalog download
 .venv-torch/bin/python scripts/port_mini_xception.py                       # Mini-Xception (C3) from its Keras weights
 .venv-torch/bin/python scripts/export_yolov8n.py                           # YOLOv8n 640 and 320, into models/yolo/
@@ -435,7 +460,7 @@ python -m venv .venv-torch && .venv-torch/bin/python -m pip install torch torchv
 | `~/Downloads/VisionLearning_Project.mp4` (the team's eldercare demo) | `handoff/assets/VisionLearning_Project.mp4` |
 | `models/emotion/ferplus_pd.onnx` (converted once with TensorFlow 2.19 in a separate Python 3.12 venv) | `handoff/assets/ferplus_pd.onnx`; to rebuild it: `scripts/convert_fer_model.py` from [vicksam/fer-model](https://github.com/vicksam/fer-model) |
 | the 29-second face test video (scratchpad) | `handoff/assets/faces_test.mp4` |
-| the rest of `models/` (4.8 GB: Laya, VLMs, YOLO, emotion models) | not in git (too large); the setup commands above download them |
+| the rest of `models/` (4.8 GB: Laya, VLMs, YOLO, emotion models) | the second laptop's 3.26 GB of models (Laya, the LFM2.5-VL VLM, YOLO, the emotion models) are in git through Git LFS since 2026-11-14; the setup commands above download anything else |
 | `data/demo` (clips and frames) | rebuild: `python -m edgewatch demo-set` from the demo video |
 | `~/custom-emotion-model/fer-model` (the user's checkout) | public: github.com/vicksam/fer-model |
 | `~/zeroclaw/zeroclaw` (clone at a0c90482e) | public: github.com/zeroclaw-labs/zeroclaw |
@@ -453,13 +478,15 @@ python -m venv .venv-torch && .venv-torch/bin/python -m pip install torch torchv
 | the research scripts (scratchpad) | `handoff/tools/research/` (all but `ob_perf.py`; see its README) |
 | the `laya-bench` runs and the `laya check` output | `handoff/bench/second-laptop-2026-11-10/` |
 | `.venv-torch` (torch 2.15.0+cpu, then torchvision, timm, ultralytics and the rest) | not in git; the setup above rebuilds it |
-| `models/emotion/` for the benchmark (downloads, `mini_xception.onnx`, the fine-tuned `mobilenetv3_small_fer2013.onnx` and `efficientnet_lite0_fer2013.onnx` with their `.json` sidecars, and three int8 copies) and `models/yolo/yolov8n_{640,320}.onnx` | not in git, which keeps model weights out apart from `handoff/assets/`; the setup above rebuilds them, about 3 h of it training C5 and C6 |
+| `models/emotion/` for the benchmark (downloads, `mini_xception.onnx`, the fine-tuned `mobilenetv3_small_fer2013.onnx` and `efficientnet_lite0_fer2013.onnx` with their `.json` sidecars, and three int8 copies) and `models/yolo/yolov8n_{640,320}.onnx` | in git through Git LFS since 2026-11-14 (the user asked); the setup above can still rebuild them, about 3 h of it training C5 and C6 |
 | `data/vision_bench/` (FER2013 + FER+ as one `.npz`, WIDER FACE val, the two clips, the speed inputs; ~0.5 GB) | not in git; the `prepare` phase rebuilds it |
 | the benchmark runs (`runs/20261112-153427-vision-bench/`, the YuNet threshold runs, the training logs) | the results: `handoff/bench/vision-bench-2026-11-12/` (report, `vision_results.json`, PrivateTest probabilities); the e2e event logs were not kept |
 | the scratchpad check scripts (leakage, sustained clock, C5 int8, pipeline memory, the adversarial review's) | `handoff/bench/vision-bench-2026-11-12/checks/` |
 | the subagent-driven ledger, briefs, reports and review packages (`.superpowers/sdd/`, git-ignored) | not kept; every ruling is copied into `handoff/vision-bench-rulings.md` |
 | partial downloads made during the research (FER+ labels, Mini-Xception weights, papers, the first bytes of wheels and models) | not kept; the research notes give each URL and size |
 | `~/Downloads/IRO_Architecture_pi 1.pdf` | byte-identical to `handoff/assets/IRO_Architecture_pi.pdf` |
+| `~/Downloads/IRO/` (2026-11-14: the user's RPi 5 report and dashboard) | `handoff/report-2026-11-14/`, with the report in its final version; the dashboard is also public (EdgeCNNLatency) |
+| `models/` (3.26 GB) | in git through Git LFS since 2026-11-14 |
 
 **IRO (2026-11-13):**
 
@@ -483,7 +510,7 @@ python -m venv .venv-torch && .venv-torch/bin/python -m pip install torch torchv
 
 ## Next steps, most useful first
 
-1. **On the new machine:** run the setup above.
+1. **On the new machine:** run the setup above. Install Git LFS first, so the models come with the clone.
    - Both test suites must pass, `laya check` must print PASS, and `iro doctor` must time Laya.
    - Record the machine's speed next to the two laptops'.
 2. **The vision benchmark's consensus (the user's open request):**

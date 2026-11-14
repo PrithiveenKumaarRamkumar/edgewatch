@@ -1,6 +1,8 @@
 * text=auto
 # IRO's own files stay byte-identical to the robot's (LF) on every machine
 iro-robot/** text=auto eol=lf
+# the published dashboard stays byte-identical to EdgeCNNLatency's index.html
+handoff/report-2026-11-14/*.html -text
 *.sh text eol=lf
 *.py text eol=lf
 *.yaml text eol=lf

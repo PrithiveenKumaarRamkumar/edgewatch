@@ -1,26 +1,37 @@
-I'm continuing development in a fresh Claude Code session on a new machine. The earlier sessions ran on two other laptops, which I no longer have access to, so you have no memory of them. The repo carries everything you need.
+I'm continuing development in a fresh Claude Code session on a new machine. The earlier sessions ran on two other laptops, which I no longer have access to, so you have no memory of them. The repo carries everything you need, the model files included.
 
-Repo: https://github.com/PrithiveenKumaarRamkumar/edgewatch (private). The newest branch is iro-companion, which I made on 2026-11-13 for developing IRO as a companion. It is iro-vision-bench plus my robot's own software: iro-robot/ holds untouched copies of IRO's ~/pi (as pi_prithiveen/, the development copy) and ~/pi2 (Jay's version). iro-vision-bench contains all the earlier branches' work plus:
+Run from branch iro-companion. The last session stopped there on 2026-11-14, and development continues there.
+
+Repo: https://github.com/PrithiveenKumaarRamkumar/edgewatch (private). iro-companion is the newest branch; I made it on 2026-11-13 for developing IRO as a companion. It is iro-vision-bench plus my robot's own software: iro-robot/ holds untouched copies of IRO's ~/pi (as pi_prithiveen/, the development copy) and ~/pi2 (Jay's version). iro-vision-bench contains all the earlier branches' work plus:
 - my IRO robot's autonomy (iro-autonomy/), from iro-autonomy-handoff;
 - the handoff from both laptops (handoff/);
-- a vision benchmark for IRO's Pi 5, built and run on the second laptop: design (docs/superpowers/specs/2026-11-10-iro-vision-benchmark-design.md, which I approved), plan (docs/superpowers/plans/2026-11-11-iro-vision-benchmark.md), code (python -m edgewatch bench vision), results (handoff/bench/vision-bench-2026-11-12/) and a recommendation (docs/VISION_BENCH.md) that I agreed on 2026-11-13, after it ran on IRO's Pi.
+- a vision benchmark for IRO's Pi 5, built and run on the second laptop: design (docs/superpowers/specs/2026-11-10-iro-vision-benchmark-design.md, which I approved), plan (docs/superpowers/plans/2026-11-11-iro-vision-benchmark.md), code (python -m edgewatch bench vision), results (handoff/bench/vision-bench-2026-11-12/) and a recommendation (docs/VISION_BENCH.md). I agreed the recommendation, except its emotion model, after it ran on IRO's Pi;
+- since 2026-11-14, every model file (models/: 46 files, 3.26 GB) in git through Git LFS.
 
 Other branches, in history order: main (Pi 5 + Hailo design), local-cpu, local-cpu-laya (fall detection with Laya), local-cpu-emotion (facial emotion recognition), local-cpu-emotion-fer (FER-Plus flavour), iro-autonomy-handoff (IRO autonomy), iro-vision-bench (the vision benchmark). Unless I say otherwise, work on iro-companion.
 
 Context in one paragraph: I'm building IRO, a replica of One Kind Artifact's Oka Mushroom Mori companion robot (Raspberry Pi 5 plus two ESP32 boards: wheels, head lift and turn, two round eye screens, a USB camera, two I2S mics, a speaker). Its existing teleop software is documented in handoff/assets/IRO_Architecture_pi.pdf, and that code (~/pi) is copied into iro-robot/pi_prithiveen/. We built autonomy with a manual teleop override, and IRO stays sounds-only (no speech, no conversation):
-- edgewatch's emotion profile is the eyes, with a switch between FER-Plus (light) and deepface (wider spread of emotion scores);
+- edgewatch's emotion profile is the eyes, with a switch between FER-Plus (light, the default) and deepface (wider spread of emotion scores);
 - the iro-autonomy body service owns the boards, runs fast reflexes and an arbiter, and runs a Laya decider that picks one of IRO's 25 scenes from short per-situation menus;
 - an optional ZeroClaw agent on a local Ollama model sits off the reaction path.
 
-Where I am now: I asked for an indicative benchmark of memory, latency and accuracy for the vision models that could run on IRO's Pi 5, so that we can agree which ones fit its existing architecture. This branch is only about that benchmark. It ran on a laptop and then on IRO itself, and I answered its section 7 on 2026-11-13: YuNet 0.7 (RetinaFace 0.7 as the fallback, MediaPipe dropped), opencv_threads=1, min_face_px=34, the person check in its own thread, and camera.fps=15. On 2026-11-14 I settled its emotion model as 3b: keep both FER-Plus and deepface, switchable as today, with FER-Plus the default. The RPi 5 numbers are also on a public dashboard, https://prithiveenkumaarramkumar.github.io/EdgeCNNLatency/ (repo PrithiveenKumaarRamkumar/EdgeCNNLatency). IRO has been connected since 2026-11-13: I reach it through Raspberry Pi Connect, and a machine on the same network can SSH in once I authorize its key (iro-robot/README.md). The Pi run happens there, and IRO's real camera settings can be read there. My next milestone has its branch, iro-companion: IRO as a companion that notices a person, looks toward them, responds appropriately and knows when to stay quiet. Its first work is to adopt those vision settings (docs/VISION_BENCH.md, section 6); start it only when I say so. My requests, word for word, are in handoff/requests/2026-11-10-vision-benchmark-and-roadmap.md, handoff/requests/2026-11-13-iro-connected.md and handoff/requests/2026-11-14-dashboard-and-question-3.md.
+Where we left off (2026-11-14):
+- The vision benchmark is finished and agreed. I asked for an indicative benchmark of memory, latency and accuracy for the vision models that could run on IRO's Pi 5, so we could agree which ones fit its existing architecture. It ran on a laptop and then on IRO itself (throttled: no fan, a phone charger). My answers to its section 7 are 1a, 2a, 3b:
+  - YuNet 0.7, with RetinaFace 0.7 as the fallback and MediaPipe dropped;
+  - opencv_threads=1, min_face_px=34, the person check in its own thread, and camera.fps=15;
+  - both emotion models kept, switchable as today, with FER-Plus the default. I typed 3a on 2026-11-13, then confirmed 3b on 2026-11-14.
+- IRO has been connected since 2026-11-13. I reach it through Raspberry Pi Connect, and a machine on the same network can SSH in once I authorize its key (iro-robot/README.md). IRO's real camera settings haven't been read yet; ask before opening the camera.
+- The RPi 5 numbers are on a public dashboard, https://prithiveenkumaarramkumar.github.io/EdgeCNNLatency/ (public repo PrithiveenKumaarRamkumar/EdgeCNNLatency). My Word report links to it, and handoff/report-2026-11-14/ holds both, the report in its final version.
+- The models are in git, so nothing needs retraining, converting or downloading.
+- Next: iro-companion's first work, adopting the agreed vision settings in both emotion profiles (docs/VISION_BENCH.md, section 6; handoff/README.md, "Next steps"). Start it only when I say so. The milestone for this branch is IRO as a companion that notices a person, looks toward them, responds appropriately and knows when to stay quiet. My requests, word for word, are in handoff/requests/2026-11-10-vision-benchmark-and-roadmap.md, handoff/requests/2026-11-13-iro-connected.md and handoff/requests/2026-11-14-dashboard-and-question-3.md.
 
 Please do this, in order:
 
-1. If this folder doesn't contain the repo yet, clone it. Then: git checkout iro-companion
+1. Install Git LFS (git lfs install), so the clone brings models/. If this folder doesn't contain the repo yet, clone it. Then: git checkout iro-companion. If models/ holds small text pointer files instead of the models, run git lfs pull. A full download of models/ uses about a third of GitHub's free 10 GiB of LFS downloads a month.
 2. Read, in this order:
    - handoff/README.md (the main handoff: where things stand, known issues, decisions and their reasons, measured numbers from both laptops, what is unverified, setup on a new machine, next steps, how I like to work);
    - iro-robot/README.md (my robot's own software, how to reach IRO, and my rules there);
-   - docs/VISION_BENCH.md (the benchmark's results, the recommendation and its open questions, and the Pi runbook);
+   - docs/VISION_BENCH.md (the benchmark's results, the recommendation, my answers in section 7, what iro-companion adopts in section 6, and the Pi runbook);
    - handoff/vision-bench-rulings.md (every decision Claude took on my behalf while building and running it);
    - HANDOFF.md (edgewatch itself: fall pipeline, Laya, emotion profile, the first laptop's restrictions);
    - CLAUDE.md;
@@ -28,39 +39,39 @@ Please do this, in order:
    - iro-autonomy/CLAUDE.md;
    - docs/superpowers/specs/2026-11-10-iro-vision-benchmark-design.md and the two research notes next to it, when a detail matters;
    - handoff/requests/2026-11-10-vision-benchmark-and-roadmap.md, handoff/requests/2026-11-13-iro-connected.md and handoff/requests/2026-11-14-dashboard-and-question-3.md;
+   - handoff/report-2026-11-14/README.md;
    - handoff/codex-review.md;
    - the notes in handoff/memory/ (start with MEMORY.md).
    Docs for later, when a topic comes up: docs/LOCAL.md, docs/EMOTION.md, docs/EMOTION_FER.md.
    Then save the memories that still apply into your own memory for this machine.
 3. Look at this machine: OS, CPU and GPU, RAM, free disk, Python version, whether a webcam is present, and whether PyTorch and llama.cpp binaries could run here. Tell me which of the laptops' restrictions (HANDOFF.md, handoff/memory/second-laptop.md) still apply, and what new options this machine opens, including whether Codex's sandbox can read the repo here.
-4. Set up the environment, following "Setting up the new machine" in handoff/README.md and HANDOFF.md:
+4. Set up the environment, following "Setting up the new machine" in handoff/README.md:
    - edgewatch's venv with pip install -e ".[cv,dev,local]", plus mediapipe as described;
-   - emotion install for configs/emotion.yaml and configs/emotion_fer.yaml;
-   - copy handoff/assets/ferplus_pd.onnx to models/emotion/;
-   - laya install;
    - iro-autonomy's own venv with pip install -e ".[test]".
-   Build the vision benchmark's models and data (.venv-torch, the catalog downloads, the two trainings, about 3 h) only when we need to rerun it, and ask me first. For the fall pipeline, copy handoff/assets/VisionLearning_Project.mp4 to ~/Downloads/, then run demo-set, the YOLOv8n ONNX model and the lfm25-vl-450m-ort-q4-vq8 VLM. Ask me before any single download over 2 GB, or if disk or network looks tight.
+   The models are already in models/, so skip emotion install, the FER-Plus copy and laya install unless something is missing. Rerunning the vision benchmark needs only its data (the prepare phase, about 0.5 GB); ask me first. For the fall pipeline, copy handoff/assets/VisionLearning_Project.mp4 to ~/Downloads/ and run demo-set. Ask me before any single download over 2 GB, or if disk or network looks tight.
 5. Verify, and report each result with its conditions (power, threads):
-   - edgewatch tests (python -m pytest -q; the second laptop had 256 passed, 3 skipped with the fine-tuned models built, or 254 passed, 5 skipped without them);
+   - edgewatch tests (python -m pytest -q; on 2026-11-14 the second laptop had 280 passed, 3 skipped on iro-companion with models/ in place, in 284 s on battery; the skips are the mtcnn, haar and mediapipe model checks);
    - laya check --model laya-en-fp32 --limit 3 (must print PASS);
    - iro-autonomy tests (89 must pass);
    - in iro-autonomy: python -m iro --backend sim --set 'decider.edgewatch_dir=".."' doctor (it times one Laya decision);
    - python -m iro --set 'decider.edgewatch_dir=".."' laya-bench --video ../handoff/assets/faces_test.mp4.
    Compare with both laptops' numbers in handoff/README.md.
-6. Summarize what works here. Then walk me through the recommendation in docs/VISION_BENCH.md and ask me its four questions (section 7), with the trade-offs it gives; I may change it. Record my answers in that doc. Do the fixes it lists for before the Pi run (section 5) only if I say yes, as a small reviewed change in this branch. If Codex can read the repo here, offer /codex:review --base iro-autonomy-handoff (handoff/codex-review.md). On IRO, work only in ~/pi_prithiveen and leave everything else alone (iro-robot/README.md). Wait for my go-ahead before long benchmarks or big changes.
+6. Summarize what works here. Then tell me where we left off (above), and propose iro-companion's first work as a plan I can approve: the agreed settings in both emotion profiles, the person check in its own thread, the fix to install_pi.sh's detector advice, and which OpenCV IRO runs (docs/VISION_BENCH.md, section 6). Don't start it until I say so. If Codex can read the repo here, offer /codex:review --base iro-autonomy-handoff (handoff/codex-review.md). On IRO, work only in ~/pi_prithiveen and leave everything else alone (iro-robot/README.md). Wait for my go-ahead before long benchmarks or big changes.
 
 Rules I work by:
 - Commit or push only when I ask; new directions get a new branch.
+- For the vision benchmark and the companion work, keep the remote branches up to date: commit benchmark work to iro-vision-bench, push, then merge it into iro-companion and push.
 - Measure before claiming, and record the conditions.
 - Never switch on my webcam or microphone without asking.
 - Keep arbiter.allow_agent_drive off, stop always allowed, and teleop always winning, unless I ask otherwise.
 - Keep the control API on 127.0.0.1.
 - Never put secrets in git.
-- Keep the repo private: handoff/assets holds unlicensed weights and footage of people.
+- Keep the repo private: handoff/assets and models/ hold third-party weights (some unlicensed) and footage of people.
 - Use LF line endings.
 - Don't work around security policies.
 - Ask me before any single download over 2 GB, or if disk or network looks tight.
 - Wait for my go-ahead before long benchmarks or big changes.
+- Ask multi-part decisions as numbered plain text: number the questions, letter the options, and mark your recommendation, rather than using a multiple-choice dialog. If two of my answers disagree, ask which one stands.
 - On IRO, develop only in ~/pi_prithiveen; leave ~/pi, ~/pi2, ~/robot-venv, the firmware and the services alone.
 - No git on IRO: commit and push only from the laptop's checkout of the repo.
 - When we stop, hand off through the repo: push what the next session needs, and update handoff/README.md and this file.
