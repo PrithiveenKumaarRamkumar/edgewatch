@@ -3,7 +3,9 @@
 Status: measured on 2026-11-12 on the second laptop, then argued against by a fresh reviewer, whose numbers were
 rerun before they went in here. **On 2026-11-13 it ran on IRO's own Pi 5**, thermally throttled throughout
 (section 2, "On IRO's Pi 5"). **The user agreed the recommendation on 2026-11-13** (section 7), choosing
-`camera.fps=15` for the frame rate. The next branch (`iro-companion`, IRO as a companion) adopts it.
+`camera.fps=15` for the frame rate, **except for the emotion model**: on 2026-11-14 they confirmed keeping both
+FER-Plus and deepface, switchable as today, rather than retiring deepface. The next branch (`iro-companion`, IRO as
+a companion) adopts it.
 
 Design: `docs/superpowers/specs/2026-11-10-iro-vision-benchmark-design.md`. The generated report, raw results and
 every extra check are in `handoff/bench/vision-bench-2026-11-12/` (section 8 lists the files).
@@ -350,8 +352,9 @@ faces detected at 320 px and `min_face_px` 34. CPU is a share of one core.
 
 ## 3. Recommendation (for the user to agree or change)
 
-**Agreed by the user on 2026-11-13**, with IRO's numbers in hand: items 1–4 and 6 as written, and `camera.fps=15`
-for item 5 (section 7).
+**Agreed by the user**, with IRO's numbers in hand (section 7): items 1, 2, 4 and 6 as written, and `camera.fps=15`
+for item 5 (2026-11-13). **Item 3 was not taken:** both emotion models stay, switchable as today (confirmed
+2026-11-14).
 
 1. **Face detector: YuNet at 0.7 by default. Drop MediaPipe for IRO.** RetinaFace mv1_0.25 at 0.7 was the equal
    candidate for the Pi run to settle. On IRO it costs about 1.8–1.9× YuNet's CPU per frame and skips frames at
@@ -388,6 +391,9 @@ for item 5 (section 7).
      then cannot read (48%). A wide lens needs a higher camera resolution, or face detection inside the person
      box at full resolution (an idea for the next branch).
 3. **Emotion model: keep FER-Plus (C2) and retire deepface.**
+   - **Not taken. The user chose to keep both, switchable as today** (confirmed 2026-11-14, section 7). FER-Plus
+     stays the installer's default (`IRO_EMOTION=fer`), and `IRO_EMOTION=deepface` picks deepface. The points below
+     are why FER-Plus was recommended.
    - **It is best at the decider's real gates:**
      - at 0.5, its calls are right 91% of the time on FER+ labels, 76% on FER2013's and 96% where both agree;
      - deepface's are right 55%, 60% and 71%;
@@ -610,13 +616,13 @@ its findings are fixed. Later that day the person-check rows of item 3 were adde
 ## 6. Open items
 
 - **Before the Pi run, in this branch:** the four items in section 5, done on 2026-11-13.
-- **For the next branch, `iro-companion`,** which adopts the recommendation the user agreed on 2026-11-13:
-  - switch IRO's emotion profiles to the agreed settings, all keys together:
+- **For the next branch, `iro-companion`,** which adopts what the user agreed (section 7):
+  - switch both of IRO's emotion profiles to the agreed settings, all keys together:
     - `emotion.detector=yunet` and `emotion.score_threshold=0.7`;
     - `emotion.opencv_threads=1` and `emotion.min_face_px=34`;
     - `camera.fps=15`;
-    - FER-Plus as IRO's only emotion model. The deepface profile is retired for IRO, and RetinaFace 0.7 stays the
-      fallback detector.
+    - both emotion models stay, switchable as today: FER-Plus (`configs/emotion_fer.yaml`, the installer's default)
+      and deepface (`configs/emotion.yaml`, `IRO_EMOTION=deepface`). RetinaFace 0.7 stays the fallback detector.
   - run the person check (YOLOv8n 320, twice a second) in a thread of its own, on 1 ONNX Runtime thread;
   - fix `install_pi.sh`'s MediaPipe warning and the README's `--set emotion.detector=yunet` fallback;
   - decide the OpenCV IRO runs. The benchmark measured pip's 5.0.0.93 on IRO, while the installer uses apt's
@@ -643,15 +649,21 @@ IRO's numbers are in (section 2, "On IRO's Pi 5", 2026-11-13). Questions 1–3 a
      followed that day (section 2, "On IRO's Pi 5"). Questions 1–3 are answered from that practical run, not from
      the laptop estimates.
 
-**The user's answers to questions 1–3 (2026-11-13), with IRO's numbers in hand:** "1a, 2a, 3a". Each question was
-put with three options, and the user picked the first, which was the recommendation:
+**The user's answers to questions 1–3, with IRO's numbers in hand: 1a, 2a and 3b.** Each question was put with three
+options, the first being the recommendation.
+- **2026-11-13:** the questions were first put in a multiple-choice dialog, which the user declined, so its
+  selections never reached Claude. Asked again in plain text, the user answered "1a, 2a, 3a".
+- **2026-11-14:** the user asked for the dialog's record to be added to their RPi 5 report. Its selections were
+  "YuNet 0.7 default (Recommended)", "Those + camera.fps=15 now (Recommended)" and "Keep both switchable". Asked
+  which answer to question 3 stood, the user wrote: "mismatch to settle: confirm option "Keep both switchable"".
+
 1. **a:** YuNet at 0.7 by default, RetinaFace 0.7 as the fallback, and MediaPipe dropped for IRO.
    - The others were RetinaFace 0.7 by default, or keeping MediaPipe.
 2. **a:** `opencv_threads=1`, `min_face_px=34`, the person check in a thread of its own, and **`camera.fps=15`
    now**.
    - The others were 30 fps with a detection-rate limiter in the companion branch, or 30 fps with a fan for the heat.
-3. **a:** keep FER-Plus and retire deepface.
-   - The others were keeping both switchable, or deepface by default.
+3. **b:** keep both emotion models, switchable as today: FER-Plus by default, deepface with `IRO_EMOTION=deepface`.
+   - The others were keeping FER-Plus and retiring deepface (the recommendation), or deepface by default.
 
 ## 8. Files
 
