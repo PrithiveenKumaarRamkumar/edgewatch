@@ -1,8 +1,9 @@
-# Handoff: IRO on edgewatch, state as of 2026-11-13
+# Handoff: IRO on edgewatch, state as of 2026-11-14
 
 First written on 2026-11-09, at the end of the Claude Code sessions on the first laptop. Updated on
 2026-11-11 and 2026-11-12, at the end of the sessions on the second laptop, where the vision benchmark
-was built and run. Updated again on 2026-11-13, when the user connected IRO and made this branch. Both
+was built and run. Updated again on 2026-11-13, when the user connected IRO and made this branch, and on
+2026-11-14, when they settled the benchmark's last question and published its RPi 5 dashboard. Both
 laptops were Surface Laptop 3s running Windows 11, and neither should be assumed available. Everything
 needed from them is in this branch, `iro-companion`, or named below with how to get it again.
 
@@ -16,7 +17,7 @@ Read in this order:
    decider, install on the Pi, verified vs not);
 5. the two `CLAUDE.md` files (repo root and `iro-autonomy/`);
 6. **the vision benchmark's results and recommendation,
-   [`../docs/VISION_BENCH.md`](../docs/VISION_BENCH.md)**, which wait for the user's consensus (its section 7);
+   [`../docs/VISION_BENCH.md`](../docs/VISION_BENCH.md)**, with the user's answers in its section 7;
 7. the vision-benchmark design,
    [`../docs/superpowers/specs/2026-11-10-iro-vision-benchmark-design.md`](../docs/superpowers/specs/2026-11-10-iro-vision-benchmark-design.md),
    its plan,
@@ -24,13 +25,25 @@ Read in this order:
    and the user's own words behind it,
    [`requests/2026-11-10-vision-benchmark-and-roadmap.md`](requests/2026-11-10-vision-benchmark-and-roadmap.md),
    and what they asked when IRO was connected,
-   [`requests/2026-11-13-iro-connected.md`](requests/2026-11-13-iro-connected.md);
+   [`requests/2026-11-13-iro-connected.md`](requests/2026-11-13-iro-connected.md), and on 2026-11-14,
+   [`requests/2026-11-14-dashboard-and-question-3.md`](requests/2026-11-14-dashboard-and-question-3.md);
 8. [`vision-bench-rulings.md`](vision-bench-rulings.md): every decision Claude took on the user's behalf
    while building and running it;
 9. [`codex-review.md`](codex-review.md) and the notes in [`memory/`](memory/).
 
-## Where things stand (2026-11-13)
+## Where things stand (2026-11-14)
 
+- **Question 3 is settled, and the RPi 5 numbers are on a public page (2026-11-14).**
+  - **Both emotion models stay, switchable as today** (question 3: 3b, not 3a). FER-Plus stays the
+    installer's default, `IRO_EMOTION=deepface` picks deepface, and the agreed detector and pipeline
+    settings go into both profiles. The user's typed answer on 2026-11-13 was 3a, but the
+    multiple-choice dialog they had declined said "Keep both switchable", and they confirmed that
+    ([`requests/2026-11-14-dashboard-and-question-3.md`](requests/2026-11-14-dashboard-and-question-3.md)).
+  - **The public dashboard:** https://prithiveenkumaarramkumar.github.io/EdgeCNNLatency/, served by
+    GitHub Pages from the public repo `PrithiveenKumaarRamkumar/EdgeCNNLatency` (`main`, `index.html`).
+    The user made it and a Word report from IRO's numbers; both files stay on their machine, outside
+    this repo. Claude published the page unchanged and linked it from the report. Commit there under
+    the GitHub noreply address, since that repo is public.
 - **IRO is connected, and this branch exists (2026-11-13).**
   - **This branch, `iro-companion`,** is the user's branch for developing IRO as a companion, made from
     `iro-vision-bench` at their request. Its first commit adds IRO's own software untouched, with this
@@ -61,15 +74,15 @@ Read in this order:
       2.4 GHz, and 82% of the run read 84 °C or more. No under-voltage was flagged.
     - **Fitting a fan and the official 27 W supply** would make IRO faster. The section 3 choices don't
       depend on it.
-- **The vision benchmark is done, and the user agreed its recommendation on 2026-11-13.**
+- **The vision benchmark is done, and the user agreed its recommendation, except its emotion model.**
   - **What the user asked for:** an indicative benchmark of memory, latency and accuracy for the
     vision models that could run on IRO's Pi 5, then an agreed choice of the models that fit its
     existing architecture. In their words, this branch is only about benchmarking vision models for
     facial emotion recognition.
   - **The next milestone's branch now exists:** `iro-companion`, this branch, for IRO as a companion
     that notices a person, looks toward them, responds appropriately and knows when to stay quiet. The
-    user made it on 2026-11-13, before the consensus; adopting the agreed vision settings still waits for
-    the consensus. Their roadmap is in `requests/`.
+    user made it on 2026-11-13, before the consensus; adopting the agreed vision settings waits for the
+    user's go-ahead. Their roadmap is in `requests/`.
   - **The results and the proposal:** [`docs/VISION_BENCH.md`](../docs/VISION_BENCH.md). Its section 7
     asks the user four questions:
     1. YuNet at 0.7 by default, with RetinaFace at 0.7 as an equal candidate the Pi run settles, and
@@ -79,11 +92,12 @@ Read in this order:
     3. Keep FER-Plus and retire deepface?
     4. Do the fixes listed before the Pi run in this branch now?
     **Question 4 is answered:** yes (2026-11-12), and its fixes were made on 2026-11-13. **Questions
-    1–3 were answered on 2026-11-13, with IRO's numbers in hand: "1a, 2a, 3a"**, the recommendation
-    each time (section 7 has the options as they were put):
+    1–3 are answered 1a, 2a and 3b, with IRO's numbers in hand** (section 7 has the options as they
+    were put, and how the answers came):
     - YuNet 0.7, with RetinaFace 0.7 as the fallback and MediaPipe dropped;
     - `opencv_threads=1`, `min_face_px=34`, the person check in its own thread, and `camera.fps=15`;
-    - FER-Plus only, with deepface retired for IRO.
+    - both emotion models kept, switchable as today, rather than the recommended FER-Plus only
+      (settled on 2026-11-14).
   - **What IRO's run says** (section 2, "On IRO's Pi 5"):
     - in real time at 30 fps on 1 OpenCV thread, YuNet 0.7 + FER-Plus takes about half a core and skips
       no frames;
@@ -230,7 +244,8 @@ operator ─► python -m iro teleop: always wins
 8. **Both emotion models stay, with a switch.** The user observed that deepface gives the better
    spread of emotion scores, while FER-Plus is lighter and more edge-efficient. The robot uses
    `IRO_EMOTION_CONFIG` (installer: `IRO_EMOTION=fer|deepface`, default fer). The benchmark is
-   `python -m iro laya-bench --emotion deepface|fer|both`.
+   `python -m iro laya-bench --emotion deepface|fer|both`. On 2026-11-14 the user confirmed this again,
+   over the vision benchmark's advice to retire deepface (question 3 in `docs/VISION_BENCH.md`, section 7).
 9. **On a real clip, Laya's "confidence" (1 - normalized entropy) gated almost everything.** So the
    gate became the top probability (at least 45%). When Laya is unsure or fails, IRO plays the
    reflex table's scene (sad → comfort, an arrival → hello), so it never does worse than the table.
@@ -483,7 +498,8 @@ python -m venv .venv-torch && .venv-torch/bin/python -m pip install torch torchv
        320 px, RetinaFace clearly ahead on turned faces only at 640 px;
      - real-time rows with question 2's settings in full, the person check included on 1 thread
        (section 5).
-   - The Pi run is done (2026-11-13), and the user answered questions 1–3 that day (section 7).
+   - The Pi run is done (2026-11-13), and the user answered questions 1–3 that day, settling question 3
+     as 3b on 2026-11-14 (section 7).
    - Commit only when asked.
    - If Codex can read the repo on the new machine, run `/codex:review --base iro-autonomy-handoff`
      (`codex-review.md`).
@@ -499,10 +515,10 @@ python -m venv .venv-torch && .venv-torch/bin/python -m pip install torch torchv
      `iro-vision-bench`, push, then merge it into this branch and push.
 4. **The milestone branch is this one, `iro-companion`** (made 2026-11-13), for IRO as a companion (the
    user's roadmap is in `requests/`).
-   - **Its first work:** adopt the agreed vision settings, all keys together (section 6 of
-     `docs/VISION_BENCH.md`). That means `camera.fps=15`, putting the person check in its own thread,
-     fixing `install_pi.sh`'s detector advice, and deciding the OpenCV IRO runs. Ask the user before
-     starting it.
+   - **Its first work:** adopt the agreed vision settings, all keys together, in both emotion profiles
+     (section 6 of `docs/VISION_BENCH.md`; both models stay). That means `camera.fps=15`, putting the
+     person check in its own thread, fixing `install_pi.sh`'s detector advice, and deciding the OpenCV
+     IRO runs. Ask the user before starting it.
    - A detection-rate limiter is optional for later; the user chose `camera.fps=15` instead.
    - Much of the roadmap's steps 1, 3 and 4 already exists in `iro-autonomy/`, unverified on the
      robot; its safety step (2) and mobility step (6) do not.

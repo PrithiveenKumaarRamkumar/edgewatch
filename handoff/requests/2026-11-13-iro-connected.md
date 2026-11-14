@@ -50,3 +50,7 @@ On the second laptop, after the vision benchmark's fixes for the Pi run were com
     1a: YuNet 0.7 by default, RetinaFace 0.7 as the fallback, MediaPipe dropped. 2a: `opencv_threads=1`,
     `min_face_px=34`, the person check in a thread of its own, and `camera.fps=15` now. 3a: keep FER-Plus and retire
     deepface.
+
+    **Question 3 changed on 2026-11-14 to 3b,** keeping both emotion models, switchable as today. The declined
+    dialog had selected "Keep both switchable", and the user confirmed it: see
+    [`2026-11-14-dashboard-and-question-3.md`](2026-11-14-dashboard-and-question-3.md).

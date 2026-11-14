@@ -20,12 +20,14 @@ made, next steps. The numbers are in `docs/LOCAL.md`.
         `src/edgewatch/bench/vision*.py` and `src/edgewatch/emotion/`);
       - the results (`handoff/bench/vision-bench-2026-11-12/`) and the recommendation
         (`docs/VISION_BENCH.md`).
-      - **The user agreed the recommendation on 2026-11-13** (its section 7: "1a, 2a, 3a"), after the
-        benchmark ran on IRO itself, throttled with no fan (section 2, "On IRO's Pi 5";
+      - **The user agreed the recommendation, except its emotion model** (its section 7: 1a, 2a, 3b), after
+        the benchmark ran on IRO itself, throttled with no fan (section 2, "On IRO's Pi 5";
         `handoff/bench/vision-bench-2026-11-12/pi-2026-11-13/`). What they agreed:
         - YuNet 0.7, with RetinaFace 0.7 as the fallback and MediaPipe dropped;
         - `opencv_threads=1`, `min_face_px=34`, the person check in its own thread, `camera.fps=15`;
-        - FER-Plus only.
+        - both emotion models kept, switchable as today: FER-Plus by default, deepface with
+          `IRO_EMOTION=deepface`. Their typed answer on 2026-11-13 was 3a, which retired deepface; on
+          2026-11-14 they confirmed 3b instead.
         Section 6 lists what `iro-companion` adopts. Ask before starting it.
     - **The second laptop's handoff:** `handoff/README.md` (read it first) and `prompt.txt`.
   - `iro-autonomy-handoff`: everything below plus the IRO robot's autonomy (`iro-autonomy/`, its
