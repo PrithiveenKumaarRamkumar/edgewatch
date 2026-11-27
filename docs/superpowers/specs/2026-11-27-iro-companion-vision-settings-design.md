@@ -1,8 +1,8 @@
 # IRO companion, first work: the agreed vision settings (design)
 
-**Status:** draft for the user's approval (2026-11-27). The user chose the approaches on 2026-11-27: answers 2a, 3a, 4a, 5a, 6a
-and 7a, plus 1b (the work stays in this machine's temporary Windows profile). Nothing is built until the user
-approves this document. The step-by-step plan is then written from it.
+**Status:** approved by the user on 2026-11-27, with answer 1a to the open question. They chose the approaches the same
+day: answers 2a, 3a, 4a, 5a, 6a and 7a, plus 1b (the work stays in this machine's temporary Windows profile). The
+step-by-step plan is written from this document. Building starts only on the user's go-ahead.
 
 ## Why
 
@@ -84,8 +84,9 @@ visible.
   measured numbers in their docs.
 - **The vision benchmark's code and results stay untouched.** They record what was measured, and benchmark work belongs on
   `iro-vision-bench`.
-  - One exception, waiting on the user's answer (see "Open question"): the benchmark test that ties `IRO_SETTINGS` to the
-    service's `--set` list.
+  - One exception, the user's answer 1a (see "Open question, answered"): the benchmark test that ties `IRO_SETTINGS` to
+    the service's `--set` list is frozen on `iro-vision-bench`, pushed and merged into `iro-companion` before the unit
+    changes.
   - `docs/VISION_BENCH.md` stays unchanged as the benchmark's record. The adoption is recorded in `handoff/README.md` and
     the emotion docs instead.
 - **Nothing on IRO:** no install, no copy, no camera opened, no run. That is a separate step. It needs the user's OK, this
@@ -242,25 +243,35 @@ The score stays 0.7.
   - apt installs `python3-venv` only, no longer `python3-opencv`.
   - pip installs `edgewatch[local]` with `opencv-python-headless==5.0.0.93`, `onnxruntime==1.31.1` and `numpy==2.5.4`.
   - No MediaPipe, and none of the four extra packages it needs. The `--set emotion.detector=yunet` advice goes.
-  - **An existing `iro.env` must name an IRO profile before the new units go in.**
+  - **An existing `iro.env` must name an IRO profile before the installer changes anything.**
     - If `IRO_EMOTION_CONFIG` still names `configs/emotion_fer.yaml` or `configs/emotion.yaml`, the installer stops before
-      the systemd step. It prints the one-line fix, `configs/iro_fer.yaml` or `configs/iro_deepface.yaml`, which keeps the
+      its first step. It prints the one-line fix, `configs/iro_fer.yaml` or `configs/iro_deepface.yaml`, which keeps the
       classifier chosen.
     - It does the same for any other value that isn't an IRO profile.
     - It keeps its contract of never overwriting an existing config. Without the guard, a re-run would run a laptop
       profile on IRO, with voice on and the heavier settings.
     - The check lives in a small helper that a test runs with bash against both legacy values, an IRO value and a custom
       value.
-  - **It checks the model files and warns** when one is missing or is a Git LFS pointer (a short text file that begins
-    `version https://git-lfs`):
-    - `models/emotion/face_detection_yunet_2023mar.onnx`;
-    - `models/emotion/ferplus_pd.onnx` (for `fer`);
-    - `models/yolo/yolov8n_320.onnx`.
+  - **One profile decides everything.** The installer resolves the profile before it installs anything:
+    - the IRO profile `iro.env` names, if it names one;
+    - otherwise the one `IRO_EMOTION` picks, `fer` by default.
 
-    The warning says to copy them from the laptop, since IRO has no git and models/ comes through Git LFS.
+    It stops if `IRO_EMOTION` is given and contradicts `iro.env`. That one profile decides the model downloads, the model
+    check, `emotion verify` and the `iro.env` line. So a re-run of a deepface install stays deepface.
+  - **It checks the model files** for being missing or a Git LFS pointer (a short text file that begins
+    `version https://git-lfs`). The person model only warns, since its worker runs without it.
+    - The face pipeline's own models stop the install before any unit is written:
+      - `models/emotion/face_detection_yunet_2023mar.onnx`;
+      - `models/emotion/ferplus_pd.onnx` (for `fer`) or `models/emotion/facial_expression_model_weights.onnx` (for
+        `deepface`).
+    - The person model, `models/yolo/yolov8n_320.onnx`, only warns.
+    - The message says to copy the files from the laptop, since IRO has no git and models/ comes through Git LFS.
+  - **Then `python -m edgewatch --config <profile> emotion verify`** loads the face detector and the emotion model and
+    runs each once on a blank frame, so a corrupt copy also stops the install. This is a new, small edgewatch action.
   - A FER install made earlier keeps its unused MediaPipe; nothing removes it.
 - **`src/iro/laya_bench.py`** uses the IRO profiles, and the `laya-bench` help in `src/iro/__main__.py` says so.
 - **`src/iro/doctor.py`:** its eyes section prints the vision settings and the person check's state, read from `/state`.
+  Just after startup, before the first result, it says the check is "waiting for its first result".
 - **`README.md`:** the emotion section, the install section and the MediaPipe/YuNet advice under "Not verified yet" are
   rewritten for the IRO profiles.
 - **Tests:**
@@ -328,8 +339,16 @@ The score stays 0.7.
   - [high] A re-run installer with an old `iro.env` would run a laptop profile with voice on. Now handled by the guard.
   - [high] An invalid model file would stop the pipeline from starting. Now caught inside the worker.
   - [medium] The measurements can't show live timing. Now stated, with a later IRO acceptance run.
+- **Codex's adversarial review of the plan (2026-11-27).** It returned "needs-attention" with six findings. Claude checked
+  each, and the plan and this design now cover all six:
+  - the `iro.env` guard runs before the installer changes anything;
+  - one profile decides the downloads, the model check and the service;
+  - a missing or pointer face model stops the install, followed by `emotion verify`;
+  - the camera cap also keeps a minimum gap since its last delivery, so two buffered frames can't go out at once;
+  - the doctor reports a person check that is still waiting for its first result;
+  - the shutdown test proves a bounded join.
 
-## Open question (the user's to answer)
+## Open question, answered: 1a (2026-11-27)
 
 **The benchmark test that ties its settings to the service.** `tests/test_vision_e2e.py:109-113` checks that the
 benchmark's `IRO_SETTINGS` (`src/edgewatch/bench/vision_e2e.py:18-22`: camera 30 fps, 2 OpenCV threads) equal the
