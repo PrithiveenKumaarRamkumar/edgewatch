@@ -106,11 +106,17 @@ def test_run_pipeline_in_real_time_plays_the_clip_at_its_pace_with_the_given_thr
     assert (r["realtime"], r["opencv_threads"], r["min_face_px"]) == (False, 2, 40)   # IRO's 2 threads, the config's 40
 
 
-def test_iro_settings_are_the_camera_services_overrides():
-    import re
+# The camera service's --set list when the benchmark ran on IRO (2026-11-13). IRO's service now takes its settings from
+# configs/iro_*.yaml (branch iro-companion); the benchmark keeps measuring these, so a rerun compares with 2026-11-13.
+IRO_SETTINGS_2026_11_13 = [
+    "camera.width=640", "camera.height=480", "camera.fps=30",
+    "emotion.detect_max_side=320", "emotion.opencv_threads=2", "emotion.classify_fps=8",
+    "incident.voice.enabled=false", "stream.fps=10", "stream.max_side=800",
+]
 
-    unit = (ROOT / "iro-autonomy" / "systemd" / "iro-perception.service").read_text(encoding="utf-8")
-    assert sorted(vision_e2e.IRO_SETTINGS) == sorted(re.findall(r"--set (\S+)", unit))
+
+def test_iro_settings_are_the_service_overrides_the_benchmark_measured():
+    assert sorted(vision_e2e.IRO_SETTINGS) == sorted(IRO_SETTINGS_2026_11_13)
 
 
 def test_make_clip_640x480_crops_to_4_3(tmp_path):
