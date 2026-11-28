@@ -1,0 +1,103 @@
+{
+  "versions": {
+    "python": "3.14.10",
+    "onnxruntime": "1.31.1",
+    "cv2": "5.0.0",
+    "numpy": "2.5.4"
+  },
+  "power_plan": "Power Scheme GUID: 381b4222-f694-41f0-9685-ff5bb260df2e  (Balanced)",
+  "rows": [
+    {
+      "profile": "iro_fer",
+      "clip": "faces",
+      "frames": 435,
+      "dropped": 0,
+      "camera_frames": 435,
+      "cpu_s": 16.55,
+      "wall_s": 28.98,
+      "cpu_pct_of_core": 57.1,
+      "cpu_ms_per_camera_frame": 38.04,
+      "person_calls": 55,
+      "person_ms_p50": 72.005599969998,
+      "conditions_before": {
+        "power_plugged": true,
+        "battery_percent": 100,
+        "other_cpu_percent_3s": 11.9,
+        "ram_available_gb": 7.89,
+        "background_rss_gb": {
+          "msedge": 1.0,
+          "chrome": 1.08
+        }
+      }
+    },
+    {
+      "profile": "iro_fer",
+      "clip": "eldercare_15fps",
+      "frames": 991,
+      "dropped": 0,
+      "camera_frames": 991,
+      "cpu_s": 27.41,
+      "wall_s": 66.06,
+      "cpu_pct_of_core": 41.5,
+      "cpu_ms_per_camera_frame": 27.66,
+      "person_calls": 124,
+      "person_ms_p50": 55.428249994292855,
+      "conditions_before": {
+        "power_plugged": true,
+        "battery_percent": 100,
+        "other_cpu_percent_3s": 8.1,
+        "ram_available_gb": 7.84,
+        "background_rss_gb": {
+          "msedge": 1.0,
+          "chrome": 1.08
+        }
+      }
+    },
+    {
+      "profile": "iro_deepface",
+      "clip": "faces",
+      "frames": 435,
+      "dropped": 0,
+      "camera_frames": 435,
+      "cpu_s": 14.7,
+      "wall_s": 28.99,
+      "cpu_pct_of_core": 50.7,
+      "cpu_ms_per_camera_frame": 33.8,
+      "person_calls": 55,
+      "person_ms_p50": 51.77740007638931,
+      "conditions_before": {
+        "power_plugged": true,
+        "battery_percent": 100,
+        "other_cpu_percent_3s": 20.6,
+        "ram_available_gb": 7.88,
+        "background_rss_gb": {
+          "msedge": 1.0,
+          "chrome": 1.08
+        }
+      }
+    },
+    {
+      "profile": "iro_deepface",
+      "clip": "eldercare_15fps",
+      "frames": 991,
+      "dropped": 0,
+      "camera_frames": 991,
+      "cpu_s": 26.62,
+      "wall_s": 66.04,
+      "cpu_pct_of_core": 40.3,
+      "cpu_ms_per_camera_frame": 26.87,
+      "person_calls": 124,
+      "person_ms_p50": 60.82719995174557,
+      "conditions_before": {
+        "power_plugged": true,
+        "battery_percent": 100,
+        "other_cpu_percent_3s": 20.6,
+        "ram_available_gb": 7.97,
+        "background_rss_gb": {
+          "msedge": 1.0,
+          "chrome": 1.08
+        }
+      }
+    }
+  ]
+}
