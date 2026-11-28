@@ -26,6 +26,7 @@ from ..events import Event
 from ..util import JsonlWriter, RateMeter, encode_jpeg, resize_max_side, summarize
 from .classifier import EMOTIONS, NEGATIVE, make_classifier
 from .faces import face_crop, make_detector
+from .person import PersonCheck
 from .tracking import FaceTracker
 
 # BGR colours per emotion for the stream overlay (the dashboard uses the same hues)
@@ -102,6 +103,9 @@ class EmotionPipeline:
             from .structure import StructureView
 
             self.structure = StructureView(scfg, self.models_dir, self.stream_max_side)
+        pcfg = ecfg.get("person_check") or {}
+        self.person = (PersonCheck(pcfg, settings.path(pcfg.get("model", "models/yolo/yolov8n_320.onnx")))
+                       if pcfg.get("enabled") else None)
 
     # ------------------------------------------------------------ main loop
     def run(self, max_seconds: float | None = None) -> dict:
@@ -121,6 +125,8 @@ class EmotionPipeline:
                 self.detector.close()
             if self.structure:
                 self.structure.close()
+            if self.person:
+                self.person.close()
             if self.describer:
                 self.describer.close()
             for w in self.logs.values():
@@ -137,6 +143,8 @@ class EmotionPipeline:
         self._latest_img = img
         if self.structure:  # its own thread; it takes the newest frame when it is free
             self.structure.submit(img, t)
+        if self.person:  # its own thread; the frame is never modified after this
+            self.person.submit(img, t)
         t0 = time.perf_counter()
         faces = [f for f in self.detector.detect(img) if min(f.box[2], f.box[3]) >= self.min_face_px]
         self.det_ms.append((time.perf_counter() - t0) * 1e3)
@@ -167,8 +175,11 @@ class EmotionPipeline:
                                                  "probs": {k: round(float(p), 4) for k, p in zip(self.tracker.labels, tr.probs)}})
         if t - self._last_perf >= 5.0:
             self._last_perf = t
-            self.logs["perf"].write({"t": round(t, 1), "fps": round(self.fps.rate(), 2), "det_ms": summarize(list(self.det_ms)),
-                                     "emo_ms": summarize(list(self.emo_ms)), "faces": len(self.tracker.visible(t))})
+            row = {"t": round(t, 1), "fps": round(self.fps.rate(), 2), "det_ms": summarize(list(self.det_ms)),
+                   "emo_ms": summarize(list(self.emo_ms)), "faces": len(self.tracker.visible(t))}
+            if self.person:
+                row["person_ms"] = summarize(list(self.person.ms))
+            self.logs["perf"].write(row)
         if self.describer:
             self.describer.maybe_periodic(t)
         if t - self._last_stream >= self.stream_period:
@@ -265,10 +276,15 @@ class EmotionPipeline:
                 "events": list(self.recent_events), "prompts": list(self.prompts),
                 "description": self.describer.last if self.describer else None,
                 "structure": self.structure.state() if self.structure else None,
+                "person": self.person.state(t) if self.person else None,
+                "capped": getattr(self.camera, "capped", 0),
                 "emotions": list(self.tracker.labels), "negative": list(self.tracker.negative),
                 "settings": {"smoothing_s": self.tracker.smoothing_s, "hold_s": self.tracker.hold_s,
                              "checkin_after_s": self.tracker.checkin_after_s, "classify_fps": round(1 / self.cls_period, 1),
-                             "timeline_s": self.timeline_s}}
+                             "timeline_s": self.timeline_s, "score_threshold": self.ecfg.get("score_threshold"),
+                             "min_face_px": self.min_face_px, "opencv_threads": self.ecfg.get("opencv_threads", "auto"),
+                             "camera_fps": (self.settings.pipeline.get("camera") or {}).get("fps"),
+                             "enforce_fps": bool((self.settings.pipeline.get("camera") or {}).get("enforce_fps", False))}}
 
     def status(self) -> dict:
         st = self.state()
@@ -285,7 +301,9 @@ class EmotionPipeline:
                 "events": dict(self.counts), "detector": self.detector.name, "classifier": self.model.name,
                 "detector_ms": summarize(list(self.det_ms)), "emotion_ms": summarize(list(self.emo_ms)),
                 "dropped_frames": getattr(self.camera, "dropped", 0),
-                "descriptions": self.describer.n if self.describer else None}
+                "descriptions": self.describer.n if self.describer else None,
+                "person_calls": self.person.calls if self.person else 0,
+                "person_ms": summarize(list(self.person.ms)) if self.person else None}
 
     def stop(self) -> None:
         self._stop.set()

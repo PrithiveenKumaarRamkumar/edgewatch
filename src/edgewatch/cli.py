@@ -316,6 +316,12 @@ def cmd_emotion(args) -> int:
                   states_every_s=args.states)
         print((out / "report.md").read_text(encoding="utf-8"))
         return 0
+    if args.action == "verify":
+        from .emotion.verify import verify_models
+
+        ok, lines = verify_models(s)
+        print("\n".join(lines))
+        return 0 if ok else 1
     if args.action == "check":
         from .emotion.check import compare
 
@@ -454,7 +460,7 @@ def main(argv=None) -> int:
     p.set_defaults(fn=cmd_laya)
 
     p = sub.add_parser("emotion", help="facial emotion recognition on a camera, streamed (configs/emotion.yaml)")
-    p.add_argument("action", choices=["install", "run", "check", "record", "bench"])
+    p.add_argument("action", choices=["install", "run", "check", "verify", "record", "bench"])
     p.add_argument("--catalog", action="store_true",
                    help="install: fetch every catalog model (detectors, classifiers, porting sources), verified by sha256")
     p.add_argument("--configs", nargs="*", help="bench: configs to compare (default emotion.yaml and emotion_fer.yaml)")

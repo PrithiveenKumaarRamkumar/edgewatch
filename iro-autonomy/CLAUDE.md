@@ -1,6 +1,6 @@
 # iro-autonomy: notes for Claude Code
 
-This folder lives inside the edgewatch repo, on branch `iro-autonomy-handoff`. Start from
+This folder lives inside the edgewatch repo, on branch `iro-companion`. Start from
 `../handoff/README.md`, which records the state when work moved off the first laptop (2026-11-09).
 Paths below that name C:\Users\ramkumar.pri are from that laptop, which is no longer available.
 
@@ -28,9 +28,10 @@ README.md has the process map, rules and what is verified.
   github.com/zeroclaw-labs/zeroclaw at commit a0c90482e (docs/book/src: channels/webhook.md,
   tools/mcp.md, security/autonomy.md). ZeroClaw's binaries couldn't run on the first laptop
   (application control), so it is untested at runtime.
-- **edgewatch** (the parent folder: this repo, branch iro-autonomy-handoff) runs the eyes, with either
-  emotion model (`IRO_EMOTION_CONFIG`: `configs/emotion_fer.yaml` or `configs/emotion.yaml`) and
-  `--set` overrides in `systemd/iro-perception.service`. Its venv also runs Laya for the decider
+- **edgewatch** (the parent folder: this repo, branch iro-companion) runs the eyes, with either
+  emotion model (`IRO_EMOTION_CONFIG`: `configs/iro_fer.yaml`, the default, or `configs/iro_deepface.yaml`).
+  IRO's vision settings live in those two profiles, not in `--set` overrides in
+  `systemd/iro-perception.service`, which passes none. Its venv also runs Laya for the decider
   (`laya_worker.py`). The one edgewatch change for IRO is `emotion bench --states`, used by
   `python -m iro laya-bench`.
 - **The decider** (`decider.py`): zero-shot Laya is a poor 25-way chooser (it matches words), so it

@@ -1,0 +1,8 @@
+# IRO's vision profile, FER-Plus emotion model: iro_deepface.yaml with the emotion model swapped.
+# YuNet replaces MediaPipe here: MediaPipe's BlazeFace only finds faces within about 1 m, which is
+# too short for IRO. configs/emotion_fer.yaml keeps MediaPipe for the laptop.
+base: iro_deepface.yaml
+
+emotion:
+  backend: ferplus
+  ferplus_model: models/emotion/ferplus_pd.onnx

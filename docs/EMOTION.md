@@ -15,6 +15,11 @@ raw label in an OpenCV window. edgewatch adds face tracks, smoothing, events, ch
 web dashboard and an optional vision-language description. It also runs on a locked-down Windows laptop
 without TensorFlow.
 
+**On IRO,** `configs/iro_deepface.yaml` holds the settings agreed for the robot: YuNet at 0.7, detection at
+320 px, 1 OpenCV thread, faces from 34 px, 15 fps, the person check on and voice off. They differ from this
+profile because the camera, detector and thread settings were chosen by the Pi benchmark, not the laptop.
+See [VISION_BENCH.md](VISION_BENCH.md).
+
 ```powershell
 git checkout local-cpu-emotion
 .\.venv\Scripts\python -m pip install -e ".[cv,dev,local]"

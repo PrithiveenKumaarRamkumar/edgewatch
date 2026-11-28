@@ -68,8 +68,8 @@ def main(argv: list[str] | None = None) -> int:
     p = sub.add_parser("laya-bench", help="Laya's scene choices on each emotion model, same clip")
     p.add_argument("--video", help="a clip with faces (python -m edgewatch emotion record ...)")
     p.add_argument("--emotion", choices=["deepface", "fer", "both"], default="both",
-                   help="deepface: YuNet + deepface (configs/emotion.yaml); fer: MediaPipe + FER-Plus "
-                        "(configs/emotion_fer.yaml); both (default)")
+                   help="deepface: YuNet 0.7 + deepface (configs/iro_deepface.yaml); fer: YuNet 0.7 + FER-Plus "
+                        "(configs/iro_fer.yaml); both (default)")
     p.add_argument("--states", action="append", default=[], metavar="MODEL=PATH",
                    help="replay saved states instead of running edgewatch (repeatable)")
     p.add_argument("--every", type=float, default=0.2, help="seconds between saved states (default 0.2)")

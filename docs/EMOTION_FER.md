@@ -5,7 +5,7 @@ smoothing, events, check-ins and dashboard are the same; the two models are swap
 
 | | `configs/emotion.yaml` | `configs/emotion_fer.yaml` |
 |---|---|---|
-| Face detector | YuNet (OpenCV) | **MediaPipe Face Detector** (BlazeFace short range, faces within ~2 m) |
+| Face detector | YuNet (OpenCV) | **MediaPipe Face Detector** (BlazeFace short range), faces within about 1 m (measured, [VISION_BENCH.md](VISION_BENCH.md)) |
 | Emotion model | deepface (FER-2013, 7 emotions, ~1.5M parameters) | **vicksam/fer-model** (FER-Plus, 8 emotions with contempt, 0.17M parameters) |
 | Runtime | ONNX Runtime | ONNX Runtime (MediaPipe runs BlazeFace itself) |
 
@@ -13,6 +13,11 @@ The FER model is the user's checkout at `~/custom-emotion-model/fer-model`
 ([vicksam/fer-model](https://github.com/vicksam/fer-model)). Its author reports 87.7% accuracy on
 FER-Plus with probability-distribution labels, against deepface-class models trained on the noisier
 FER-2013 labels.
+
+**On IRO,** `configs/iro_fer.yaml` holds the settings agreed for the robot. It uses YuNet instead of
+MediaPipe, which only finds faces within about 1 m, and the same camera, detector and thread settings as
+`configs/iro_deepface.yaml`. They differ from the laptop profile because the Pi benchmark chose them.
+See [VISION_BENCH.md](VISION_BENCH.md).
 
 ```powershell
 git checkout local-cpu-emotion-fer

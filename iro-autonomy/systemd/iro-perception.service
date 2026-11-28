@@ -1,8 +1,8 @@
-# IRO's eyes: edgewatch's facial emotion profile (branch local-cpu-emotion-fer). It owns the camera, so
+# IRO's eyes: edgewatch's facial emotion profile (branch iro-companion). It owns the camera, so
 # camera/live_view.py must not run; its dashboard at http://127.0.0.1:8765/ replaces the old feed.
 # Rendered into ~/.config/systemd/user/ by scripts/install_pi.sh (@...@ placeholders).
-# The emotion model is IRO_EMOTION_CONFIG in iro.env: configs/emotion_fer.yaml (MediaPipe + FER-Plus)
-# or configs/emotion.yaml (YuNet + deepface). Switch: edit iro.env, systemctl --user restart iro-perception.
+# Every setting lives in the profile IRO_EMOTION_CONFIG names in iro.env: configs/iro_fer.yaml (FER-Plus,
+# the default) or configs/iro_deepface.yaml. Switch: edit iro.env, systemctl --user restart iro-perception.
 [Unit]
 Description=IRO eyes: edgewatch facial emotion recognition (owns the camera)
 
@@ -11,13 +11,7 @@ Type=simple
 WorkingDirectory=@EDGEWATCH@
 EnvironmentFile=%h/.config/iro/iro.env
 Environment=PYTHONUNBUFFERED=1
-# 640x480 keeps the stream unscaled (max_side 800), so IRO reads the true picture size from
-# /frame.jpg. The detector at 320 px and 2 OpenCV threads leave cores for Vosk and Laya.
-ExecStart=@EDGEWATCH@/.venv/bin/python -m edgewatch --config ${IRO_EMOTION_CONFIG} \
-    --set camera.width=640 --set camera.height=480 --set camera.fps=30 \
-    --set emotion.detect_max_side=320 --set emotion.opencv_threads=2 --set emotion.classify_fps=8 \
-    --set incident.voice.enabled=false --set stream.fps=10 --set stream.max_side=800 \
-    emotion run --source ${IRO_CAMERA}
+ExecStart=@EDGEWATCH@/.venv/bin/python -m edgewatch --config ${IRO_EMOTION_CONFIG} emotion run --source ${IRO_CAMERA}
 Restart=always
 RestartSec=3
 

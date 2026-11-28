@@ -1,0 +1,38 @@
+# IRO's vision profile, deepface emotion model: the settings agreed after the Pi benchmark
+# (docs/VISION_BENCH.md, sections 3, 6 and 7: decisions 1a, 2a, 3b). configs/iro_fer.yaml builds on
+# this file and swaps in the FER-Plus model. The API keys (host, port) come from emotion.yaml.
+#
+# Fallback if YuNet misses faces on the robot's camera: RetinaFace. First install its model with
+# `python -m edgewatch emotion install --catalog`, or copy models/emotion/retinaface_mv1_0.25.onnx from the
+# laptop. Then `systemctl --user edit iro-perception` and, in that drop-in, repeat ExecStart (after an empty
+# `ExecStart=`) with these two before `emotion run`:
+#   --set emotion.detector=retinaface --set emotion.detector_threads=1
+base: emotion.yaml
+
+camera:
+  width: 640                         # the robot's camera, not the laptop's 1280x720
+  height: 480
+  fps: 15
+  enforce_fps: true                  # cap a live camera at fps; it may deliver more and cost CPU
+
+emotion:
+  detector: yunet
+  score_threshold: 0.7               # 0.9 (emotion.yaml) missed 53% of clean faces of 20 px or more
+  detect_max_side: 320               # at 640 with a wide lens, YuNet finds 17-px faces the classifier can't read
+  opencv_threads: 1                  # on IRO, 21-28% less CPU than 2 threads, with no frames skipped
+  min_face_px: 34                    # smallest face read (emotion.yaml: 40)
+  classify_fps: 8                    # per face, down from 15
+  person_check:                      # is anyone in view, when no face is found
+    enabled: true
+    model: models/yolo/yolov8n_320.onnx
+    every_s: 0.5
+    threads: 1
+    score_threshold: 0.45
+
+incident:
+  voice:
+    enabled: false                   # IRO is sounds-only: no spoken check-ins (as iro-perception.service always set)
+
+stream:
+  fps: 10                            # the dashboard's frame rate (emotion.yaml: 15)
+  max_side: 800

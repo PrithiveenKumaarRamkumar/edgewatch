@@ -155,6 +155,37 @@ def check_ears(cfg: dict, r: Report) -> None:
                "(dsnoop) device, or set speech.enabled = false")
 
 
+def _plural(n, word: str) -> str:
+    return f"{n} {word}" if n == 1 else f"{n} {word}s"
+
+
+def _report_vision(st: dict, r: Report) -> None:
+    """The vision settings and the person check; older edgewatch versions send neither."""
+    s = st.get("settings") or {}
+    if "score_threshold" in s:
+        threads = s.get("opencv_threads")
+        threads_text = "auto OpenCV threads" if threads == "auto" else _plural(threads, "OpenCV thread")
+        capped = " (capped)" if s.get("enforce_fps") else ""
+        r.info(f"vision: {st.get('detector')} at {s['score_threshold']}, faces from {s.get('min_face_px')} px, "
+               f"{threads_text}, camera {s.get('camera_fps')} fps{capped}, {st.get('capped', 0)} frames capped")
+    if "person" not in st:
+        return
+    p = st["person"]
+    if p is None:
+        r.info("person check off")
+    elif p.get("error"):
+        r.warn(f"person check: {p['error']}")
+    elif p.get("calls") == 0 or ("t" in p and p["t"] is None):
+        r.info(f"person check every {p.get('every_s')} s: waiting for its first result")
+    elif p.get("age_s") is not None and p.get("every_s") is not None and p["age_s"] > 4 * p["every_s"]:
+        r.warn(f"person check: last result {p['age_s']} s ago (expected every {p['every_s']} s)")
+    else:
+        ms = p.get("ms_p50")
+        timing = f", {ms:.0f} ms per call" if ms is not None else ""
+        r.ok(f"person check every {p.get('every_s')} s: {_plural(p.get('count'), 'person')}{timing}, "
+             f"last {p.get('age_s')} s ago")
+
+
 def check_perception(cfg: dict, r: Report) -> None:
     url = cfg["perception"]["url"].rstrip("/")
     try:
@@ -167,6 +198,7 @@ def check_perception(cfg: dict, r: Report) -> None:
          f"{st.get('classifier')}, {len(faces)} face(s), source {st.get('source')}")
     r.info(f"emotions: {', '.join(st.get('emotions') or [])}; detector {st.get('det_ms')} ms, "
            f"emotion model {st.get('emo_ms')} ms per frame (switch: IRO_EMOTION_CONFIG in ~/.config/iro/iro.env)")
+    _report_vision(st, r)
     try:
         size = jpeg_size(_get(url + "/frame.jpg"))
         r.ok(f"camera picture {size[0]}x{size[1]}" if size else "frame.jpg has no size")

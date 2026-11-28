@@ -83,11 +83,11 @@ If Laya can't start, or `decider.enabled = false`, the reflexes greet and mirror
 
 ### Choosing the emotion model: `python -m iro laya-bench`
 
-edgewatch's branch `local-cpu-emotion-fer` has both models: `configs/emotion.yaml` (YuNet +
-deepface's FER-2013 model, 7 emotions) and `configs/emotion_fer.yaml` (MediaPipe BlazeFace +
-FER-Plus, 8 emotions, about 3 times cheaper per frame). The robot runs the one named by
-`IRO_EMOTION_CONFIG` in `~/.config/iro/iro.env`; the installer writes it from
-`IRO_EMOTION=fer|deepface` (default fer).
+edgewatch's branch `iro-companion` has IRO's two eye profiles: `configs/iro_fer.yaml` (YuNet +
+FER-Plus, 8 emotions, the default and the lighter one) and `configs/iro_deepface.yaml` (YuNet +
+deepface's FER-2013 model, 7 emotions). The robot runs the one named by `IRO_EMOTION_CONFIG` in
+`~/.config/iro/iro.env`; the installer writes it from `IRO_EMOTION=fer|deepface` (default fer), and a
+rerun keeps the profile that file already names.
 
 The benchmark compares them as inputs to Laya, on identical frames:
 
@@ -178,7 +178,7 @@ With Laya installed in edgewatch (`python -m edgewatch --config configs/local.ya
 
 **What it expects:**
 - `~/pi` with `~/robot-venv`, as installed on 2026-11-02;
-- `~/edgewatch` on branch `iro-autonomy-handoff`, with this folder inside it at
+- `~/edgewatch` on branch `iro-companion`, with this folder inside it at
   `~/edgewatch/iro-autonomy` (both emotion models, and Laya);
 - ZeroClaw: its `install.sh`, or `cargo build --release` from your clone at `~/zeroclaw/zeroclaw`;
 - [Ollama](https://ollama.com/download/linux).
@@ -192,8 +192,13 @@ cd ~/edgewatch/iro-autonomy && ./scripts/install_pi.sh   # IRO_EMOTION=deepface 
 
 **What it sets up** (it never overwrites an existing secret or config, and starts nothing):
 - installs `iro` into `~/robot-venv`;
-- sets up edgewatch's venv and the emotion model you chose. For FER-Plus it also installs mediapipe;
-  copy `models/emotion/ferplus_pd.onnx` from the laptop, since converting it needs TensorFlow;
+- refuses an `iro.env` that still names a laptop profile (`configs/emotion_fer.yaml`, `configs/emotion.yaml`)
+  or anything but the two IRO profiles, and prints the line to use instead, before it changes anything;
+- sets up edgewatch's venv with the OpenCV (`opencv-python-headless==5.0.0.93`), ONNX Runtime (`1.31.1`) and
+  NumPy (`2.5.4`) versions measured on IRO, no MediaPipe and no apt OpenCV;
+- stops when a face model (YuNet, and FER-Plus or deepface's) is missing or is a Git LFS pointer; copy
+  `models/emotion/ferplus_pd.onnx` from the laptop, since converting it needs TensorFlow. A missing
+  `models/yolo/yolov8n_320.onnx` only warns. Then `emotion verify` loads both face models once;
 - converts Laya to ONNX for the decider (`laya install`, about 2.4 GB of downloads and files);
 - writes a random webhook secret to `~/.config/iro/webhook_secret`;
 - picks the camera from `/dev/v4l/by-id` and records the emotion model, both in `~/.config/iro/iro.env`;
@@ -289,16 +294,18 @@ cd ~/edgewatch/iro-autonomy && ./scripts/install_pi.sh   # IRO_EMOTION=deepface 
 
   Before relying on it, run `zeroclaw --config-dir ~/.config/iro/zeroclaw doctor` on the Pi;
   `iro doctor` also runs it.
-- **Speed on the Pi 5.** None of these were measured:
-  - edgewatch at 640×480 with YuNet at 320 px;
+- **Speed on the Pi 5.** edgewatch at 640×480 with YuNet at 320 px was measured on IRO on 2026-11-13
+  ([`docs/VISION_BENCH.md`](../docs/VISION_BENCH.md), section 2, "On IRO's Pi 5"). Not measured yet:
   - how long the local model takes per turn: expect seconds to tens of seconds, and the first turn
     is the slowest;
   - whether a 3B model calls the tools well. If not, try another model, or Ollama on a LAN machine
     (`uri` in the ZeroClaw config).
+- **The person check and the camera's frame-rate cap:**
+  - the cap (`camera.enforce_fps`) can't be measured from files, so only unit tests cover it;
+  - the person check (`emotion.person_check`) runs in its own thread, and its real-time runs are
+    pending (Task 9 of [the plan](../docs/superpowers/plans/2026-11-27-iro-companion-vision-settings.md)).
 - **The decider on the Pi:**
   - Laya's time on the Pi 5 (`iro doctor` measures it);
-  - whether MediaPipe has a wheel for the Pi (if not: `IRO_EMOTION=deepface`, or
-    `--set emotion.detector=yunet` with FER-Plus);
   - the menus and the 45% threshold are first guesses from one clip.
 - **The tracking gains** (`[tracking]`) are starting points.
 - **Voice direction on the real mics:**

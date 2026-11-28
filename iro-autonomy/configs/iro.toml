@@ -19,10 +19,10 @@ agent_drive_max_speed = 30       # when allowed: wheel speed (-100..100) and the
 agent_drive_max_ms = 800
 teleop_drive_max_ms = 1500
 
-[perception]                     # edgewatch, emotion profile (branch local-cpu-emotion-fer). Which emotion
-                                 # model it runs is IRO_EMOTION_CONFIG in ~/.config/iro/iro.env:
-                                 # configs/emotion_fer.yaml (MediaPipe + FER-Plus, light) or
-                                 # configs/emotion.yaml (YuNet + deepface, wider spread of scores)
+[perception]                     # edgewatch, emotion profile (branch iro-companion). Which emotion model
+                                 # it runs is IRO_EMOTION_CONFIG in ~/.config/iro/iro.env:
+                                 # configs/iro_fer.yaml (FER-Plus, the default) or configs/iro_deepface.yaml.
+                                 # The profile holds every vision setting; iro-perception.service takes no --set
 enabled = true
 url = "http://127.0.0.1:8765"
 poll_hz = 10

@@ -4,11 +4,11 @@
   python -m iro laya-bench --video clip.mp4 --emotion fer      # one of them
   python -m iro laya-bench --states deepface=runs/.../emotion/states.jsonl --states fer=...   # no re-run
 
-1. edgewatch (decider.edgewatch_dir, branch local-cpu-emotion-fer, which carries both configs) plays
+1. edgewatch (decider.edgewatch_dir, branch iro-companion, which carries both configs) plays
    the clip through each model with every frame processed, saving what GET /state would serve every
    --every seconds (emotion bench --states):
-     deepface  configs/emotion.yaml       YuNet + deepface's FER-2013 model, 7 emotions
-     fer       configs/emotion_fer.yaml   MediaPipe BlazeFace + FER-Plus, 8 emotions
+     deepface  configs/iro_deepface.yaml  YuNet 0.7 + deepface's FER-2013 model, 7 emotions
+     fer       configs/iro_fer.yaml       YuNet 0.7 + FER-Plus, 8 emotions
 2. Each states file is replayed on the clip's clock through the code IRO runs: Perception.ingest ->
    Decider (situations, menus, the never rule, the confidence gate) -> Body (the arbiter, sim
    backend). Laya answers for real, and its measured time (x --latency-scale, for a slower CPU)
@@ -33,7 +33,7 @@ from .body import Body
 from .decider import Decider, LayaProcess, edgewatch_dir, edgewatch_python, spread
 from .perception import Perception
 
-EMOTION_CONFIGS = {"deepface": "configs/emotion.yaml", "fer": "configs/emotion_fer.yaml"}
+EMOTION_CONFIGS = {"deepface": "configs/iro_deepface.yaml", "fer": "configs/iro_fer.yaml"}
 
 
 class ReplayClock:
@@ -56,7 +56,7 @@ def run_edgewatch(cfg: dict, video: Path, models: list[str], out_dir: Path, ever
     configs = [EMOTION_CONFIGS[m] for m in models]
     missing = [c for c in configs if not (ew / c).is_file()]
     if missing:
-        raise SystemExit(f"{ew} has no {', '.join(missing)}: check out edgewatch's local-cpu-emotion-fer branch")
+        raise SystemExit(f"{ew} has no {', '.join(missing)}: check out edgewatch's iro-companion branch")
     ew_out = out_dir / "edgewatch"
     cmd = [str(python), "-m", "edgewatch", "emotion", "bench", "--source", str(video.resolve()),
            "--configs", *configs, "--states", str(every_s), "--out", str(ew_out.resolve())]

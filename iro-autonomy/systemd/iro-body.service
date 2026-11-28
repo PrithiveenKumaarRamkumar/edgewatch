@@ -10,7 +10,8 @@ Wants=iro-perception.service
 Type=simple
 EnvironmentFile=-%h/.config/iro/iro.env
 Environment=PYTHONUNBUFFERED=1
-ExecStart=@ROBOT_PYTHON@ -m iro --config @IRO_HOME@/configs/iro.toml body
+# decider.edgewatch_dir: the edgewatch checkout install_pi.sh found (known issue 1)
+ExecStart=@ROBOT_PYTHON@ -m iro --config @IRO_HOME@/configs/iro.toml --set 'decider.edgewatch_dir="@EDGEWATCH@"' body
 # SIGINT/SIGTERM: stop every motor and turn the head back before exiting
 KillSignal=SIGINT
 TimeoutStopSec=10

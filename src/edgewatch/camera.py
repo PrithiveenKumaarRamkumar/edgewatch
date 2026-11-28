@@ -14,6 +14,8 @@ import numpy as np
 
 from .util import mono
 
+_now = time.perf_counter  # the frame cap's only clock; tests replace it
+
 
 @dataclass
 class Frame:
@@ -23,19 +25,26 @@ class Frame:
     index: int
 
 
+def is_video_file(src) -> bool:
+    """True only for a path naming a regular file (symlinks followed). A camera device path such as IRO's
+    /dev/v4l/by-id/... link exists but is not a regular file, so it is a live camera; ints and URLs are not files."""
+    return isinstance(src, str) and Path(src).expanduser().is_file()
+
+
 class OpenCVSource:
     """USB camera index, RTSP/HTTP URL or video file. file_fps: play a video file at this rate instead of its own
-    (its frame times and, with realtime, its pacing), e.g. a 15-fps clip as a 30-fps camera."""
+    (its frame times and, with realtime, its pacing), e.g. a 15-fps clip as a 30-fps camera. enforce_fps: a live
+    camera delivers at most `fps` frames a second even if the driver ignores the request (the rest are `capped`)."""
 
     def __init__(self, source, width: int | None = None, height: int | None = None, fps: float | None = None,
                  realtime: bool = True, loop: bool = False, crop: list | tuple | None = None, drop_late: bool = True,
-                 file_fps: float | None = None):
+                 file_fps: float | None = None, enforce_fps: bool = False):
         import cv2
 
         self._cv2 = cv2
         src = int(source) if isinstance(source, int) or str(source).isdigit() else str(Path(str(source)).expanduser()) \
             if not str(source).startswith(("rtsp:", "http:", "https:")) else str(source)
-        self.is_file = isinstance(src, str) and Path(src).exists()
+        self.is_file = is_video_file(src)
         self.crop = tuple(int(v) for v in crop) if crop else None  # x0, y0, x1, y1
         self.cap = cv2.VideoCapture(src)
         if not self.cap.isOpened():
@@ -53,6 +62,12 @@ class OpenCVSource:
         self.realtime = realtime
         self.drop_late = drop_late
         self.dropped = 0
+        self.capped = 0
+        self._cap_period = 1.0 / fps if enforce_fps and fps and not self.is_file else None
+        if self._cap_period:  # the rate it delivers, which `emotion record` writes its video at
+            self.fps = min(self.fps, float(fps))
+        self._next_due: float | None = None
+        self._last_delivery: float | None = None
         self.loop = loop
         self.name = f"file:{Path(src).name}" if self.is_file else f"opencv:{src}"
         self._index = 0
@@ -75,7 +90,10 @@ class OpenCVSource:
                 skipped += 1
                 behind -= 1.0 / self.fps
             self.dropped += skipped
-        ok, img = self.cap.read()
+        if self._cap_period:
+            ok, img = self._read_capped()
+        else:
+            ok, img = self.cap.read()
         if not ok and self.is_file and self.loop:
             self.cap.set(self._cv2.CAP_PROP_POS_FRAMES, 0)
             self._loops += 1
@@ -98,6 +116,28 @@ class OpenCVSource:
         frame = Frame(img, t, time.time(), self._index)
         self._index += 1
         return frame
+
+    def _read_capped(self):
+        """Grab until a frame is due, decoding only that one. The first frame is always delivered; after that a frame
+        needs 0.75 periods since the last delivery (so buffered frames never leave at one instant) and to be no more
+        than a quarter period early for its slot. The schedule keeps its slots, and restarts after a stall."""
+        period = self._cap_period
+        while True:
+            if not self.cap.grab():
+                return False, None
+            now = _now()
+            if self._last_delivery is None or (now - self._last_delivery >= 0.75 * period
+                                               and now >= self._next_due - period / 4):
+                ok, img = self.cap.retrieve()
+                if not ok:
+                    return False, None
+                if self._next_due is None or now - self._next_due >= period:
+                    self._next_due = now + period
+                else:
+                    self._next_due += period
+                self._last_delivery = now
+                return True, img
+            self.capped += 1
 
     def close(self) -> None:
         self.cap.release()
@@ -163,4 +203,5 @@ def open_camera(cfg: dict, source=None, loop: bool = False):
         if not Path(src).expanduser().exists():
             raise FileNotFoundError(f"demo video not found at {src} (set camera.demo_video)")
     return OpenCVSource(src, w, h, fps, realtime=cfg.get("realtime_files", True), loop=loop, crop=crop,
-                        drop_late=cfg.get("drop_late_frames", True), file_fps=cfg.get("file_fps"))
+                        drop_late=cfg.get("drop_late_frames", True), file_fps=cfg.get("file_fps"),
+                        enforce_fps=bool(cfg.get("enforce_fps", False)))
