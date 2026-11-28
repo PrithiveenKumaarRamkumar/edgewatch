@@ -2,8 +2,9 @@
 
 An eldercare fall-detection camera pipeline (YOLO, then a tracker and event rules, then a small VLM,
 then a typed decision model, then an incident state machine and a live dashboard), plus a benchmark
-harness. Read **HANDOFF.md** first: project state, branches, measured results, decisions already
-made, next steps. The numbers are in `docs/LOCAL.md`.
+harness. Read **handoff/README.md** first (the newest state, known issues and next steps), then
+**HANDOFF.md** (edgewatch itself: project state, branches, measured results, decisions already
+made). The numbers are in `docs/LOCAL.md`.
 
 - **Branch:**
   - `iro-companion` is the newest, so start there. The user made it on 2026-11-13 for developing IRO as a
@@ -12,6 +13,7 @@ made, next steps. The numbers are in `docs/LOCAL.md`.
     - **Read `iro-robot/README.md` before touching IRO.** Develop only in `~/pi_prithiveen` on the robot; leave
       `~/pi`, `~/pi2`, `~/robot-venv`, the firmware and the services alone. Use no git on IRO: commit and push
       only from the laptop's checkout, and move files over SSH. Ask before flashing the ESP32 boards.
+    - **The third laptop's handoff (2026-11-27)** updated `handoff/README.md` and `prompt.txt` on this branch only.
   - `iro-vision-bench` is `iro-autonomy-handoff` plus two things:
     - **The vision benchmark:**
       - its design (`docs/superpowers/specs/2026-11-10-iro-vision-benchmark-design.md`, approved
@@ -28,7 +30,12 @@ made, next steps. The numbers are in `docs/LOCAL.md`.
         - both emotion models kept, switchable as today: FER-Plus by default, deepface with
           `IRO_EMOTION=deepface`. Their typed answer on 2026-11-13 was 3a, which retired deepface; on
           2026-11-14 they confirmed 3b instead.
-        Section 6 lists what `iro-companion` adopts. Ask before starting it.
+        Section 6 lists what `iro-companion` was to adopt. It was adopted on 2026-11-27, in two new IRO
+        profiles rather than the laptop profiles (the user's 2a):
+        - the commits: `3e92563` (the code) and `45c5571` (the measurements);
+        - the design and the plan: `docs/superpowers/`, dated 2026-11-27;
+        - IRO's settings: `configs/iro_fer.yaml` and `configs/iro_deepface.yaml`;
+        - every decision Claude took: `handoff/iro-companion-rulings.md`.
     - **The second laptop's handoff:** `handoff/README.md` (read it first) and `prompt.txt`.
   - `iro-autonomy-handoff`: everything below plus the IRO robot's autonomy (`iro-autonomy/`, its
     own CLAUDE.md and tests) and the handoff from the first laptop.
@@ -41,7 +48,7 @@ made, next steps. The numbers are in `docs/LOCAL.md`.
   - `main` is the Pi 5 + Hailo design.
 - **Run through `python -m edgewatch ...`.** Console-script `.exe` launchers were blocked on the
   machine this was written on. Profile: `--config configs/local.yaml`, which extends `pipeline.yaml`.
-- **Tests:** `python -m pytest -q`. They need no hardware and no models; the real-Laya parity test
+- **Tests:** `python -m pytest` (no `-q`: `pyproject.toml` already sets it, and a second one hides the summary line). They need no hardware and no models; the real-Laya parity test
   runs only when `models/laya/en` is installed.
 - **Setup check:** `python -m edgewatch --config configs/local.yaml doctor`
 - **Run:** `python -m edgewatch --config configs/local.yaml run --hold` plays the demo video;

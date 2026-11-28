@@ -158,11 +158,11 @@ The `sim` backend prints what IRO would do. Everything is standard-library Pytho
 
 ```powershell
 python -m venv .venv; .venv\Scripts\python -m pip install -e ".[test]"
-.venv\Scripts\python -m pytest                                                # 89 tests, no hardware
+.venv\Scripts\python -m pytest                                                # 126 tests (2026-11-27), no hardware
 
 # terminal 1: the body service, printing instead of moving
 .venv\Scripts\python -m iro --backend sim --set bridge.enabled=false body
-# terminal 2 (edgewatch checkout, branch local-cpu-emotion-fer): the eyes, on the webcam
+# terminal 2 (edgewatch checkout, branch iro-companion): the eyes, on the webcam
 .venv\Scripts\python -m edgewatch --config configs/emotion_fer.yaml emotion run --source 0   # or emotion.yaml (deepface)
 # terminal 3
 .venv\Scripts\python -m iro say "I had such a bad day"      # speech without a microphone
@@ -243,7 +243,7 @@ cd ~/edgewatch/iro-autonomy && ./scripts/install_pi.sh   # IRO_EMOTION=deepface 
 ## Verified, and not yet
 
 **Verified on this laptop** (Windows 11, Python 3.14 and 3.12, sim backend):
-- **89 tests:**
+- **89 tests** (after `405c2c9` on the second laptop, 2026-11-10; 126 on 2026-11-27):
   - arbiter rules;
   - config paths: relative ones are read from where iro was started, also after the pi backend moves
     into `~/pi`; `model_dir` and `python` are under `edgewatch_dir`, a bare `python3` is found on PATH;
@@ -302,8 +302,8 @@ cd ~/edgewatch/iro-autonomy && ./scripts/install_pi.sh   # IRO_EMOTION=deepface 
     (`uri` in the ZeroClaw config).
 - **The person check and the camera's frame-rate cap:**
   - the cap (`camera.enforce_fps`) can't be measured from files, so only unit tests cover it;
-  - the person check (`emotion.person_check`) runs in its own thread, and its real-time runs are
-    pending (Task 9 of [the plan](../docs/superpowers/plans/2026-11-27-iro-companion-vision-settings.md)).
+  - the person check (`emotion.person_check`) runs in its own thread; it was measured on the laptop
+    only (`../handoff/bench/iro-companion-2026-11-27/`).
 - **The decider on the Pi:**
   - Laya's time on the Pi 5 (`iro doctor` measures it);
   - the menus and the 45% threshold are first guesses from one clip.

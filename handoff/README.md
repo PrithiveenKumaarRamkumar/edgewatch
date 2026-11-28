@@ -1,11 +1,14 @@
-# Handoff: IRO on edgewatch, state as of 2026-11-14
+# Handoff: IRO on edgewatch, state as of 2026-11-27
+
+**Latest update, 2026-11-27,** on a third Surface Laptop 3: iro-companion's first work was designed, built, reviewed,
+measured and pushed there. See "Where things stand (2026-11-27)".
 
 First written on 2026-11-09, at the end of the Claude Code sessions on the first laptop. Updated on
 2026-11-11 and 2026-11-12, at the end of the sessions on the second laptop, where the vision benchmark
 was built and run. Updated again on 2026-11-13, when the user connected IRO and made this branch, and on
 2026-11-14, when they settled the benchmark's last question, published its RPi 5 dashboard and had the
-models put in git (Git LFS). Both
-laptops were Surface Laptop 3s running Windows 11, and neither should be assumed available. Everything
+models put in git (Git LFS). All
+three laptops were Surface Laptop 3s running Windows 11, and none should be assumed available. Everything
 needed from them is in this branch, `iro-companion`, or named below with how to get it again.
 
 Read in this order:
@@ -30,13 +33,85 @@ Read in this order:
    [`requests/2026-11-14-dashboard-and-question-3.md`](requests/2026-11-14-dashboard-and-question-3.md);
 8. [`vision-bench-rulings.md`](vision-bench-rulings.md): every decision Claude took on the user's behalf
    while building and running it;
-9. [`codex-review.md`](codex-review.md) and the notes in [`memory/`](memory/).
+9. [`codex-review.md`](codex-review.md) and the notes in [`memory/`](memory/);
+10. iro-companion's first work (2026-11-27):
+    - its design,
+      [`../docs/superpowers/specs/2026-11-27-iro-companion-vision-settings-design.md`](../docs/superpowers/specs/2026-11-27-iro-companion-vision-settings-design.md);
+    - its plan,
+      [`../docs/superpowers/plans/2026-11-27-iro-companion-vision-settings.md`](../docs/superpowers/plans/2026-11-27-iro-companion-vision-settings.md);
+    - the decisions Claude took while building it, and the minors still open,
+      [`iro-companion-rulings.md`](iro-companion-rulings.md);
+    - its laptop measurements, [`bench/iro-companion-2026-11-27/`](bench/iro-companion-2026-11-27/README.md);
+    - the user's words, [`requests/2026-11-27-third-machine.md`](requests/2026-11-27-third-machine.md);
+11. [`research/2026-11-27-cactus-mirage-and-ultralytics.md`](research/2026-11-27-cactus-mirage-and-ultralytics.md):
+    whether Cactus Mirage and Ultralytics fit IRO. These are scans, not measurements.
 
-## Where things stand (2026-11-14)
+## Where things stand (2026-11-27)
 
-**Run from this branch, `iro-companion`.** The last session stopped here on 2026-11-14 with the vision
-benchmark finished and agreed. The next development step is this branch's first work: adopting the
-agreed vision settings ("Next steps", 4). Start it only when the user says so.
+**Run from this branch, `iro-companion`.** The last session stopped here on 2026-11-27, on a third Surface Laptop 3.
+iro-companion's first work is done and pushed: the agreed vision settings (`docs/VISION_BENCH.md`, sections 6 and 7)
+are adopted. Section 6 planned them for the laptop profiles; the user's answer 2a put them in two new IRO profiles
+instead. The work is in commits `3e92563` (the code) and `45c5571` (the measurements), after Task 1's merge `0e59785`.
+
+- **The two IRO profiles,** `configs/iro_fer.yaml` (the default) and `configs/iro_deepface.yaml`, hold every IRO
+  setting:
+  - YuNet 0.7 at 320 px, with RetinaFace 0.7 as the documented fallback;
+  - 1 OpenCV thread and faces from 34 px;
+  - the camera at 640×480 and 15 fps, with `camera.enforce_fps`;
+  - the person check;
+  - voice off.
+
+  The service, the installer and `laya-bench` all use them. The laptop profiles (`emotion.yaml`, `emotion_fer.yaml`)
+  are unchanged.
+- **edgewatch:**
+  - **Camera sources are classified correctly.** A `/dev/v4l/by-id` path is now a camera. Before this, IRO's camera
+    would have been read as a video file.
+  - **`camera.enforce_fps`** caps a live camera that ignores the requested rate, and reports the capped rate
+    (not a measured one), so `emotion record` writes the right fps.
+  - **The person check** (YOLOv8n 320, every 0.5 s of frame time, 1 thread) runs in a thread of its own and is
+    published in `/state`. A bad model turns it off without touching the face loop.
+  - **`python -m edgewatch --config <profile> emotion verify`** loads a profile's two face models once.
+- **iro-autonomy:**
+  - **The units:** `iro-perception.service` passes no `--set`. `iro-body.service` passes `decider.edgewatch_dir`,
+    which fixes known issue 1.
+  - **`install_pi.sh`:**
+    - it stops on an old laptop-profile `iro.env` before changing anything, and resolves one profile for everything;
+    - it pins OpenCV 5.0.0.93, onnxruntime 1.31.1 and numpy 2.5.4, with no MediaPipe and no apt OpenCV, which
+      resolves known issue 5;
+    - it stops on missing, empty or Git LFS pointer face models, and it is now executable.
+  - **`iro doctor`** shows the vision settings and the person check, and warns when the check goes stale.
+- **Reviews:**
+  - one task review per task;
+  - Codex's adversarial reviews of the design (4 findings) and of the plan (6 findings), all folded in;
+  - a final whole-branch review on Opus, and `/codex:review` (5 findings);
+  - one fix wave of 22 items, and its re-review.
+
+  See `codex-review.md`, "Third laptop", and `iro-companion-rulings.md`.
+- **Tests on `45c5571`:** edgewatch 316 passed, 3 skipped (the mtcnn, haar and mediapipe structure checks);
+  iro-autonomy 126 passed.
+- **Measured on the laptop** (`bench/iro-companion-2026-11-27/`; on AC, 640×480 clips at 15 fps, 0 frames dropped):
+
+  | Profile | faces clip | eldercare clip |
+  |---|---|---|
+  | `iro_fer` | 57.1% of a core | 41.5% |
+  | `iro_deepface` | 50.7% | 40.3% |
+
+  The person check's p50 was 52-72 ms per call, in its own thread. These are the laptop's numbers: IRO's capture, its
+  shared load and its throttling are not in them.
+- **This machine** was signed in with a temporary Windows profile (`memory/third-laptop.md`). Sign-out deletes
+  everything in it, so everything the next session needs was pushed. Codex's Windows sandbox was turned on there
+  (`[windows] sandbox = "unelevated"` in `~/.codex/config.toml`), so Codex can now read the repo.
+- **Researched, not adopted:**
+  - Cactus Mirage, as optional scene facts off the reaction path;
+  - Ultralytics, where YOLO26n-pose as the person check is the promising piece.
+
+  The details are in `research/2026-11-27-cactus-mirage-and-ultralytics.md`.
+- **Nothing was done on IRO.** Installing there is its own step ("Next steps").
+
+## Where things stood (2026-11-14)
+
+On 2026-11-14 the vision benchmark was finished and agreed. The next step was this branch's first work, adopting the
+agreed vision settings, and that was done on 2026-11-27 (above).
 
 - **The models are in git (2026-11-14), through Git LFS,** on this branch and `iro-vision-bench`: all of
   `models/`, 46 files and 3.26 GB (the benchmark's emotion and face models, including the fine-tuned C5
@@ -56,7 +131,8 @@ agreed vision settings ("Next steps", 4). Start it only when the user says so.
 - **Question 3 is settled, and the RPi 5 numbers are on a public page (2026-11-14).**
   - **Both emotion models stay, switchable as today** (question 3: 3b, not 3a). FER-Plus stays the
     installer's default, `IRO_EMOTION=deepface` picks deepface, and the agreed detector and pipeline
-    settings go into both profiles. The user's typed answer on 2026-11-13 was 3a, but the
+    settings were to go into both profiles (as planned then; they went into two new IRO profiles on
+    2026-11-27, see above). The user's typed answer on 2026-11-13 was 3a, but the
     multiple-choice dialog they had declined said "Keep both switchable", and they confirmed that
     ([`requests/2026-11-14-dashboard-and-question-3.md`](requests/2026-11-14-dashboard-and-question-3.md)).
   - **The public dashboard:** https://prithiveenkumaarramkumar.github.io/EdgeCNNLatency/, served by
@@ -103,8 +179,8 @@ agreed vision settings ("Next steps", 4). Start it only when the user says so.
     facial emotion recognition.
   - **The next milestone's branch now exists:** `iro-companion`, this branch, for IRO as a companion
     that notices a person, looks toward them, responds appropriately and knows when to stay quiet. The
-    user made it on 2026-11-13, before the consensus; adopting the agreed vision settings waits for the
-    user's go-ahead. Their roadmap is in `requests/`.
+    user made it on 2026-11-13, before the consensus; adopting the agreed vision settings waited for the
+    user's go-ahead (as planned then; done on 2026-11-27). Their roadmap is in `requests/`.
   - **The results and the proposal:** [`docs/VISION_BENCH.md`](../docs/VISION_BENCH.md). Its section 7
     asks the user four questions:
     1. YuNet at 0.7 by default, with RetinaFace at 0.7 as an equal candidate the Pi run settles, and
@@ -170,12 +246,13 @@ agreed vision settings ("Next steps", 4). Start it only when the user says so.
 - **Checked on the second laptop:** the full setup, both test suites, `laya check`, `iro doctor` and
   `laya-bench`. The numbers are under "Measured on the second laptop".
 
-## Known issues, not fixed yet
+## Known issues (1 and 5 settled on 2026-11-27)
 
 Claude's `/code-review` found these on 2026-11-10, next to the code it reviewed. They are outside the
-benchmark's scope. Fix them when the user asks, and fix the first one before installing on IRO.
+benchmark's scope. Fix the open ones (2-4) when the user asks.
 
-1. **The body service's decider ignores the installer's edgewatch checkout.**
+1. **Fixed on 2026-11-27,** in `3e92563`: `iro-body.service` now passes `decider.edgewatch_dir`.
+   **The body service's decider ignored the installer's edgewatch checkout:**
    - `iro-autonomy/scripts/install_pi.sh` finds the edgewatch checkout that `iro-autonomy/` sits in,
      and uses it for the eyes and the Laya install.
    - But `systemd/iro-body.service` passes only `--config iro.toml`, so the decider looks in
@@ -189,10 +266,12 @@ benchmark's scope. Fix them when the user asks, and fix the first one before ins
 4. **`laya-bench` needs edgewatch installed in `decider.python`.** It runs `python -m edgewatch`
    without `PYTHONPATH`. The default `.venv` has edgewatch installed, so this bites only with a custom
    interpreter.
-5. **The installer's OpenCV may be too old for YuNet.** The installer builds edgewatch's venv on
-   apt's `python3-opencv`, which is OpenCV 4.6 on Bookworm, and YuNet's 2023mar model may need 4.8 or
-   later. Check `cv2.__version__` on the Pi. The design reports this finding but doesn't change the
-   installer.
+5. **Resolved on 2026-11-27:** the installer now pins pip's opencv-python-headless 5.0.0.93, as measured on IRO,
+   and no longer installs apt's OpenCV.
+   **The installer's OpenCV may have been too old for YuNet.** The installer built edgewatch's venv on
+   apt's `python3-opencv`, and YuNet's 2023mar model may need 4.8 or later. IRO runs trixie, where apt's
+   OpenCV is 4.10, which the benchmark didn't use. The benchmark measured pip's 5.0.0.93, so the installer
+   now pins that.
 
 ## What this branch is
 
@@ -216,8 +295,8 @@ handoff. `iro-autonomy-handoff` is `local-cpu-emotion-fer` plus the IRO work. To
 |---|---|
 | `iro-autonomy/` | The robot-side repo, previously separate (never committed on its own). The body service, reflexes, arbiter, the Laya decider, voice direction, ZeroClaw bridge and MCP tools, teleop client, Pi installer, systemd units. 89 tests. |
 | `src/edgewatch/emotion/bench.py`, `cli.py` | `emotion bench --states [SECONDS]`: saves each config's `/state` every 0.2 s of clip time, which `python -m iro laya-bench` replays. Test in `tests/test_emotion_fer.py`; documented in `docs/EMOTION_FER.md`. |
-| `docs/superpowers/specs/` | The vision-benchmark design (awaiting the user's approval) and the two research notes behind it. |
-| `handoff/` | This file, the assets that were only on the first laptop, the benchmark reports from both laptops, the user's requests (`requests/`), small tools and the research scripts (`tools/`), the Codex review record, and copies of the Claude memory notes. |
+| `docs/superpowers/specs/` | The vision-benchmark design (approved on 2026-11-11), the 2026-11-27 design and plan for iro-companion's first work, and the two research notes behind the benchmark. |
+| `handoff/` | This file, the assets that were only on the first laptop, the benchmark reports from all three laptops, the user's requests (`requests/`), small tools and the research scripts (`tools/`), the Codex review record, and copies of the Claude memory notes. |
 | `handoff/iro-architecture.excalidraw` | The drawing: which model runs where, and every measured performance and latency number with its conditions (first laptop, 2026-11-09). Open it at excalidraw.com (File > Open) or with the VS Code Excalidraw extension. Regenerate it with `python handoff/tools/make_architecture_drawing.py handoff/iro-architecture.excalidraw`. |
 | `handoff/iro-architecture.png` | The user's edited version of that drawing (photo of the robot, logos, doodles), exported as PNG. Its edits are not in the `.excalidraw` file. |
 | `prompt.txt` | The kickstart prompt for the next Claude Code session. |
@@ -226,7 +305,7 @@ handoff. `iro-autonomy-handoff` is `local-cpu-emotion-fer` plus the IRO work. To
 
 ```
 camera ─► edgewatch emotion profile (owns the camera, :8765)
-            FER-Plus (configs/emotion_fer.yaml) or deepface (configs/emotion.yaml)
+            FER-Plus (configs/iro_fer.yaml, default) or deepface (configs/iro_deepface.yaml)
                  │ GET /state 10x/s
                  ▼
           iro body service (127.0.0.1:8770; the only owner of the boards)
@@ -362,6 +441,33 @@ conditions: [`bench/second-laptop-2026-11-10/`](bench/second-laptop-2026-11-10/R
     16.7 GB, Claude Code's low-memory guard killed the idle session's background job a minute in. It
     finished after the user closed Chrome.
 
+## Measured on the third laptop (2026-11-27)
+
+The same model again: Surface Laptop 3, Windows 11 Enterprise, Python 3.14.10, with the venvs pinned to the second
+laptop's versions. Details are in `memory/third-laptop.md`.
+
+- **Conditions, "before the work" rows** (2026-11-27, 20:45-20:50 UTC): on AC, Balanced plan, 15-28% CPU busy from
+  other programs, about 6 GB RAM free.
+- **Conditions, "after the work" rows:** they ran hours later, and their conditions were not recorded.
+
+| Check | Third laptop | Second laptop |
+|---|---|---|
+| edgewatch tests, iro-companion before the work | 280 passed, 3 skipped, 161 s | 280 / 3, 284 s on battery |
+| edgewatch tests, after the work (`45c5571`) | 316 passed, 3 skipped, 253 s on `45c5571` (277 s on the same code just before it was committed as `3e92563`; 181 s in the fix wave's run) | – |
+| iro-autonomy tests | 89, then 126 after the work | 89 |
+| `laya check --model laya-en-fp32 --limit 3` | PASS, 12/12 | PASS, 12/12 |
+| `iro doctor`, Laya int8 on 2 threads | 758-1039 ms per decision | 1.17-1.40 s |
+| `laya-bench` with the laptop profiles, Laya p50 | 787 / 798 ms | 1244 / 1305 ms |
+| `emotion bench`, deepface / FER-Plus | 23.7 / 40.6 fps | 11.5 / 22.4 fps |
+
+- **Laya's answers** were the same as on the first laptop.
+- **The IRO profiles' runs:**
+  - the real-time runs are above, under "Where things stand (2026-11-27)";
+  - `laya-bench` with the IRO profiles gave Laya p50 1018 / 1119 ms, against 787 / 798 ms earlier that day. The cause
+    was not found: `laya-bench` recorded no conditions of its own. It ran after the four real-time runs (190 s in all),
+    and a throttled CPU is possible but unmeasured;
+  - all are in `bench/iro-companion-2026-11-27/`.
+
 ## Not verified anywhere yet
 
 - **Anything on IRO itself.** `iro-autonomy/src/iro/backend/pi.py` was written from the PDF, not
@@ -370,16 +476,11 @@ conditions: [`bench/second-laptop-2026-11-10/`](bench/second-laptop-2026-11-10/R
 - **ZeroClaw at runtime.** The first laptop blocked unsigned `.exe` files, so only its config schema
   and docs were used. Run `zeroclaw --config-dir ~/.config/iro/zeroclaw doctor` on the Pi.
 - **Speed on the Pi 5:**
-  - Laya's speed, edgewatch at 640×480 and the Ollama model's turn time;
-  - the vision benchmark's candidates, which are only estimated from the laptop (`docs/VISION_BENCH.md`,
-    with their caveats).
-- **MediaPipe on the Pi:** an aarch64 wheel exists (mediapipe 1.2.2, checked 2026-11-10), but it has
-  not been imported on a Pi.
-  - The benchmark proposes dropping it for IRO anyway: it only finds faces within about 1 m.
-  - For FER-Plus with YuNet, set `--set emotion.detector=yunet --set emotion.score_threshold=0.7`
-    together. The detector key alone runs YuNet at MediaPipe's 0.5, which gives 0.82 false positives
-    per image on WIDER. `install_pi.sh`'s warning and `iro-autonomy/README.md` still suggest the key
-    alone; fix them in the next branch.
+  - Laya's speed, the full service as installed (the acceptance run, design section 5) and the Ollama model's turn
+    time;
+  - the vision candidates were measured on IRO on 2026-11-13, throttled (`docs/VISION_BENCH.md`, section 2).
+- **The person check and the camera cap on IRO's real camera.** The cap is covered only by unit tests, because files
+  bypass it. The person check is measured only on the laptop.
 - **Voice direction on the real mics:** mic spacing, `head_deg_per_s`, echo, motor noise, and
   sharing the mics with the `~/pi` Listener.
 - **Tuning:** the tracking gains, the decider's menus and its 45% threshold are first guesses.
@@ -392,7 +493,7 @@ git lfs install                           # once per machine, so the clone bring
 git clone https://github.com/PrithiveenKumaarRamkumar/edgewatch.git && cd edgewatch
 git checkout iro-companion                # the branch to run from
 git lfs pull                              # only if models/ holds small text pointer files instead of the models
-python -m venv .venv                      # Python 3.11+; both laptops used 3.14
+python -m venv .venv                      # Python 3.11+; all three laptops used 3.14
 .venv/bin/python -m pip install -e ".[cv,dev,local]"      # Windows: .venv\Scripts\python
 # FER-Plus: MediaPipe without its opencv-contrib dependency (docs/EMOTION_FER.md)
 .venv/bin/python -m pip install --no-deps mediapipe==1.2.2 && .venv/bin/python -m pip install absl-py flatbuffers matplotlib sounddevice
@@ -401,12 +502,12 @@ python -m venv .venv                      # Python 3.11+; both laptops used 3.14
 .venv/bin/python -m edgewatch --config configs/emotion_fer.yaml emotion install      # BlazeFace and the others
 mkdir -p models/emotion && cp handoff/assets/ferplus_pd.onnx models/emotion/          # the converted FER-Plus model
 .venv/bin/python -m edgewatch --config configs/local.yaml laya install                # Laya: 0.85 GB download, ~3.5 GB free needed
-.venv/bin/python -m pytest -q                                                         # edgewatch tests
+.venv/bin/python -m pytest                                                            # edgewatch tests (no -q: pyproject has it)
 .venv/bin/python -m edgewatch --config configs/local.yaml laya check --model laya-en-fp32 --limit 3   # must print PASS
 
 cd iro-autonomy
 python -m venv .venv && .venv/bin/python -m pip install -e ".[test]"
-.venv/bin/python -m pytest                                                            # 89 tests
+.venv/bin/python -m pytest                                                            # 126 tests (2026-11-27)
 .venv/bin/python -m iro --backend sim --set 'decider.edgewatch_dir=".."' doctor       # times one Laya decision
 .venv/bin/python -m iro --set 'decider.edgewatch_dir=".."' laya-bench --video ../handoff/assets/faces_test.mp4
 cd ..
@@ -443,10 +544,23 @@ python -m venv .venv-torch && .venv-torch/bin/python -m pip install torch torchv
   - Relative paths in iro's config are read from where iro starts (since 405c2c9). So `".."` from
     `iro-autonomy/` works for `doctor`, `laya-bench` and the body service.
   - On the Pi, the installer finds the edgewatch checkout that `iro-autonomy/` sits in. That covers
-    the eyes and the Laya install, but not yet the body's decider (Known issues, 1).
+    the eyes, the Laya install and the body's decider (`iro-body.service` passes `decider.edgewatch_dir`, since
+    `3e92563`). Hand-run `iro doctor` and `laya-bench` still need `--set 'decider.edgewatch_dir=...'`.
 - **Windows-only restrictions:** `winrt.py`'s `msvcp140.dll` preload, and the advice to run
-  everything as `python -m`, came from the laptops' restrictions, which both laptops had. Check
+  everything as `python -m`, came from the laptops' restrictions, which all three laptops had. Check
   whether the new machine has them; on Linux or macOS they don't apply.
+- **Learned on the third laptop (2026-11-27):**
+  - **Check the Windows profile first.** `Get-CimInstance Win32_UserProfile` shows status 1 for a temporary profile,
+    and sign-out deletes a temporary profile.
+  - **Install pinned versions** to match the measurements: onnxruntime 1.31.1, opencv-python-headless 5.0.0.93,
+    numpy 2.5.4, onnx 1.23.2, tokenizers 0.23.3, huggingface_hub 2.4.0, protobuf 7.36.2 and pytest 9.2.0. Use a pip
+    constraints file.
+  - **Don't pass `-q` to pytest.** `addopts` already has it, and a second one hides the summary line.
+  - **Run the two suites one after the other.** Claude Code killed a run of both at once for low memory.
+  - **Codex only reads the repo once its Windows sandbox is on.** Check `codex doctor` first. If the sandbox says
+    disabled, propose adding `[windows] sandbox = "unelevated"` to `~/.codex/config.toml`, and change it only with the
+    user's OK (it was answer 7a on the third laptop).
+  - **The LFS pull of `models/`** took 4.5 minutes.
 
 ## What was on the laptops, and where it is now
 
@@ -497,6 +611,17 @@ python -m venv .venv-torch && .venv-torch/bin/python -m pip install torch torchv
 | the Vosk speech model (107 MB, identical in all three folders) | stays on IRO; its checksums are in `iro-robot/` |
 | the second laptop's SSH key for IRO | `~/.ssh/iro_ed25519` on that laptop only; a new machine makes its own (`iro-robot/README.md`) |
 
+**The third laptop (2026-11-27):**
+
+| On the third laptop | Now |
+|---|---|
+| Claude Code memory notes | `handoff/memory/`, with `third-laptop.md` added |
+| the user's messages (chat only) | `handoff/requests/2026-11-27-third-machine.md`, word for word |
+| the Cactus and Ultralytics scans (chat only) | `handoff/research/2026-11-27-cactus-mirage-and-ultralytics.md` |
+| the subagent-driven ledger, briefs, reports and review packages (`.superpowers/sdd/`, git-ignored) | deleted after this handoff; every ruling and open minor is in `handoff/iro-companion-rulings.md` |
+| the Codex config change (`~/.codex/config.toml`) | documented in `memory/third-laptop.md` and `codex-review.md` |
+| `data/iro_companion/` (the 640×480 clips, 15-fps eldercare) | not in git; `bench/iro-companion-2026-11-27/realtime_iro.py` rebuilds them |
+
 **Tools:**
 - `tools/laya_scene_probe.py`: the 25-scene vs 5-scene probe. Run it with edgewatch's Python:
   `python handoff/tools/laya_scene_probe.py <edgewatch dir> models/laya/en int8`. The `_steer`
@@ -510,10 +635,53 @@ python -m venv .venv-torch && .venv-torch/bin/python -m pip install torch torchv
 
 ## Next steps, most useful first
 
+**As of 2026-11-27:**
+
+A. **On a new machine:** the setup above, then both test suites (316 passed and 3 skipped, and 126 passed), `laya
+   check` and `iro doctor`. Record the speed next to the laptops'.
+B. **Make `install_pi.sh` follow the user's IRO rules before anything is installed on IRO.**
+   - Today it installs `iro` into `~/robot-venv`, drives `~/pi` (`PI_DIR`), uses the edgewatch checkout it sits in
+     (falling back to `~/edgewatch`; `iro.toml`'s `decider.edgewatch_dir` still defaults to `~/edgewatch` for
+     hand-run commands), and adds systemd user units.
+   - When it has to create edgewatch's venv, it runs `sudo apt install -y python3-venv` (`install_pi.sh:57`), its only
+     `sudo` command and a system-wide change.
+   - It also writes outside the checkout:
+     - `~/.config/iro/`: the webhook secret, `iro.env` and ZeroClaw's config;
+     - `~/.local/share/iro/workspace`;
+     - the units in `~/.config/systemd/user/`, then `systemctl --user daemon-reload`;
+     - the Ollama model, through `ollama pull`.
+   - The rules say: develop only in `~/pi_prithiveen`, and leave `~/pi`, `~/robot-venv` and the services alone.
+   - Ask the user how each should map. For example:
+     - a venv of `~/pi_prithiveen`'s own;
+     - `PI_DIR=~/pi_prithiveen`;
+     - edgewatch under `~/pi_prithiveen`, brought over with `git archive` (check whether `git archive` carries the Git
+       LFS model files, or copy `models/` separately);
+     - whether new user units are acceptable.
+C. **Read IRO's real camera settings.** Ask first. For example, `v4l2-ctl --list-formats-ext`: does the Arducam offer
+   15 fps at 640×480, or will the cap do the work?
+D. **The IRO acceptance run** (design, section 5). It needs the user's OK, this machine's SSH key authorized on IRO,
+   and ideally the 27 W supply and a fan.
+   - Run 30 minutes as installed, with iro-body and Laya running, logging the clock, the temperature and the throttle
+     flags.
+   - The proposed pass criteria:
+     - delivered fps 15 ± 10%;
+     - frame age p95 under 0.2 s;
+     - person-result age at most 1.0 s;
+     - no frames skipped because of the person check;
+     - peak memory and CPU share recorded.
+E. **Use the person check in behaviour:** for example, someone present but turned away; a quiet room for
+   `stay quiet`. Measure it with `laya-bench` (it was 6a, `/state` only, this time).
+F. **Benchmark YOLO26n-pose as the person check,** and Mirage as an optional scene-facts worker. See
+   `research/2026-11-27-cactus-mirage-and-ultralytics.md`, which also gives the pass criteria.
+G. **The minors still open** in `iro-companion-rulings.md`, when the user asks.
+H. **Optional:** that Codex review of the benchmark's code (earlier list, item 2). Ask first.
+
+**The earlier list (2026-11-14), still valid where it isn't done:**
+
 1. **On the new machine:** run the setup above. Install Git LFS first, so the models come with the clone.
    - Both test suites must pass, `laya check` must print PASS, and `iro doctor` must time Laya.
-   - Record the machine's speed next to the two laptops'.
-2. **The vision benchmark's consensus (the user's open request):**
+   - Record the machine's speed next to the three laptops'.
+2. **The vision benchmark's consensus (the user's open request, as it stood then; it is agreed and adopted):**
    - Question 4 of section 7 in `docs/VISION_BENCH.md` is answered: yes (2026-11-12). The four fixes
      before the Pi run were made and reviewed on 2026-11-13 (section 5):
      - Linux peak memory from `VmHWM`;
@@ -528,8 +696,9 @@ python -m venv .venv-torch && .venv-torch/bin/python -m pip install torch torchv
    - The Pi run is done (2026-11-13), and the user answered questions 1–3 that day, settling question 3
      as 3b on 2026-11-14 (section 7).
    - Commit only when asked.
-   - If Codex can read the repo on the new machine, run `/codex:review --base iro-autonomy-handoff`
-     (`codex-review.md`).
+   - Codex never reviewed the vision benchmark's code (`codex-review.md`). Now that Codex can read the repo once its
+     sandbox is on, `/codex:review --base iro-autonomy-handoff` would cover that code, together with the companion
+     work, which had its own `/codex:review`. Ask the user first.
 3. **The Pi run is done.** It ran on IRO on 2026-11-13, with the results in
    `bench/vision-bench-2026-11-12/pi-2026-11-13/` and the setup in `pi-setup-2026-11-13/`. It was committed to
    `iro-vision-bench`, then merged into this branch. Section 5 of `docs/VISION_BENCH.md` is now the runbook as
@@ -542,21 +711,20 @@ python -m venv .venv-torch && .venv-torch/bin/python -m pip install torch torchv
      `iro-vision-bench`, push, then merge it into this branch and push.
 4. **The milestone branch is this one, `iro-companion`** (made 2026-11-13), for IRO as a companion (the
    user's roadmap is in `requests/`).
-   - **Its first work:** adopt the agreed vision settings, all keys together, in both emotion profiles
-     (section 6 of `docs/VISION_BENCH.md`; both models stay). That means `camera.fps=15`, putting the
-     person check in its own thread, fixing `install_pi.sh`'s detector advice, and deciding the OpenCV
-     IRO runs. Ask the user before starting it.
+   - **Done on 2026-11-27, in `3e92563` and `45c5571`:** the agreed settings in two new IRO profiles (the user's 2a;
+     the laptop profiles are unchanged), the person check in its own thread, the installer's MediaPipe advice
+     removed, and pip's OpenCV 5.0.0.93 pinned. See "Where things stand".
    - A detection-rate limiter is optional for later; the user chose `camera.fps=15` instead.
    - Much of the roadmap's steps 1, 3 and 4 already exists in `iro-autonomy/`, unverified on the
      robot; its safety step (2) and mobility step (6) do not.
-5. **The known issues** above, when the user asks; the first one before installing on IRO.
+5. **Known issues 2-4** above, when the user asks.
 6. **Record a labelled clip:** the user acts emotions on purpose in front of a webcam, noting when.
    Use `python -m edgewatch emotion record --source 0 --seconds 60`, then `iro laya-bench`. Ask
    before turning on any camera. This replaces the photo video, and adds labels to score both
    emotion models and Laya. A clip like it, from IRO's own camera, would also be the colour test set
    the vision benchmark lacks.
 7. **On IRO:**
-   - install, run `iro doctor`, and fix `backend/pi.py` against the real `~/pi` signatures;
+   - first step B (the installer against the IRO rules), then install, run `iro doctor`, and fix `backend/pi.py` against the real `~/pi` signatures;
    - calibrate tracking signs, voice direction and `head_deg_per_s`;
    - measure Laya on the Pi 5.
 8. **Collect operator data:** run teleop sessions with the decider logging, then fine-tune Laya on
@@ -571,7 +739,7 @@ python -m venv .venv-torch && .venv-torch/bin/python -m pip install torch torchv
 
 ## How the user wants to work
 
-These held on both laptops (confirmed again on 2026-11-10). Confirm with the user that they still
+These held on all three laptops (confirmed again on 2026-11-10). Confirm with the user that they still
 hold.
 
 - Commit or push only when asked. Each new direction gets a new branch.
@@ -594,3 +762,12 @@ hold.
 - No git on IRO: commit and push only from the laptop's checkout of this repo (asked on 2026-11-13).
 - When a session ends, hand off through the repo, as this file does (asked on 2026-11-11). The next
   session may be on another machine, with no memory of this one.
+- **Use the superpowers skills where they apply** (asked on 2026-11-27):
+  - brainstorming, then a design, then the user's approval;
+  - a step-by-step plan, then the user's approval;
+  - subagent-driven execution;
+  - verification before any claim.
+
+  Use Codex's reviews where they help. The user asked for `/codex:adversarial-review` (they typed "/codex:a"); Claude
+  ran it on designs and plans, and also ran `/codex:review` on code.
+- **On a temporary Windows profile, push before every sign-out** (answer 1b, 2026-11-27).

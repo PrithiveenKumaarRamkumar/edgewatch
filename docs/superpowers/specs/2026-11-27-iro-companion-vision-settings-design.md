@@ -115,10 +115,14 @@ visible.
 - **Line endings are LF.**
 - **This laptop blocks unsigned `.exe` files,** so everything runs as `python -m`.
 - **Commits:** commit or push only when the user asks. Work on `iro-companion`, in place, without a worktree, because the
-  venvs and models are git-ignored and long paths are off. The checkout lives in a temporary Windows profile that sign-out
+  venvs and `data/` are git-ignored, a worktree would need its own 3.26 GB Git LFS checkout of `models/`, and long
+  paths are off. The checkout lives in a temporary Windows profile that sign-out
   deletes, so push before any sign-out (answer 1b).
 
 ## Approaches considered (the user chose on 2026-11-27)
+
+The approaches below are numbered 1-6, but the user's answers (line 4) use the question numbers 1-7. Question 1 was
+this machine's temporary profile, so approach N is question N+1.
 
 1. **Where IRO's settings live.** Chosen: a.
    - a. Two IRO profiles, used by the service, the installer and `laya-bench`. The laptop profiles are untouched.

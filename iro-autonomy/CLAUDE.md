@@ -1,8 +1,8 @@
 # iro-autonomy: notes for Claude Code
 
 This folder lives inside the edgewatch repo, on branch `iro-companion`. Start from
-`../handoff/README.md`, which records the state when work moved off the first laptop (2026-11-09).
-Paths below that name C:\Users\ramkumar.pri are from that laptop, which is no longer available.
+`../handoff/README.md`, which records the state at the end of the latest session (2026-11-27), as well as
+the earlier ones.
 
 Autonomy for the IRO companion robot: edgewatch (eyes), a body service (boards, reflexes, arbiter,
 agent bridge) and a ZeroClaw agent on a local model (brain), with teleop always in charge.
@@ -32,8 +32,12 @@ README.md has the process map, rules and what is verified.
   emotion model (`IRO_EMOTION_CONFIG`: `configs/iro_fer.yaml`, the default, or `configs/iro_deepface.yaml`).
   IRO's vision settings live in those two profiles, not in `--set` overrides in
   `systemd/iro-perception.service`, which passes none. Its venv also runs Laya for the decider
-  (`laya_worker.py`). The one edgewatch change for IRO is `emotion bench --states`, used by
-  `python -m iro laya-bench`.
+  (`laya_worker.py`). edgewatch's IRO-specific pieces are:
+  - `emotion bench --states`, used by `python -m iro laya-bench`;
+  - the two IRO profiles;
+  - the person check (`src/edgewatch/emotion/person.py`);
+  - the live-camera cap (`camera.enforce_fps`);
+  - `emotion verify` (2026-11-27).
 - **The decider** (`decider.py`): zero-shot Laya is a poor 25-way chooser (it matches words), so it
   picks from short menus, and an unsure answer falls back to the reflex table. Change the menus,
   `min_probability` or `never` only with `laya-bench` numbers. Tests set `decider.log = ""`; never

@@ -1,5 +1,13 @@
 # Handoff: edgewatch, state as of 2026-11-06
 
+> **Newest (2026-11-27):** branch `iro-companion` is the newest, and IRO's agreed vision settings are adopted
+> there:
+> - the IRO profiles `configs/iro_fer.yaml` and `configs/iro_deepface.yaml`;
+> - the person check and the live-camera cap;
+> - a safer installer.
+>
+> Start from [handoff/README.md](handoff/README.md) and `prompt.txt`.
+>
 > **Newer (2026-11-12):** branch `iro-vision-bench` is the newest. It holds:
 > - the IRO robot work (`iro-autonomy/`, from `iro-autonomy-handoff`);
 > - everything from the two laptops that worked on it, neither of which is available any more;
@@ -49,13 +57,14 @@ edgewatch is an open, local re-implementation of that idea plus a benchmark harn
 | `local-cpu` | `12d9c31` | Adds the CPU-only laptop profile (`configs/local.yaml`): YOLOv8n and LFM2.5-VL-450M in-process on ONNX Runtime, the live dashboard, the VLM-direct fallback with the tracker's fall rule, and fixes for late and stale decisions |
 | `local-cpu-laya` | `78ba29f` | Adds [Laya](https://huggingface.co/convaiinnovations/laya) as the in-process decision model, converted to ONNX without PyTorch. **Fall work goes here.** |
 | `local-cpu-emotion` | on top of `local-cpu-laya` | Adds facial emotion recognition on a live camera, streamed like the fall profile (`configs/emotion.yaml`, [docs/EMOTION.md](docs/EMOTION.md)). **Emotion work goes here.** |
-
 | `local-cpu-emotion-fer` | on top of `local-cpu-emotion` | A second emotion flavour: MediaPipe BlazeFace + the user's FER-Plus model (vicksam/fer-model, converted to ONNX); `configs/emotion_fer.yaml`, [docs/EMOTION_FER.md](docs/EMOTION_FER.md). The ONNX file is not in git: rebuild it with `scripts/convert_fer_model.py` in a TensorFlow venv. |
 | `iro-autonomy-handoff` | on top of `local-cpu-emotion-fer` | The IRO companion robot's autonomy (`iro-autonomy/`: body service, reflexes, arbiter, Laya decider, voice direction, ZeroClaw bridge, teleop), `emotion bench --states`, and the old laptop's handoff (`handoff/`: assets including the converted `ferplus_pd.onnx` and the demo video, benchmark reports, memory notes, Codex review). **IRO work goes here.** |
-| `iro-vision-bench` | on top of `iro-autonomy-handoff` | An indicative vision benchmark: memory, latency and accuracy of the face detectors, emotion classifiers and person detector that could run on IRO's Pi 5. Design approved 2026-11-11 (`docs/superpowers/specs/`), plan in `docs/superpowers/plans/`, code in `src/edgewatch/bench/vision*.py`, `src/edgewatch/emotion/` and `scripts/`. Run on 2026-11-12 (`handoff/bench/vision-bench-2026-11-12/`); the recommendation (`docs/VISION_BENCH.md`) waits for the user's consensus, and the Pi run waits for IRO. Also the second laptop's handoff: `handoff/README.md`, the user's requests, research notes and scripts, benchmark reports, rulings and memory notes. **Vision-benchmark work goes here.** |
+| `iro-vision-bench` | on top of `iro-autonomy-handoff` | An indicative vision benchmark: memory, latency and accuracy of the face detectors, emotion classifiers and person detector that could run on IRO's Pi 5. Design approved 2026-11-11 (`docs/superpowers/specs/`), plan in `docs/superpowers/plans/`, code in `src/edgewatch/bench/vision*.py`, `src/edgewatch/emotion/` and `scripts/`. Run on 2026-11-12 (`handoff/bench/vision-bench-2026-11-12/`), then on IRO's Pi on 2026-11-13; the user agreed the recommendation (`docs/VISION_BENCH.md`) on 2026-11-13 and 14. Also the second laptop's handoff: `handoff/README.md`, the user's requests, research notes and scripts, benchmark reports, rulings and memory notes. **Vision-benchmark work goes here.** |
+| `iro-companion` | on top of `iro-vision-bench` | The user's branch for developing IRO as a companion (made 2026-11-13). Adds IRO's own software untouched (`iro-robot/`), and on 2026-11-27 the agreed vision settings: the IRO profiles `configs/iro_fer.yaml` and `configs/iro_deepface.yaml`, the person check in its own thread, the live-camera cap and a safer installer (commits `3e92563` and `45c5571`). Start from `handoff/README.md`. **IRO companion work goes here.** |
 
-History is linear: `main` ← `local-cpu` ← `local-cpu-laya` ← `local-cpu-emotion` ← `local-cpu-emotion-fer` ← `iro-autonomy-handoff` ← `iro-vision-bench`. Nothing has been
-merged into `main`; the user asked for each direction on its own branch.
+History is linear up to `iro-vision-bench`: `main` ← `local-cpu` ← `local-cpu-laya` ← `local-cpu-emotion` ← `local-cpu-emotion-fer` ← `iro-autonomy-handoff` ← `iro-vision-bench`. `iro-companion`
+branches from `iro-vision-bench` and merges it in after each benchmark change. Nothing has been merged into `main`; the
+user asked for each direction on its own branch.
 
 ## How the pipeline works
 
@@ -113,7 +122,7 @@ python -m venv .venv                                       # Python 3.11+; built
 .\.venv\Scripts\python -m edgewatch --config configs/local.yaml laya install       # 0.85 GB, ~3-5 min
 .\.venv\Scripts\python -m edgewatch --config configs/local.yaml laya check --model laya-en-fp32 --limit 3
 .\.venv\Scripts\python -m edgewatch --config configs/emotion.yaml emotion install       # local-cpu-emotion: 7.4 MB
-.\.venv\Scripts\python -m pytest -q
+.\.venv\Scripts\python -m pytest            # no -q: pyproject.toml already sets it, and -qq hides the summary
 .\.venv\Scripts\python -m edgewatch --config configs/local.yaml doctor
 ```
 
