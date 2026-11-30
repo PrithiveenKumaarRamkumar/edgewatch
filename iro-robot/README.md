@@ -6,12 +6,13 @@ user's branch for developing IRO as a companion. They were fetched over SSH from
 | Folder here | On IRO | What it is |
 |---|---|---|
 | `pi_prithiveen/` | `~/pi_prithiveen` | **The development copy.** At the user's request, `~/pi` (Vaidehi's version: `teleop.py`, `companion.py`, 25 scenes; see [`../handoff/assets/IRO_Architecture_pi.pdf`](../handoff/assets/IRO_Architecture_pi.pdf)) was copied with `cp -a ~/pi ~/pi_prithiveen` on 2026-11-13, and all development happens in the copy. It was identical to `~/pi` then. |
+| `pi/` | `~/pi` | **An untouched backup** of the working teleop (Vaidehi's version), copied from `pi_prithiveen/` at `5d296f5`, which was byte-identical to `~/pi` on 2026-11-13. Checked against IRO's `~/pi` with sha256 before any change on IRO; never edited. |
 | `pi2/` | `~/pi2` | **Jay's version**, for reference. It is not developed here. |
 
 ## Untouched, and what was left out
 
-The commit that added this folder holds every file exactly as it was on IRO: 228 in `pi_prithiveen/` and 171 in
-`pi2/`. Each one was checked against a SHA-256 list made on IRO, and the 7 executable files keep their exec bit.
+The commit that added this folder holds every file exactly as it was on IRO: 228 in `pi_prithiveen/`, 228 in
+`pi/` and 171 in `pi2/`. Each one was checked against a SHA-256 list made on IRO, and the 7 executable files keep their exec bit.
 Find that commit with `git log --diff-filter=A --format='%h %s' -- iro-robot/README.md`, and diff against it to see
 every change made since.
 
@@ -30,15 +31,18 @@ checkout is byte-identical to IRO's files.
 
 ## The user's rules on IRO
 
+Updated 2026-11-29.
+
 - **Develop only in `~/pi_prithiveen`.** Leave `~/pi` (the working teleop), `~/pi2`, `~/robot-venv`,
   `~/esptool-venv` and the services alone.
-- **No git on IRO.** Commit and push only from a checkout of this repo on the laptop, and move files with tar, scp
-  or rsync over SSH.
+- **Git may be set up on IRO, but commits are made on the laptop.** Commit and push only from a checkout of this
+  repo on the laptop. Move `pi_prithiveen/` files with tar, scp or rsync over SSH.
 - **The firmware is shared.** It lives on the two ESP32 boards, not in a folder, so flashing from any of the three
   folders changes the robot for all of them. Ask before flashing.
 - **One program at a time** owns the boards, the camera, the audio card and the camera feed's port 8080. Don't run
   anything from `~/pi_prithiveen` while `~/pi`'s teleop or companion is running.
-- **Never open the camera or the mics without asking.**
+- **The camera may be opened for step C.** Claude stops and tells the user before edgewatch runs on IRO's camera.
+- **The mics still need the user's OK.** Never open them without asking.
 
 ## The copy stands on its own
 
@@ -50,7 +54,7 @@ writes only that folder. Two things are still shared:
   `python3 -m venv --system-site-packages ~/pi_prithiveen/.venv`, which is how `~/robot-venv` was made.
 - **`~/esptool-venv`** is what `firmware/flash.sh` uses.
 
-## Moving changes without git on IRO
+## Moving changes
 
 Run these from the repo root on the laptop, in Git Bash, with `ssh iro` set up (see "Reaching IRO"). On the second
 laptop Git Bash's `tar` is blocked by application control, so Python unpacks.
@@ -66,6 +70,7 @@ laptop Git Bash's `tar` is blocked by application control, so Python unpacks.
   git -c core.autocrlf=false archive --format=tar HEAD:iro-robot/pi_prithiveen > pp.tar && scp pp.tar iro:/tmp/pp.tar
   ssh iro 'rm -rf /tmp/pp && mkdir /tmp/pp && tar -C /tmp/pp -xf /tmp/pp.tar && rsync -a --delete --exclude=__pycache__/ --exclude=/mic/models/ --exclude=/vision-bench/ /tmp/pp/ ~/pi_prithiveen/ && rm -rf /tmp/pp /tmp/pp.tar'
   ```
+- **The edgewatch checkout that git feeds** is set up by `handoff/iro-bringup-runbook.md`.
 
 ## Reaching IRO
 
