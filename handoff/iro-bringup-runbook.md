@@ -236,6 +236,31 @@ EOF' 2>&1 | tee -a "$SP/iro-camera-modes.txt"
 If there is no `v4l2-ctl`, the OpenCV part alone answers the question: does the camera give 15 fps at 640×480, or does
 the cap do the work? Apt is not used (D14).
 
+**Then the same camera through edgewatch's own code and the IRO profile** (D22), with a 2 s warm-up and 20 s timed.
+It prints the `[camera]` line with the mode read back, the delivered rate and the gaps between frames:
+
+```bash
+ssh iro 'cd ~/pi_prithiveen/edgewatch && .venv/bin/python - <<"EOF"
+import glob, statistics, time
+from edgewatch.camera import open_camera
+from edgewatch.config import Settings
+dev = sorted(glob.glob("/dev/v4l/by-id/*-video-index0"))[0]
+cam = open_camera(Settings.load("configs/iro_fer.yaml").pipeline["camera"], dev)
+t0 = time.monotonic()
+while time.monotonic() - t0 < 2:
+    cam.read()
+ts, t0 = [], time.monotonic()
+while time.monotonic() - t0 < 20 and (f := cam.read()) is not None:
+    ts.append(f.t)
+gaps = [b - a for a, b in zip(ts, ts[1:])]
+print(f"{cam.mode}; delivered {len(ts) / (ts[-1] - ts[0]):.2f} fps; gap max {max(gaps) * 1e3:.1f} ms; over 100 ms: {sum(g > 0.1 for g in gaps)}")
+cam.close()
+EOF'
+```
+
+On 2026-11-30 it gave V4L2 MJPG 640x480 with the driver at 30 fps, 15.03 fps delivered, gaps of 59.8-96.1 ms
+(median 64.0), and none over 100 ms. Without MJPG in the profile, the camera falls back to 1280x720 YUYV at 10 fps.
+
 ## 9. STOP: tell the user
 
 Starting `iro-body` also starts `iro-perception` (`Wants=`), so this stop comes before any start of either unit, and
@@ -271,6 +296,10 @@ ssh iro 'cd ~/pi_prithiveen && .venv/bin/python -m iro acceptance --units iro-pe
 
 **Run both in the background** (Claude's Bash tool with `run_in_background`), so the checks below can run while the
 demo goes.
+
+Once the dashboard answers, confirm the camera's mode from the running service:
+`curl -s http://127.0.0.1:8765/state` through the tunnel shows `camera_mode` (MJPG 640x480, `mismatch` null) and
+`frame_size` [640, 480]. Don't use `iro doctor` during the demo: it times Laya and loads the CPU.
 
 While it runs, open http://127.0.0.1:8765/ in the laptop's browser (PowerShell: `Start-Process http://127.0.0.1:8765/`).
 It shows IRO's camera, the faces, the emotion timeline and the predictions, the same dashboard as on the laptop.

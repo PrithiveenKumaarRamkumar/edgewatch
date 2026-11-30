@@ -362,8 +362,8 @@ class Body:
 
     def _do_power(self, source: str, args: dict, now: float) -> dict:
         percent = int(_num(args, "percent", lo=30, hi=180, kind=int))
-        self.backend.set_head_power(percent)
-        return _ok(f"head power {percent} %")
+        got = self.backend.set_head_power(percent)  # the pi backend returns what the Director now has
+        return _ok(f"head power {got if got is not None else percent} %")
 
     def shutdown(self) -> None:
         """Service exit: everything stops and the head turns back from where tracking left it (the

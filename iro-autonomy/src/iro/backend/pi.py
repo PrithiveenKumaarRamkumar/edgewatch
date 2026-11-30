@@ -168,16 +168,18 @@ class PiBackend:
     def nudge_rest(self, delta: int) -> None:
         self.director.nudge_rest(delta)
 
-    def set_head_power(self, percent: int) -> None:
+    def set_head_power(self, percent: int):
         """iro asks for a head power, 30-180 % of normal. ~/pi's Director.set_head_power(delta) takes a change
         instead: it adds it to Director.head_power and clamps to 30-180 % (teleop.py's n and m keys send -10 and
-        +10), as `iro doctor` showed on IRO on 2026-11-30. So send the difference. A Director without head_power
-        gets the percent, as the architecture document describes."""
+        +10), as `iro doctor` showed on IRO on 2026-11-30. So send the difference, and return the power the
+        Director now has. A Director without a numeric head_power is refused rather than guessed at: sending the
+        percent as a change would take the head to 180 %."""
         current = getattr(self.director, "head_power", None)
-        if isinstance(current, (int, float)) and not isinstance(current, bool):
-            self.director.set_head_power(int(percent) - int(current))
-        else:
-            self.director.set_head_power(int(percent))
+        if not isinstance(current, (int, float)) or isinstance(current, bool):
+            raise BackendError("the Director has no head_power to change: adapt PiBackend.set_head_power in "
+                               "src/iro/backend/pi.py to how this ~/pi sets the head's power")
+        got = self.director.set_head_power(int(percent) - int(current))
+        return got if isinstance(got, (int, float)) and not isinstance(got, bool) else getattr(self.director, "head_power", None)
 
     def sound_busy(self) -> bool:
         busy = getattr(self.sound, "busy", False)

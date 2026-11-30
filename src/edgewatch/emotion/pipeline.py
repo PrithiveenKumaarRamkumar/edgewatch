@@ -96,6 +96,7 @@ class EmotionPipeline:
         # The wall time the camera's read() returned the frame step() last got (camera.Frame.wall), not when the
         # camera captured it: a frame that waited in the V4L2 buffer is older than now_wall - frame_wall says
         self._frame_wall: float | None = None
+        self._frame_size: list[int] | None = None  # [w, h] of that frame: the real picture, which iro tracks faces in
         # Live cameras only: frames that arrived more than 1.5 frame periods after the one before (by frame.t),
         # i.e. frames lost between the camera and us. None when camera.fps is unset or the source is a video file,
         # where `dropped` counts them instead.
@@ -134,6 +135,8 @@ class EmotionPipeline:
                     self._prev_frame_t = frame.t
                 self.step(frame.image, frame.t)
                 self._frame_wall = frame.wall  # after step(): the state now describes this frame
+                h, w = frame.image.shape[:2]
+                self._frame_size = [int(w), int(h)]
         finally:
             self.finished = True
             self.camera.close()
@@ -285,6 +288,7 @@ class EmotionPipeline:
         fw = self._frame_wall
         return {"now_wall": time.time(),
                 "frame_wall": None if fw is None else round(fw, 3),
+                "frame_size": self._frame_size, "camera_mode": getattr(self.camera, "mode", None),
                 "t": round(t, 2), "source": self.source_name, "finished": self.finished,
                 "frames": self.frames_seen, "dropped": getattr(self.camera, "dropped", 0), "fps": round(self.fps.rate(), 1),
                 "detector": self.detector.name, "classifier": self.model.name,

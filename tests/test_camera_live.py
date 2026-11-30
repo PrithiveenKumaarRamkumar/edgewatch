@@ -107,6 +107,44 @@ def test_a_live_camera_gets_its_format_before_its_size(live, tmp_path):
     assert cap.order[1:] == [cv2.CAP_PROP_FRAME_WIDTH, cv2.CAP_PROP_FRAME_HEIGHT, cv2.CAP_PROP_FPS]
 
 
+class ModeCapture(FakeCapture):
+    """A camera that reports a mode of its own choosing, as OpenCV's V4L2 backend does after a fallback."""
+
+    def __init__(self, fourcc, w, h):
+        super().__init__(Clock())
+        self.mode = (cv2.VideoWriter_fourcc(*fourcc), w, h)
+
+    def get(self, prop):
+        return {cv2.CAP_PROP_FOURCC: self.mode[0], cv2.CAP_PROP_FRAME_WIDTH: self.mode[1],
+                cv2.CAP_PROP_FRAME_HEIGHT: self.mode[2]}.get(prop, super().get(prop))
+
+    def getBackendName(self):
+        return "V4L2"
+
+
+@pytest.mark.parametrize("got, warned", [(("MJPG", 640, 480), False), (("YUYV", 1280, 720), True)])
+def test_a_live_camera_reports_the_mode_it_really_got(got, warned, tmp_path, monkeypatch, capsys):
+    """IRO, 2026-11-30: asked for 640x480 without MJPG, OpenCV fell back to 1280x720 YUYV with no error."""
+    device = tmp_path / "usb-Arducam_OV9782_USB_Camera-video-index0"
+    device.mkdir()
+    cap = ModeCapture(*got)
+    monkeypatch.setattr(cv2, "VideoCapture", lambda s: cap)
+    src = open_camera({"width": 640, "height": 480, "fps": 15, "enforce_fps": True, "fourcc": "MJPG"}, str(device))
+    assert (src.mode["backend"], src.mode["fourcc"], src.mode["width"], src.mode["height"]) == ("V4L2", *got)
+    assert src.mode["driver_fps"] == 30.0
+    out = capsys.readouterr().out
+    assert ("WARNING" in out) is warned and (src.mode["mismatch"] is not None) is warned
+    if warned:
+        assert "asked for MJPG, got YUYV" in src.mode["mismatch"] and "asked for 640x480, got 1280x720" in src.mode["mismatch"]
+
+
+def test_a_video_file_has_no_camera_mode(tmp_path, monkeypatch):
+    clip = tmp_path / "clip.mp4"
+    clip.write_bytes(b"x")
+    monkeypatch.setattr(cv2, "VideoCapture", lambda s: FakeCapture(Clock()))
+    assert OpenCVSource(str(clip), 640, 480, 15).mode is None
+
+
 def test_a_video_file_ignores_the_format(tmp_path, monkeypatch):
     clip = tmp_path / "clip.mp4"
     clip.write_bytes(b"x")

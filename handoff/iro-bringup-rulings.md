@@ -289,3 +289,22 @@ Filled in as the runbook (`handoff/iro-bringup-runbook.md`) runs. Times are IRO'
     between scenes, and when it starts, its Director re-homes the head (down, then up) within the 20 s warm-up. The
     options were (a) this, (b) running the demo with `iro-body`, which would make it step D, or (c) a lift option in
     `iro acceptance`, which is more code than one command. **Cost if wrong:** a few seconds of head motion.
+24. **Ruling** (after an Opus review of fixes 21-22): the camera reads back the mode it really got. That is its
+    backend, format, size and driver fps. OpenCV's V4L2 backend falls back without an error, as a refused MJPG became
+    1280x720 YUYV here. So the mode is printed once to the journal, with a WARNING when it differs from what was asked.
+    `/state` publishes `camera_mode` and `frame_size` [w, h], and iro's tracking already prefers that real size.
+    The acceptance report records both. The same review also brought:
+    - **The profile probe:** edgewatch's own `open_camera` with the IRO profile, run on IRO, gave V4L2 MJPG 640x480
+      at 15.03 fps after the cap. None of its frame gaps was over 100 ms, so "no frames lost" can pass on this camera.
+      The 13.9 fps of a first probe was the stream starting up.
+    - **Head power:** `pi.py` now refuses a Director without `head_power` (a `BackendError`) instead of guessing. It
+      returns the power the Director now has, which body's reply reports. The test fake now behaves like the real
+      Director.
+    - **Left for later:**
+      - a JPEG that fails to decode ends the live source, and systemd restarts perception (rare at this data rate);
+      - teleop's power counter restarts at 100 while the Director's value lives on;
+      - at 640x480 the camera's slowest MJPG rate is 30 fps, which halves the exposure time in low light (note the
+        room's light in `--note`).
+
+    **Why:** the reports must name the camera mode actually used. **Cost if wrong:** one line in the journal per start.
+

@@ -32,7 +32,7 @@ def test_builds_the_director_and_reuses_its_drivers(fake_pi):
     assert esp_link.CALLS == [
         ("director", "play comfort 3 False"), ("EYES", "EMO:HAPPY:2:3000"), ("EYES", "LOOK:LEFT"),
         ("BODY", "HEAD:-55,156"), ("BODY", "LIFT:POS:90"), ("BODY", "DRIVE:45,45,600"), ("BODY", "DRIVE:STOP"),
-        ("BODY", "HEAD:55,120"), ("director", "power 120"), ("director", "rest -5"), ("director", "stop")]
+        ("BODY", "HEAD:55,120"), ("director", "power +20"), ("director", "rest -5"), ("director", "stop")]
     assert be.status()["boards"] == {"BODY": True, "EYES": True}
     assert not be.sound_busy()
 
@@ -58,6 +58,24 @@ def test_head_power_sends_the_change_the_real_director_expects(fake_pi):
     be.set_head_power(30)
     assert be.director.deltas == [10, -20, -60]
     assert be.director.head_power == 30
+
+
+def test_head_power_is_refused_without_a_head_power_to_change(fake_pi):
+    """Sending the percent as a change would take the head to 180 %, so a Director without head_power is refused."""
+    from iro.backend.pi import PiBackend
+
+    be = PiBackend(make_cfg(**{"backend.kind": "pi", "backend.pi_dir": str(fake_pi)}))
+    del be.director.head_power
+    with pytest.raises(BackendError, match="no head_power"):
+        be.set_head_power(110)
+    assert ("director", "power +110") not in sys.modules["esp_link"].CALLS
+
+
+def test_head_power_returns_what_the_director_now_has(fake_pi):
+    from iro.backend.pi import PiBackend
+
+    be = PiBackend(make_cfg(**{"backend.kind": "pi", "backend.pi_dir": str(fake_pi)}))
+    assert be.set_head_power(200) == 180 and be.set_head_power(30) == 30
 
 
 def test_ears_and_the_feeling_bank(fake_pi):

@@ -463,6 +463,14 @@ def _headline(report: dict) -> str:
             f"{scored:.0f} s of {c['seconds']:.0f} s scored")
 
 
+def _camera_text(mode) -> str:
+    if not isinstance(mode, dict):
+        return "not in /state"
+    text = (f"{mode.get('backend')} {mode.get('fourcc')} {mode.get('width')}x{mode.get('height')}, "
+            f"driver {mode.get('driver_fps')} fps")
+    return text + (f", WARNING: {mode['mismatch']}" if mode.get("mismatch") else "")
+
+
 def _readme(report: dict) -> str:
     c, m, b = report["conditions"], report.get("metrics") or {}, report.get("before_start") or {}
     warn = report.get("warnings") or []
@@ -500,6 +508,7 @@ def _readme(report: dict) -> str:
     if e:
         lines += [f"- Source: {e.get('source')}; detector {e.get('detector')}; classifier {e.get('classifier')}; "
                   f"VLM {e.get('vlm')}",
+                  f"- Camera, as read back: {_camera_text(e.get('camera_mode'))}; picture {e.get('frame_size')}",
                   f"- Profile: {e.get('profile')}"]
     lines += ["", "What happened", ""]
     lines += [f"- Ended by: {report['stopped'] or 'the end of the run'}"
@@ -990,6 +999,10 @@ class _Run:
                              "throttled_decoded": decode_throttle(flags0), "ext5v": self.pre.get("ext5v")},
             "edgewatch": {"source": e.get("source"), "detector": e.get("detector"), "classifier": e.get("classifier"),
                           "vlm": e.get("vlm"), "settings": e.get("settings"),
+                          # what the camera really gave (edgewatch reads it back), and the picture tracking used
+                          "camera_mode": e.get("camera_mode"),
+                          "frame_size": next((s.get("frame_size") for s in reversed(self.samples)
+                                              if s.get("frame_size")), e.get("frame_size")),
                           "profile": e.get("profile", "not in /state (see IRO_EMOTION_CONFIG in ~/.config/iro/iro.env)")}
             if e else {},
             "clock_zero": ("the first /state answer (the start of the warm-up)" if self.t0 is not None

@@ -54,7 +54,7 @@ class OpenCVSource:
         if not self.cap.isOpened():
             raise RuntimeError(f"cannot open video source {source!r}")
         if not self.is_file:
-            if fourcc:  # before the size: V4L2 picks the size from the chosen format's own list
+            if fourcc:  # first, as measured on IRO; the order is the portable one
                 self.cap.set(cv2.CAP_PROP_FOURCC, cv2.VideoWriter_fourcc(*fourcc))
             if width:
                 self.cap.set(cv2.CAP_PROP_FRAME_WIDTH, width)
@@ -62,6 +62,8 @@ class OpenCVSource:
                 self.cap.set(cv2.CAP_PROP_FRAME_HEIGHT, height)
             if fps:
                 self.cap.set(cv2.CAP_PROP_FPS, fps)
+        self.name = f"file:{Path(src).name}" if self.is_file else f"opencv:{src}"
+        self.mode = None if self.is_file else self._read_mode(fourcc, width, height)
         self.fps = self.cap.get(cv2.CAP_PROP_FPS) or fps or 30.0
         if self.is_file and file_fps:
             self.fps = float(file_fps)
@@ -75,7 +77,6 @@ class OpenCVSource:
         self._next_due: float | None = None
         self._last_delivery: float | None = None
         self.loop = loop
-        self.name = f"file:{Path(src).name}" if self.is_file else f"opencv:{src}"
         self._index = 0
         self._start_wall: float | None = None
         self._loops = 0
@@ -122,6 +123,37 @@ class OpenCVSource:
         frame = Frame(img, t, time.time(), self._index)
         self._index += 1
         return frame
+
+    def _read_mode(self, fourcc, width, height) -> dict:
+        """What a live camera actually gave: OpenCV's V4L2 backend falls back to another format or size without an
+        error (a refused MJPG became 1280x720 YUYV on IRO), so read it back, print it once for the journal, and warn
+        when it differs from what was asked."""
+        cv2 = self._cv2
+
+        def num(prop):
+            try:
+                return float(self.cap.get(prop) or 0)
+            except Exception:
+                return 0.0
+
+        code = int(num(cv2.CAP_PROP_FOURCC))
+        got = code.to_bytes(4, "little").decode("ascii", "replace").strip("\x00") if code else None
+        try:
+            backend = self.cap.getBackendName()
+        except Exception:
+            backend = None
+        mode = {"backend": backend, "fourcc": got, "width": int(num(cv2.CAP_PROP_FRAME_WIDTH)) or None,
+                "height": int(num(cv2.CAP_PROP_FRAME_HEIGHT)) or None, "driver_fps": num(cv2.CAP_PROP_FPS) or None}
+        problems = []
+        if fourcc and got != fourcc:
+            problems.append(f"asked for {fourcc}, got {got}")
+        if width and height and (mode["width"], mode["height"]) != (int(width), int(height)):
+            problems.append(f"asked for {int(width)}x{int(height)}, got {mode['width']}x{mode['height']}")
+        mode["mismatch"] = "; ".join(problems) or None
+        print(f"[camera] {self.name}: {backend} {got} "
+              f"{mode['width']}x{mode['height']}, driver {mode['driver_fps']} fps"
+              + (f"  WARNING: {mode['mismatch']}" if problems else ""), flush=True)
+        return mode
 
     def _read_capped(self):
         """Grab until a frame is due, decoding only that one. The first frame is always delivered; after that a frame

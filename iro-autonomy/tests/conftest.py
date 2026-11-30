@@ -213,10 +213,13 @@ FAKE_PI = {
         class Parts:
             def __init__(self, eyes, wheels, head): self.eyes, self.wheels, self.head = eyes, wheels, head
         class Director:
-            def __init__(self, parts, sound): self.parts, self.sound = parts, sound
+            def __init__(self, parts, sound): self.parts, self.sound, self.head_power = parts, sound, 100
             def play(self, name, level=2, hold=False): esp_link.CALLS.append(("director", f"play {name} {level} {hold}"))
             def stop(self): esp_link.CALLS.append(("director", "stop"))
-            def set_head_power(self, pct): esp_link.CALLS.append(("director", f"power {pct}"))
+            def set_head_power(self, delta):  # as on IRO: a change, clamped to 30-180 %
+                esp_link.CALLS.append(("director", f"power {delta:+d}"))
+                self.head_power = max(30, min(180, self.head_power + delta))
+                return self.head_power
             def nudge_rest(self, delta): esp_link.CALLS.append(("director", f"rest {delta}"))
     """,
     "mic/listener.py": """

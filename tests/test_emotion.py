@@ -197,6 +197,18 @@ def test_state_frame_wall(fake_pipeline):
     assert fake_pipeline.state()["frame_wall"] == 1000.2
 
 
+def test_state_has_the_real_picture_size_and_the_camera_mode(fake_pipeline):
+    """iro tracks faces in the picture /state names (frame_size, [w, h]); the camera's read-back mode goes with it."""
+    assert fake_pipeline.state()["frame_size"] is None
+    cam = FakeCamera(2)
+    cam.mode = {"backend": "V4L2", "fourcc": "MJPG", "width": 640, "height": 360, "driver_fps": 30.0, "mismatch": None}
+    fake_pipeline.camera = cam
+    fake_pipeline.run()
+    st = fake_pipeline.state()
+    assert st["frame_size"] == [640, 360]
+    assert st["camera_mode"]["fourcc"] == "MJPG"
+
+
 def test_state_late_counts_gaps_on_live_cameras(fake_pipeline):
     # 15 fps: a gap over 1.5 / 15 = 0.1 s is a lost frame. 0 -> 0.066 -> 0.2 -> 0.266: one late frame.
     fake_pipeline._late_gap, fake_pipeline.late = 1.5 / 15, 0
