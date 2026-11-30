@@ -210,4 +210,32 @@ Linux (if it fails, the copy stops before the rename and keeps the `.part`).
 
 ## On IRO (2026-11-30)
 
-Filled in as the runbook (`handoff/iro-bringup-runbook.md`) runs.
+Filled in as the runbook (`handoff/iro-bringup-runbook.md`) runs. Times are IRO's clock.
+
+- **Step 0:** the user pasted the key line through Raspberry Pi Connect, while tethered to IRO.
+- **Step 1:**
+  - IRO's host key matched `SHA256:ieA0kFTCUndVWpd7vtVVvtBsGz1b/xvBs/nSaVTQwNc`, and `ssh iro` logged in as `irorobo`
+    with this laptop's key, at 15:15, 8 minutes after boot.
+  - OpenSSH then added IRO's RSA and ECDSA host keys under `iro-pi` by itself, over the connection already verified
+    with the ED25519 key.
+- **Step 2, the survey,** cleared every stop condition:
+  - no `~/pi` program running, and ports 8080, 8765, 8770 and 8771 free;
+  - no `iro-*` units, and none of the folders the installer creates;
+  - 44.4 °C idle, `throttled=0x0`, ARM 1.6 GHz;
+  - the supply read 5.03 V (`EXT5V_V`), the phone charger;
+  - 3.5 GB of RAM available, and 19 GB of disk free;
+  - `v4l2-ctl` present;
+  - the camera is an Arducam OV9782 USB Camera (UC852) at `/dev/video0`;
+  - Python 3.13.5 and git 2.47.3.
+  - `~/robot-venv`'s own packages: cffi 2.1.1, pycparser 3.12, srt 3.5.3, vosk 0.3.45 and websockets 17.4.
+- **Step 3, the backup:** IRO's live `~/pi` matched `iro-robot/pi/` exactly, 228 files each side, all
+  sha256-identical. So the backup is verified before any change on IRO.
+- **Step 4, git:**
+  - the 48.4 MB bundle was sent and sha256-checked;
+  - the sparse clone is `~/pi_prithiveen/edgewatch` at `3ee6b99` (223 MB, no `models/`), with a clean status;
+  - IRO has no git-lfs;
+  - the laptop has the push remote `iro`.
+
+20. **Ruling** (step 1): the runbook's `sed` turned `ssh-keyscan`'s comment line (`# iro.local:22 SSH-2.0-…`) into a
+    malformed `known_hosts` line. Claude removed that line. The runbook now filters comments out (`grep -v '^#'`)
+    before the `sed`. **Why:** a clean `known_hosts`, so ssh never warns. **Cost if wrong:** none.

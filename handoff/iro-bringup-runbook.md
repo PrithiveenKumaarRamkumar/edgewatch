@@ -57,7 +57,7 @@ changes to that address.
 ```bash
 ssh-keyscan -t ed25519 iro.local > "$SP/iro-hostkey.txt" 2>/dev/null
 ssh-keygen -lf "$SP/iro-hostkey.txt"     # must show SHA256:ieA0kFTCUndVWpd7vtVVvtBsGz1b/xvBs/nSaVTQwNc
-sed 's/^[^ ]*/iro-pi/' "$SP/iro-hostkey.txt" >> ~/.ssh/known_hosts      # only after the fingerprint matched
+grep -v '^#' "$SP/iro-hostkey.txt" | sed 's/^[^ ]*/iro-pi/' >> ~/.ssh/known_hosts      # only after the fingerprint matched
 ssh iro 'hostname; uptime'
 ```
 
