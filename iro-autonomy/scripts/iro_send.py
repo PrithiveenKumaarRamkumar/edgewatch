@@ -13,6 +13,7 @@ before anything reaches IRO:
 - a path inside ~/pi, ~/pi2, ~/robot-venv or ~/esptool-venv, which nothing may write to;
 - a Windows path. Git Bash rewrites ~/x and /home/... into C:/... before Python sees them. In Git Bash, quote a
   ~ path ("~/pi_prithiveen/..."), and put MSYS_NO_PATHCONV=1 before a command with a /home/... path.
+- scp's HOST:PATH (iro:~/...), or any ":" in the first folder. Give the path alone, and the host with --host.
 
 Runs on the laptop (Python 3.11+, standard library, OpenSSH's ssh and sftp). Nothing here uses sudo.
 """
@@ -49,9 +50,11 @@ PROTECTED = ("pi", "pi2", "robot-venv", "esptool-venv")
 SSH_OPTS = ("-o", "BatchMode=yes", "-o", "ConnectTimeout=20", "-o", "ServerAliveInterval=15",
             "-o", "ServerAliveCountMax=4")
 
-# A backstop for an ssh call that never ends. sha256sum and sync of a whole file get more time: IRO's SD card is
-# assumed to read or write at least 2 MB/s. sftp gets none, because the keepalives end a dead transfer.
-SSH_TIMEOUT = 60.0
+# A backstop for an ssh call that never ends. It is longer than ssh waits by itself (ConnectTimeout, then the
+# keepalives: 20 + 15 x 5 = 95 s), so a dead link normally ends as ssh's own rc 255; either way, ssh() tries again.
+# sha256sum and sync of a whole file get more time: IRO's SD card is assumed to read or write at least 2 MB/s.
+# sftp gets none, because the keepalives end a dead transfer.
+SSH_TIMEOUT = 120.0
 DISK_RATE = 2e6
 
 # Errors that another try won't fix, so they stop at once. A name that doesn't resolve is tried again: iro.local
@@ -63,14 +66,18 @@ _WINDOWS_PATH = re.compile(r"[A-Za-z]:|/[A-Za-z](/|$)")
 _SHA256 = re.compile(r"[0-9a-f]{64}")
 
 
+class Stalled(RuntimeError):
+    """A command gave no answer within its timeout. ssh() tries it again, as it does an rc 255."""
+
+
 def real_run(argv, input=None, timeout=None):
-    """Runs a command and returns (rc, stdout, stderr). Raises RuntimeError when it runs past `timeout` seconds."""
+    """Runs a command and returns (rc, stdout, stderr). Raises Stalled when it runs past `timeout` seconds."""
     try:
         p = subprocess.run(list(argv), input=input, capture_output=True, encoding="utf-8", errors="replace",
                            timeout=timeout)
     except subprocess.TimeoutExpired:
-        raise RuntimeError(f"{argv[0]} {argv[-2]}: no answer in {timeout:g} s to {argv[-1]!r}; "
-                           f"run it again to resume") from None
+        raise Stalled(f"{argv[0]} {argv[-2]}: no answer in {timeout:g} s to {argv[-1]!r}; "
+                      f"run it again to resume") from None
     return p.returncode, p.stdout, p.stderr
 
 
@@ -83,8 +90,8 @@ def relative_remote(path: str) -> str:
 
 def remote_path(remote: str) -> str:
     """The path to use on IRO: relative to the home folder (a leading ~/ removed) or absolute, normalised.
-    Raises RuntimeError for a Windows path (Git Bash rewrote it), ~user/..., a path outside the home folder, one
-    inside ~/pi, ~/pi2, ~/robot-venv or ~/esptool-venv, or a folder."""
+    Raises RuntimeError for a Windows path (Git Bash rewrote it), ~user/..., scp's HOST:PATH (a ":" in the first
+    folder), a path outside the home folder, one inside ~/pi, ~/pi2, ~/robot-venv or ~/esptool-venv, or a folder."""
     if "\\" in remote or _WINDOWS_PATH.match(remote):
         raise RuntimeError(
             f"REMOTE {remote} is a Windows path, not one on IRO: Git Bash rewrote it. Quote a ~ path "
@@ -93,6 +100,9 @@ def remote_path(remote: str) -> str:
     if path.startswith("~"):
         raise RuntimeError(f"REMOTE {remote}: write ~/... or /home/<user>/..., not ~<user>/...")
     norm = posixpath.normpath(path)
+    if any(":" in p.split("/", 1)[0] for p in (path, norm)):     # the first folder, as written or normalised
+        raise RuntimeError(f'REMOTE {remote} has a ":" in its first folder, like scp\'s HOST:PATH. Give the path '
+                           'without the host ("~/pi_prithiveen/..."), and use --host instead.')
     parts = [p for p in norm.split("/") if p]
     if norm.startswith("/"):
         top = parts[2] if len(parts) > 2 and parts[0] == "home" else None
@@ -154,8 +164,8 @@ def _say(line: str) -> None:
 def send(local: Path, remote: str, run, retries=40, wait=5.0, sleep=time.sleep, host="iro", log=None) -> str:
     """Returns "same" (already there) or "sent". Raises RuntimeError on a refused REMOTE, a bad sha256, an error
     another try won't fix, or when out of tries. A .part that may still be good is kept, so running it again
-    resumes. run(argv, input=None, timeout=None) -> (rc, stdout, stderr) runs a command; the tests fake it.
-    log(line) prints progress (default: stderr)."""
+    resumes. run(argv, input=None, timeout=None) -> (rc, stdout, stderr) runs a command, and raises Stalled past
+    the timeout; the tests fake it. log(line) prints progress (default: stderr)."""
     say = log or _say
     local = Path(local)
     path = remote_path(remote)                       # before anything reaches IRO
@@ -167,18 +177,25 @@ def send(local: Path, remote: str, run, retries=40, wait=5.0, sleep=time.sleep, 
     say(f"{local.name}: {human(size)} to {host}:{path}")
 
     def ssh(cmd, timeout=SSH_TIMEOUT):
-        # Tried again only when the link failed (ssh returns 255) and another try can help.
+        # Tried again when the link failed and another try can help: ssh returned 255, or gave no answer in time.
+        # Each command here can run twice: mkdir -p, stat, sha256sum, rm -f and sync, and the mv, whose failure is
+        # checked against the sha256 of REMOTE.
         for n in range(1, tries + 1):
-            rc, out, err = run(["ssh", "-n", *SSH_OPTS, host, cmd], timeout=timeout)
-            if rc != 255:
-                return rc, out, err
-            stop = lasting_error(err)
-            if stop:
-                raise RuntimeError(f"ssh to {host} failed: {stop}")
+            try:
+                rc, out, err = run(["ssh", "-n", *SSH_OPTS, host, cmd], timeout=timeout)
+            except Stalled:
+                why = f"no answer in {timeout:g} s"
+            else:
+                if rc != 255:
+                    return rc, out, err
+                stop = lasting_error(err)
+                if stop:
+                    raise RuntimeError(f"ssh to {host} failed: {stop}")
+                why = explain(rc, err)
             if n < tries:
-                say(f"  ssh to {host} failed ({explain(rc, err)}); try {n + 1}/{tries} in {wait:g} s")
+                say(f"  ssh to {host} failed ({why}); try {n + 1}/{tries} in {wait:g} s")
                 sleep(wait)
-        raise RuntimeError(f"ssh to {host} failed {tries} times ({explain(rc, err)}): {cmd}")
+        raise RuntimeError(f"ssh to {host} failed {tries} times ({why}): {cmd}")
 
     def remote_size(p):
         rc, out, _ = ssh("stat -c %s -- " + q(p))

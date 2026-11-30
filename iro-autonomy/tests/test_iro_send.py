@@ -42,7 +42,8 @@ class FakeRemote:
     - folders: folders that exist besides the files' own.
     - ssh_faults: {command: [fault, ...]}, used in order for each call of that command (mkdir, stat, sha256sum,
       rm, sync, mv): "before" (the link drops first: rc 255, nothing done), "after" (done, then the link drops),
-      None (normal), or an (rc, stdout, stderr) answer given instead.
+      "stall" (done, then no answer: run raises Stalled at its timeout, as real_run does), None (normal), or an
+      (rc, stdout, stderr) answer given instead.
     - sftp_faults: (rc, stderr) answers given instead of the next sftp calls' work.
 
     sftp refuses what real sftp refuses (seen with OpenSSH 9.5 and 10.6): a put into a folder that was never made
@@ -66,9 +67,9 @@ class FakeRemote:
         if argv[0] == "sftp":
             return self._sftp(input)
         assert argv[0] == "ssh", argv
-        return self._ssh(shlex.split(argv[-1]))
+        return self._ssh(shlex.split(argv[-1]), timeout)
 
-    def _ssh(self, cmd):
+    def _ssh(self, cmd, timeout):
         queue = self.ssh_faults.get(cmd[0])
         fault = queue.pop(0) if queue else None
         if fault == "before":
@@ -76,6 +77,8 @@ class FakeRemote:
         if isinstance(fault, tuple):
             return fault
         answer = self._do(cmd)
+        if fault == "stall":
+            raise iro_send.Stalled(f"ssh iro: no answer in {timeout} s")
         return (255, "", SSH_LOST) if fault == "after" else answer
 
     def _do(self, cmd):
@@ -303,6 +306,37 @@ def test_ssh_gives_up_after_retries(local):
     assert waits == [5.0, 5.0] and fake.batches == []
 
 
+@pytest.mark.parametrize("files,faults", [
+    ({}, {"stat": [None, "stall"]}),                        # the size read right after the sftp drop
+    ({}, {"mkdir": ["stall"]}),
+    ({}, {"sha256sum": [None, "stall"]}),                   # the hash of the .part
+    ({"d/f.bin.part": DATA + b"junk"}, {"rm": ["stall"]}),  # deleting a .part bigger than the file
+    ({}, {"sync": ["stall"]}),
+    ({}, {"mv": ["stall"]}),                                # it went through: the sha256 of d/f.bin shows it
+])
+def test_stalled_ssh_call_is_tried_again(local, files, faults):
+    # No answer before the timeout is tried again, like an rc 255: each of these commands can run twice.
+    fake = FakeRemote(files, drops=[0.4], ssh_faults=faults)
+    lines = []
+    assert send(local, "d/f.bin", fake, log=lines.append) == "sent"
+    assert fake.files == {"d/f.bin": DATA}
+    (cmd,) = faults
+    timeout = iro_send.SSH_TIMEOUT + (len(DATA) / iro_send.DISK_RATE if cmd in ("sha256sum", "sync") else 0)
+    assert [line for line in lines if "ssh to" in line] == \
+        [f"  ssh to iro failed (no answer in {timeout:g} s); try 2/40 in 5 s"]
+
+
+def test_ssh_that_always_stalls_gives_up(local):
+    fake = FakeRemote(ssh_faults={"mkdir": ["stall"] * 5})
+    waits, lines = [], []
+    with pytest.raises(RuntimeError, match=r"^ssh to iro failed 3 times \(no answer in 120 s\): mkdir -p -- d$"):
+        send(local, "d/f.bin", fake, retries=3, sleep=waits.append, log=lines.append)
+    assert waits == [5.0, 5.0] and fake.batches == []
+    assert [(argv[-1], timeout) for _, argv, _, timeout in fake.calls] == [("mkdir -p -- d", 120.0)] * 3
+    assert lines[1:] == ["  ssh to iro failed (no answer in 120 s); try 2/3 in 5 s",
+                         "  ssh to iro failed (no answer in 120 s); try 3/3 in 5 s"]
+
+
 @pytest.mark.parametrize("err", ["irorobo@iro.local: Permission denied (publickey).\n",
                                  "Host key verification failed.\n"])
 def test_lasting_ssh_failure_stops_at_once(local, err):
@@ -343,13 +377,25 @@ def test_ssh_never_prompts_or_reads_stdin_and_has_a_timeout(local):
             assert timeout == (slow if heavy else iro_send.SSH_TIMEOUT), argv[-1]
 
 
+def test_ssh_timeout_outlasts_ssh_itself():
+    # ssh ends a dead link with rc 255 within ConnectTimeout + ServerAliveInterval x (ServerAliveCountMax + 1). The
+    # timeout must come later, or it cuts in first (Git's ssh, measured: 20.3 s with no banner, 60.3 s after one).
+    opts = dict(opt.split("=") for opt in iro_send.SSH_OPTS[1::2])
+    alive = int(opts["ServerAliveInterval"]) * (int(opts["ServerAliveCountMax"]) + 1)
+    longest = int(opts["ConnectTimeout"]) + alive
+    assert iro_send.SSH_TIMEOUT > longest
+    assert (longest, iro_send.SSH_TIMEOUT) == (95, 120)
+
+
 def test_real_run_keeps_stderr():
     code = "import sys; sys.stdout.write('out'); sys.stderr.buffer.write('a\\n‘b’\\n'.encode()); sys.exit(3)"
     assert iro_send.real_run([sys.executable, "-c", code], timeout=60) == (3, "out", "a\n‘b’\n")
 
 
 def test_real_run_timeout_is_an_error():
-    with pytest.raises(RuntimeError, match=r"no answer in 0\.5 s .*run it again"):
+    # Stalled, which ssh() tries again; a RuntimeError for any other caller.
+    assert issubclass(iro_send.Stalled, RuntimeError)
+    with pytest.raises(iro_send.Stalled, match=r"no answer in 0\.5 s .*run it again"):
         iro_send.real_run([sys.executable, "-c", "import time; time.sleep(30)"], timeout=0.5)
 
 
@@ -426,6 +472,7 @@ def test_remote_path_with_space_is_quoted_for_the_shell(local):
     "pi_prithiveen\\edgewatch\\x",
 ])
 def test_git_bash_rewritten_remote_is_refused(local, remote):
+    # Checked before the scp-style check: C: and c:x have a ":" in their first folder too.
     fake = FakeRemote()
     with pytest.raises(RuntimeError, match=r'Git Bash rewrote it\. Quote a ~ path \("~/pi_prithiveen/\.\.\."\), '
                                            r"and put MSYS_NO_PATHCONV=1 before a command with a /home/\.\.\. path"):
@@ -459,8 +506,26 @@ def test_other_unusable_remotes_are_refused(local, remote, why):
     assert fake.calls == []
 
 
+@pytest.mark.parametrize("remote", [
+    "iro:~/pi_prithiveen/x",                    # scp's HOST:PATH, which Git Bash passes on unchanged
+    "iro:/home/irorobo/pi_prithiveen/x",
+    "irorobo@iro.local:pi_prithiveen/x",
+    "iro:x.bin",
+    "iro:~/../pi_prithiveen/x",                 # as written (normalising would drop the host)
+    "./iro:pi_prithiveen/x",                    # normalised (as written, the first folder is .)
+])
+def test_scp_style_remote_is_refused(local, remote):
+    fake = FakeRemote()
+    with pytest.raises(RuntimeError) as e:
+        send(local, remote, fake)
+    assert str(e.value) == (f'REMOTE {remote} has a ":" in its first folder, like scp\'s HOST:PATH. Give the path '
+                            'without the host ("~/pi_prithiveen/..."), and use --host instead.')
+    assert fake.calls == []
+
+
 @pytest.mark.parametrize("remote,path", [
     ("~/pi_prithiveen/x", "pi_prithiveen/x"),
+    ("~/pi_prithiveen/a:b", "pi_prithiveen/a:b"),           # a : below the first folder is a name
     ("~/pi2x/x", "pi2x/x"),
     ("~/robot-venv2/x", "robot-venv2/x"),
     ("~/esptool-venv.old/x", "esptool-venv.old/x"),
