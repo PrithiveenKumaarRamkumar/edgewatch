@@ -37,6 +37,17 @@ metadata:
 - **Decisions:** `handoff/iro-companion-rulings.md`.
 - **Nothing on IRO yet.** Next: make install_pi.sh follow the IRO rules (it uses ~/robot-venv and ~/pi, uses the edgewatch checkout it sits in, falling back to ~/edgewatch, adds units, and runs `sudo apt install -y python3-venv` when it creates edgewatch's venv); read the camera's modes (ask first); then the IRO acceptance run (design section 5).
 
+**2026-11-29, third laptop: IRO's bring-up prepared** (the user approved steps A-D, with no approval stops).
+- **What changed:**
+  - the design D1-D21 (`docs/superpowers/specs/2026-11-29-iro-bringup-design.md`), the plan, the runbook (`handoff/iro-bringup-runbook.md`) and the decisions (`handoff/iro-bringup-rulings.md`);
+  - `iro-robot/pi/`, an untouched `~/pi` backup;
+  - `install_pi.sh` under the IRO rules: `~/pi_prithiveen`, its own venv, no sudo, the protected folders refused, the mics and the agent off unless asked;
+  - edgewatch `/state` gains `frame_wall` and `late`;
+  - `python -m iro acceptance`, with a temperature guard and a backstop;
+  - `iro_send.py`, for resumable sha256-checked copies;
+  - a new SSH key on this laptop, `SHA256:EckT4//+…`, which the user authorizes through Pi Connect.
+- **Next:** run the runbook on IRO. There is one stop: tell the user before edgewatch runs on IRO's camera.
+
 **Next steps the handoff lists** (the newest are in `handoff/README.md`, "As of 2026-11-27"; these are its earlier list, from 2026-11-14): (0) the benchmark above (done); (1) set up + record each new machine's speed; (2) labelled webcam clip of the user acting emotions — ask before turning on the camera; (3) on IRO: doctor, fix pi.py, calibrate, time Laya; (4) collect operator teleop data, fine-tune Laya with PyTorch.
 
 **Why:** the user is moving IRO from teleoperation to autonomy across sessions and machines.

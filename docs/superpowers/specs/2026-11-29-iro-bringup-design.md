@@ -144,7 +144,9 @@ IRO's eyes (edgewatch) and body (iro-autonomy) have only run on laptops. The use
   - FER-Plus;
   - deepface's ONNX (both emotion models, so `IRO_EMOTION=deepface` works without another copy);
   - YOLOv8n 320;
-  - Laya's int8 files.
+  - Laya's int8 files;
+  - RetinaFace, the agreed fallback detector. It was added at the task review on 2026-11-29: `configs/iro_deepface.yaml`
+    tells the user to copy it, and without it a switch to the fallback stops `iro-perception`.
 
   That is about 0.8 GB. `git status` stays clean, and pushes with `updateInstead` stay possible.
 - b. Git LFS on IRO, pulling from GitHub. That needs a system package and a credential, uses the 10 GiB a month of LFS
@@ -292,7 +294,9 @@ and warns; `IRO_LAYA_INSTALL=1` runs `laya install` on a machine where that make
     - delivered fps 15 ± 10%;
     - frame age p95 under 0.2 s;
     - person-result age at most 1.0 s;
-    - no dropped frames;
+    - no frames lost: Δ`dropped` for a video file, Δ`late` for a live camera. `late` was added to edgewatch's `/state`
+      at the task review: a live frame that arrives more than 1.5 camera periods after the previous one, whether
+      the camera or the processing was slow;
     - peak memory and CPU share recorded.
   - The 30-minute run waits for the cooler.
 - b. The 30-minute run now. The user said short runs only.
@@ -311,6 +315,17 @@ and warns; `IRO_LAYA_INSTALL=1` runs `laya install` on a machine where that make
   - enforces the guard;
   - writes `report.json`, `README.md` and the raw samples;
   - always stops the units it started.
+
+  The task reviews (2026-11-29) added the following:
+  - **Refusing to start:** the tool starts nothing when IRO is already at `--max-temp` or its temperature can't be
+    read. Three unreadable readings in a row count as a guard stop.
+  - **Signals:** SIGTERM and SIGHUP (a dropped SSH session) end the run as cleanly as Ctrl+C.
+  - **A backstop:** a transient `systemd-run --user` timer stops the units even if the tool itself dies. It is
+    cancelled only when every stop is confirmed.
+  - **Checked stops:** every stop is confirmed with `is-active`. A unit started through `Wants=` is caught too.
+  - **Per-unit totals:** memory and CPU come from each unit's cgroup, so Laya's child process is counted.
+  - **Fuller conditions:** the report carries the flags, the power reading, `--note` and the units' state before the
+    run. Its headline follows the return code, so a run the guard cut short never reads as PASS.
 
   The same command serves the 30-minute run after the cooler.
 - b. A one-off script in `handoff/bench/`. It can't be reused, and it has no tests.

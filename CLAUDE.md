@@ -8,12 +8,22 @@ made). The numbers are in `docs/LOCAL.md`.
 
 - **Branch:**
   - `iro-companion` is the newest, so start there. The user made it on 2026-11-13 for developing IRO as a
-    companion. It is `iro-vision-bench` plus IRO's own software: `iro-robot/` holds untouched copies of the
-    robot's `~/pi` (as `pi_prithiveen/`, the development copy) and `~/pi2` (Jay's version).
+    companion. It is `iro-vision-bench` plus IRO's own software. `iro-robot/` holds untouched copies of the
+    robot's programs:
+    - `~/pi`, kept twice: as `pi_prithiveen/`, the development copy, and since 2026-11-29 as `pi/`, an
+      untouched backup;
+    - `~/pi2`, Jay's version.
     - **Read `iro-robot/README.md` before touching IRO.** Develop only in `~/pi_prithiveen` on the robot; leave
-      `~/pi`, `~/pi2`, `~/robot-venv`, the firmware and the services alone. Use no git on IRO: commit and push
-      only from the laptop's checkout, and move files over SSH. Ask before flashing the ESP32 boards.
+      `~/pi`, `~/pi2`, `~/robot-venv`, the firmware and the services alone. Since 2026-11-29 git may be set up on
+      IRO, fed from the laptop, but commit and push only from the laptop's checkout. Ask before flashing the ESP32
+      boards, and before opening IRO's mics.
     - **The third laptop's handoff (2026-11-27)** updated `handoff/README.md` and `prompt.txt` on this branch only.
+    - **IRO's bring-up (2026-11-29)** has three documents:
+      - the design, `docs/superpowers/specs/2026-11-29-iro-bringup-design.md`;
+      - the runbook, `handoff/iro-bringup-runbook.md`;
+      - the decisions, `handoff/iro-bringup-rulings.md`.
+
+      Stop and tell the user before edgewatch runs on IRO's camera, and keep runs short until IRO has a cooler.
   - `iro-vision-bench` is `iro-autonomy-handoff` plus two things:
     - **The vision benchmark:**
       - its design (`docs/superpowers/specs/2026-11-10-iro-vision-benchmark-design.md`, approved

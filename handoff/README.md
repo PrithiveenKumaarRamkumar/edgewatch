@@ -1,7 +1,10 @@
-# Handoff: IRO on edgewatch, state as of 2026-11-27
+# Handoff: IRO on edgewatch, state as of 2026-11-29
 
-**Latest update, 2026-11-27,** on a third Surface Laptop 3: iro-companion's first work was designed, built, reviewed,
-measured and pushed there. See "Where things stand (2026-11-27)".
+**Latest update, 2026-11-29,** on the third laptop: IRO's bring-up (next steps A-D) was designed, built and reviewed
+on the laptop, ready to run on IRO. See "Where things stand (2026-11-29)".
+
+**The update before that, 2026-11-27:** iro-companion's first work was designed, built, reviewed, measured and pushed.
+See "Where things stand (2026-11-27)".
 
 First written on 2026-11-09, at the end of the Claude Code sessions on the first laptop. Updated on
 2026-11-11 and 2026-11-12, at the end of the sessions on the second laptop, where the vision benchmark
@@ -45,8 +48,84 @@ Read in this order:
     - the user's words, [`requests/2026-11-27-third-machine.md`](requests/2026-11-27-third-machine.md);
 11. [`research/2026-11-27-cactus-mirage-and-ultralytics.md`](research/2026-11-27-cactus-mirage-and-ultralytics.md):
     whether Cactus Mirage and Ultralytics fit IRO. These are scans, not measurements.
+12. IRO's bring-up (2026-11-29):
+    - the user's words, [`requests/2026-11-29-iro-bringup.md`](requests/2026-11-29-iro-bringup.md);
+    - the design, decisions D1-D21 with the options considered,
+      [`../docs/superpowers/specs/2026-11-29-iro-bringup-design.md`](../docs/superpowers/specs/2026-11-29-iro-bringup-design.md);
+    - the plan, [`../docs/superpowers/plans/2026-11-29-iro-bringup.md`](../docs/superpowers/plans/2026-11-29-iro-bringup.md);
+    - the decisions taken while building and running it, and the minors still open,
+      [`iro-bringup-rulings.md`](iro-bringup-rulings.md);
+    - the exact steps on IRO, with the one stop, [`iro-bringup-runbook.md`](iro-bringup-runbook.md).
 
-## Where things stand (2026-11-27)
+## Where things stand (2026-11-29)
+
+**IRO's bring-up is ready on the laptop; it runs on IRO next** (`iro-bringup-runbook.md`). On 2026-11-29 the user
+approved next steps A-D. They asked Claude to decide by recommendation, with no approval stops, and to document every
+choice with its alternatives (`requests/2026-11-29-iro-bringup.md`).
+- **Decisions:** D1-D21 in the design.
+- **Taken while building:** `iro-bringup-rulings.md`.
+
+**The user's rules, as of 2026-11-29:**
+- git may be set up on IRO, fed from the laptop, and commits are still made only on the laptop;
+- IRO's camera may be opened for step C;
+- Claude stops and tells the user before edgewatch runs on IRO's camera;
+- the mics still need the user's OK;
+- runs stay short until IRO has a cooler;
+- every agent runs on Opus 5.5;
+- Codex's adversarial review is used wherever necessary, and the user types it.
+
+**Done on the laptop (commits `16148e0`..`bf47c1b`):**
+- **`iro-robot/pi/`:** an untouched backup of IRO's `~/pi`, a tree copy of `pi_prithiveen/` at `5d296f5`. It is
+  checked against IRO with sha256 before anything changes there.
+- **`install_pi.sh` follows the IRO rules:**
+  - `PI_DIR=~/pi_prithiveen`, its own venv `~/pi_prithiveen/.venv`, and the edgewatch checkout
+    `~/pi_prithiveen/edgewatch`. The venv is made like `~/robot-venv`: system site packages, plus `~/robot-venv`'s
+    own packages, read without changing it.
+  - It refuses `~/pi`, `~/pi2`, `~/robot-venv`, `~/esptool-venv` and anything inside them, including `~` and relative
+    forms and symlinks.
+  - It runs no `sudo`.
+  - The mics stay off unless `IRO_MICS=1`, and `speech.enabled` now defaults to false in `iro.toml` and in the code.
+  - The agent stays off unless `IRO_AGENT=1`.
+  - Laya's files are checked, not converted on the Pi.
+  - It prints an exact uninstall list.
+- **edgewatch's `/state`** gains `frame_wall` (the capture time of the frame the state describes) and `late` (live
+  frames that arrive more than 1.5 camera periods after the previous one).
+- **`python -m iro acceptance`:** short timed runs.
+  - It refuses to start when IRO is hot, or when its temperature can't be read.
+  - The guard stops the units at 85 °C, and a backstop timer stops them even if the tool dies.
+  - Every stop is checked.
+  - Per-unit cgroup totals include Laya, and the report records the conditions.
+- **`iro-autonomy/scripts/iro_send.py`:** resumable, sha256-checked copies to IRO, and the list of IRO's models
+  (about 0.8 GB). It refuses Git Bash-rewritten, scp-style and protected remote paths, and it retries stalls.
+- **This laptop's SSH key for IRO,** `~/.ssh/iro_ed25519`, fingerprint `SHA256:EckT4//+LqvOH7r9v4MAcUDZqcEnyH7ye1ko7/XRITc`.
+  It waits for the user to authorize it through Pi Connect (runbook, step 0).
+
+**Tests:** edgewatch 319 passed, 3 skipped; iro-autonomy 347 passed, 2 skipped. The skips are:
+- edgewatch's mtcnn, haar and mediapipe structure checks;
+- the two Linux-only symlink and SIGHUP tests.
+
+**Reviews:**
+- each task had a task review, fix rounds and scoped re-reviews. The installer, the acceptance tool and the copy
+  helper were reviewed on Opus;
+- a final whole-branch review on Opus.
+
+The user was given the `/codex:adversarial-review` line to run.
+
+**Next, on IRO, by the runbook:**
+1. connect;
+2. survey;
+3. check the backup;
+4. git;
+5. the models;
+6. install;
+7. `iro doctor`;
+8. the camera's modes;
+9. **stop and tell the user;**
+10. the demo with the dashboard;
+11. a short acceptance run;
+12. the results.
+
+## Where things stood (2026-11-27)
 
 **Run from this branch, `iro-companion`.** The last session stopped here on 2026-11-27, on a third Surface Laptop 3.
 iro-companion's first work is done and pushed: the agreed vision settings (`docs/VISION_BENCH.md`, sections 6 and 7)
@@ -637,8 +716,13 @@ python -m venv .venv-torch && .venv-torch/bin/python -m pip install torch torchv
 
 **As of 2026-11-27:**
 
-A. **On a new machine:** the setup above, then both test suites (316 passed and 3 skipped, and 126 passed), `laya
-   check` and `iro doctor`. Record the speed next to the laptops'.
+**Status on 2026-11-29:** the user approved A-D.
+- A was done on this laptop on 2026-11-27.
+- B is built and reviewed on the laptop.
+- C and D run on IRO by `iro-bringup-runbook.md`.
+
+A. **On a new machine:** the setup above, then both test suites, `laya check` and `iro doctor`. Record the speed next
+   to the laptops'. As of 2026-11-29 the suites give 319 passed and 3 skipped, and 347 passed and 2 skipped.
 B. **Make `install_pi.sh` follow the user's IRO rules before anything is installed on IRO.**
    - Today it installs `iro` into `~/robot-venv`, drives `~/pi` (`PI_DIR`), uses the edgewatch checkout it sits in
      (falling back to `~/edgewatch`; `iro.toml`'s `decider.edgewatch_dir` still defaults to `~/edgewatch` for

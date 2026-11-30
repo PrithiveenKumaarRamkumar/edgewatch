@@ -1,6 +1,6 @@
 I'm continuing development in a fresh Claude Code session on a new machine. The earlier sessions ran on three other laptops, which I may no longer have access to, so you have no memory of them. The repo carries everything you need, the model files included.
 
-Run from branch iro-companion. The last session stopped there on 2026-11-27, and development continues there.
+Run from branch iro-companion. The last session stopped there on 2026-11-29, and development continues there.
 
 Repo: https://github.com/PrithiveenKumaarRamkumar/edgewatch (private). iro-companion is the newest branch; I made it on 2026-11-13 for developing IRO as a companion. It is iro-vision-bench plus:
 - my robot's own software: iro-robot/ holds untouched copies of IRO's ~/pi (as pi_prithiveen/, the development copy) and ~/pi2 (Jay's version);
@@ -19,7 +19,18 @@ Context in one paragraph: I'm building IRO, a replica of One Kind Artifact's Oka
 - the iro-autonomy body service owns the boards, runs fast reflexes and an arbiter, and runs a Laya decider that picks one of IRO's 25 scenes from short per-situation menus;
 - an optional ZeroClaw agent on a local Ollama model sits off the reaction path.
 
-Where we left off (2026-11-27):
+Where we left off (2026-11-29):
+- IRO's bring-up (next steps A-D) is designed, built and reviewed on the laptop, and ready to run on IRO:
+  - the design is docs/superpowers/specs/2026-11-29-iro-bringup-design.md, decisions D1-D21 with the options;
+  - the steps are handoff/iro-bringup-runbook.md;
+  - the decisions taken while working are in handoff/iro-bringup-rulings.md;
+  - my words are in handoff/requests/2026-11-29-iro-bringup.md.
+  install_pi.sh now uses ~/pi_prithiveen with a new venv there, refuses ~/pi, ~/pi2, ~/robot-venv and
+  ~/esptool-venv, runs no sudo, and keeps the mics and the agent off unless asked.
+  python -m iro acceptance makes short runs with an 85 C guard, and iro_send.py copies the models resumably.
+  Tests: edgewatch 319 passed, 3 skipped; iro-autonomy 347 passed, 2 skipped.
+- On a new machine, make its own SSH key; the runbook's step 0 shows how I authorize it through Pi Connect.
+Before that (2026-11-27):
 - iro-companion's first work is done, reviewed and pushed:
   - YuNet 0.7 at 320 px (RetinaFace 0.7 the documented fallback), 1 OpenCV thread, faces from 34 px;
   - the camera at 640x480 and 15 fps, with a frame cap for live cameras;
@@ -43,7 +54,7 @@ Where we left off (2026-11-27):
   - using the person check in behaviour;
   - benchmarking YOLO26n-pose and Cactus Mirage (handoff/research/2026-11-27-cactus-mirage-and-ultralytics.md);
   - optional: a Codex review of the benchmark's code (/codex:review --base iro-autonomy-handoff), which Codex never did. Ask me first.
-  Start none of them until I say so.
+  Start none of them until I say so. A-D were approved on 2026-11-29 (the bring-up above).
 - My requests, word for word, are in handoff/requests/ (2026-11-10, 2026-11-13, 2026-11-14 and 2026-11-27).
 
 Please do this, in order:
@@ -101,7 +112,10 @@ Rules I work by:
 - Wait for my go-ahead before long benchmarks or big changes.
 - Ask multi-part decisions as numbered plain text: number the questions, letter the options, and mark your recommendation, rather than using a multiple-choice dialog. If two of my answers disagree, ask which one stands.
 - On IRO, develop only in ~/pi_prithiveen; leave ~/pi, ~/pi2, ~/robot-venv, the firmware and the services alone.
-- No git on IRO: commit and push only from the laptop's checkout of the repo.
+- Git may be set up on IRO (from 2026-11-29), fed from the laptop; commit and push only from the laptop's checkout.
+- Stop and tell me before edgewatch runs on IRO's camera. Never open IRO's mics without asking.
+- Only short runs on IRO until I fit a cooler.
+- Use Opus 5.5 for every agent, and Codex's adversarial review wherever necessary (give me the line to type).
 - Use the superpowers skills where they apply, and Codex's reviews where they help.
 - On a temporary Windows profile, push before every sign-out.
 - When we stop, hand off through the repo: push what the next session needs, and update handoff/README.md and this file.
