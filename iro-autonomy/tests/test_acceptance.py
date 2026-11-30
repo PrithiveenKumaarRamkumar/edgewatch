@@ -3,6 +3,7 @@ import importlib
 import json
 import os
 import signal
+import sys
 from types import SimpleNamespace
 
 import pytest
@@ -55,6 +56,10 @@ class FakeIO:
         self.sensor_raises = lambda t: False
         self.control = lambda t: None
         self.on_stop = None
+        self.leftovers = []
+        self.log = []  # systemctl and systemd-run together, in order
+        self.cgroup_fails = lambda t: False
+        self.throttled = 0x50000
 
     def now(self):
         return self.t
@@ -75,17 +80,20 @@ class FakeIO:
     def read_sensors(self):
         if self.sensor_raises(self.t):
             raise OSError("no sysfs")
-        return {"temp_c": self.temp_fn(self.t), "clock_khz": 2400000.0, "throttled": 0x50000}
+        return {"temp_c": self.temp_fn(self.t), "clock_khz": 2400000.0, "throttled": self.throttled}
 
     def ext5v(self):
-        return "EXT5V_V volt(24)=5.10V"
+        return 5.1
 
     def control_state(self):
         return self.control(self.t)
 
     def systemctl(self, *args):
         self.calls.append(args)
+        self.log.append(("systemctl",) + args)
         verb = args[0]
+        if verb == "list-units":
+            return 0, "\n".join(f"{n} loaded active waiting x" for n in self.leftovers)
         if verb == "is-active":
             on = self.active.get(args[1], False)
             return (0, "active") if on else (3, "inactive")
@@ -109,6 +117,7 @@ class FakeIO:
 
     def systemd_run(self, *args):
         self.runs.append(args)
+        self.log.append(("systemd-run",) + args)
         return (1, "no dbus") if self.run_fail else (0, "Running timer")
 
     def proc(self, pid):
@@ -117,7 +126,7 @@ class FakeIO:
         return {"hwm_kb": 100 * 1024, "rss_kb": 90 * 1024, "cpu_s": self.t * 0.25}
 
     def cgroup(self, path):
-        if not self.cgroup_ok:
+        if not self.cgroup_ok or self.cgroup_fails(self.t):
             return None
         return {"cpu_s": self.t * 0.5, "peak_kb": 200 * 1024, "rss_kb": 150 * 1024}
 
@@ -170,7 +179,7 @@ def test_parse_cgroup_and_status_text():
 # ------------------------------------------------------------------ evaluate
 
 def test_evaluate_pass():
-    r = acceptance.evaluate(samples(), [], 15.0)
+    r = acceptance.evaluate(samples(), ROWS(), 15.0)
     m = r["metrics"]
     assert m["fps"] == pytest.approx(15.0, abs=0.1)
     assert m["frame_age_p95"] == pytest.approx(0.08, abs=1e-6)
@@ -186,15 +195,15 @@ def test_evaluate_pass():
     ({"lost_at_end": 3}, "frames_lost"),
 ])
 def test_evaluate_fails_each_criterion(kw, failing):
-    r = acceptance.evaluate(samples(**kw), [], 15.0)
+    r = acceptance.evaluate(samples(**kw), ROWS(), 15.0)
     assert not r["criteria_passed"]
     assert [k for k, ok in r["criteria"].items() if not ok] == [failing]
 
 
 def test_evaluate_live_camera_scores_late_frames():
-    ok = acceptance.evaluate(samples(key="late"), [], 15.0)
+    ok = acceptance.evaluate(samples(key="late"), ROWS(), 15.0)
     assert ok["criteria_passed"] and ok["metrics"]["frames_lost_counter"] == "late"
-    bad = acceptance.evaluate(samples(key="late", lost_at_end=2), [], 15.0)
+    bad = acceptance.evaluate(samples(key="late", lost_at_end=2), ROWS(), 15.0)
     assert bad["criteria"]["frames_lost"] is False and bad["metrics"]["frames_lost"] == 2
 
 
@@ -212,14 +221,31 @@ def test_evaluate_no_samples_fails():
 
 def row(t, pid=7, cpu=None, peak=100, nr=0):
     return {"t": t, "temp_c": 60.0 + t, "clock_khz": 2400000.0 - t * 1000, "throttled": 0x1 if t == 1 else 0x50000,
-            "procs": {"iro-body": {"cpu_s": 0.25 * t if cpu is None else cpu, "peak_kb": 1024 * (peak + t), "pid": pid,
-                                   "nrestarts": nr, "scope": "whole unit (cgroup)", "mem_basis": "memory.peak"}}}
+            "procs": {"iro-body": {"cpu_s": 0.25 * t if cpu is None else cpu, "pid": pid, "nrestarts": nr,
+                                   "scope": "whole unit (cgroup)",
+                                   "mem_kb": {acceptance.MEM_PEAK: 1024 * (peak + t), acceptance.MEM_RSS: 1024 * 50}}}}
+
+
+def ROWS():
+    return [row(t) for t in range(11)]
+
+
+def test_evaluate_without_unit_numbers_restarts_are_not_measured():
+    r = acceptance.evaluate(samples(), [], 15.0)
+    assert r["metrics"]["restarts_measured"] is False and r["criteria"]["no_restarts"] is False
+    assert not r["criteria_passed"]
+
+
+def test_one_restart_counts_once():
+    # the pid, NRestarts and the CPU counter all show the same restart at t=5
+    rows = [row(t) for t in range(5)] + [row(t, pid=8, nr=1, cpu=0.1 * t) for t in range(5, 8)]
+    assert acceptance.evaluate(samples(), rows, 15.0)["metrics"]["restarts"]["iro-body"] == 1
 
 
 def test_evaluate_units_and_sensors():
     m = acceptance.evaluate(samples(), [row(t) for t in range(11)], 15.0)["metrics"]
     assert m["temp_max_c"] == 70.0 and m["throttled_union"] == "0x50001"
-    assert m["units"]["iro-body"]["peak_mb"] == 110.0
+    assert m["units"]["iro-body"]["memory_mb"] == {acceptance.MEM_PEAK: 110.0, acceptance.MEM_RSS: 50.0}
     assert m["units"]["iro-body"]["cpu_share"] == pytest.approx(0.25)
     assert m["restarts"]["iro-body"] == 0
 
@@ -257,7 +283,8 @@ def test_run_pass(tmp_path):
     assert "Result: PASS" in readme(tmp_path)
     # the whole unit's numbers (the cgroup), not only the main process
     assert r["metrics"]["units"]["iro-body"]["scope"] == "whole unit (cgroup)"
-    assert r["metrics"]["units"]["iro-body"]["peak_mb"] == 200.0
+    assert r["metrics"]["units"]["iro-body"]["memory_mb"] == {acceptance.MEM_PEAK: 200.0, acceptance.MEM_RSS: 150.0}
+    assert "late means" in readme(tmp_path).lower() and "1.5 frame periods" in readme(tmp_path)
     assert r["metrics"]["units"]["iro-body"]["cpu_share"] == pytest.approx(0.5, abs=0.02)
 
 
@@ -266,7 +293,7 @@ def test_run_falls_back_to_the_main_process(tmp_path):
     io.cgroup_ok = False
     assert acceptance.run(CFG, make_args(tmp_path), io) == 0
     u = report(tmp_path)["metrics"]["units"]["iro-body"]
-    assert u["scope"] == "main process only" and u["mem_basis"] == "VmHWM" and u["peak_mb"] == 100.0
+    assert u["scope"] == "main process only" and u["memory_mb"] == {acceptance.MEM_HWM: 100.0}
     assert "main process only" in readme(tmp_path)
 
 
@@ -332,7 +359,7 @@ def test_note_and_conditions_before_start(tmp_path):
     r = report(tmp_path)
     assert r["conditions"]["note"] == "no cooler, phone charger"
     assert r["before_start"]["temp_c"] == 55.0 and r["before_start"]["throttled_decoded"]
-    assert r["before_start"]["ext5v"].startswith("EXT5V_V")
+    assert r["before_start"]["ext5v"] == 5.1 and "5.10 V" in readme(tmp_path)
     assert r["units_before"]["iro-body"] == "inactive"
     assert r["edgewatch"]["detector"] == "yunet" and r["edgewatch"]["source"] == "file:demo.mp4"
     assert "not in /state" in r["edgewatch"]["profile"]
@@ -427,8 +454,10 @@ def test_proc_and_cgroup_raising_does_not_end_the_run(tmp_path):
     io = FakeIO()
     io.cgroup_ok = False
     io.proc_raises = True
-    assert acceptance.run(CFG, make_args(tmp_path), io) == 0
+    # no unit numbers at all: the run goes on and stops the units, but "no restarts" is not measured
+    assert acceptance.run(CFG, make_args(tmp_path), io) == 1
     assert sorted(io.of("stop")) == sorted(UNITS)
+    assert "not measured: no restarts" in readme(tmp_path)
 
 
 def test_no_start_guard_still_stops(tmp_path):
@@ -676,3 +705,199 @@ def test_import_and_real_io_need_no_linux_files(monkeypatch):
     if os.name == "nt":  # no /proc here: the methods answer None, they do not raise
         assert io.proc(1) is None and io.cgroup("/x") is None
     assert io.get_state() is None
+
+
+# ------------------------------------------------------------------ round 3
+
+def test_backstop_stays_armed_when_a_stop_is_not_confirmed(tmp_path, capsys):
+    io = FakeIO(stop_fail={"iro-body"})
+    assert acceptance.run(CFG, make_args(tmp_path), io) == 3
+    timer = f"{acceptance.BACKSTOP_PREFIX}{os.getpid()}.timer"
+    assert ("stop", timer) not in io.calls
+    b = report(tmp_path)["backstop"]
+    assert b["armed"] and b["cancelled"] is False and "left ARMED" in b["note"]
+    assert "left armed" in readme(tmp_path) and "left armed" in capsys.readouterr().err
+
+
+def test_a_failing_print_cannot_abort_the_stops(tmp_path, monkeypatch):
+    class Broken:
+        def write(self, *a):
+            raise OSError(5, "Input/output error")
+
+        def flush(self):
+            raise OSError(5, "Input/output error")
+
+    io = FakeIO(stop_fail={"iro-body"})
+    monkeypatch.setattr(sys, "stderr", Broken())
+    monkeypatch.setattr(sys, "stdout", Broken())
+    assert acceptance.run(CFG, make_args(tmp_path), io) == 3
+    assert "iro-perception" in io.of("stop") and io.active["iro-perception"] is False
+    assert report(tmp_path)["rc"] == 3
+
+
+def test_a_second_signal_during_the_stops_changes_nothing(tmp_path):
+    io = FakeIO()
+    sent = []
+
+    def on_stop(unit):
+        if not sent:
+            sent.append(1)
+            signal.raise_signal(signal.SIGINT)
+            signal.raise_signal(signal.SIGTERM)
+
+    io.on_stop = on_stop
+    assert acceptance.run(CFG, make_args(tmp_path), io) == 0
+    assert sorted(io.of("stop")) == sorted(UNITS) and sent
+
+
+def test_the_handler_ignores_every_signal_before_it_raises(tmp_path):
+    io = FakeIO()
+    real = io.get_state
+    seen = {}
+
+    def get_state():
+        if io.polls == 3:
+            signal.raise_signal(signal.SIGTERM)
+        return real()
+
+    io.get_state = get_state
+    io.on_stop = lambda u: seen.setdefault("h", signal.getsignal(signal.SIGINT))
+    acceptance.run(CFG, make_args(tmp_path), io)
+    assert seen["h"] == signal.SIG_IGN
+
+
+def test_a_signal_that_was_already_ignored_is_left_alone(tmp_path):
+    old = signal.signal(signal.SIGTERM, signal.SIG_IGN)  # as under nohup (SIGHUP on a Pi)
+    try:
+        io = FakeIO()
+        real = io.get_state
+        inside = []
+
+        def get_state():
+            inside.append(signal.getsignal(signal.SIGTERM))
+            return real()
+
+        io.get_state = get_state
+        acceptance.run(CFG, make_args(tmp_path), io)
+        assert set(inside) == {signal.SIG_IGN} and signal.getsignal(signal.SIGTERM) == signal.SIG_IGN
+    finally:
+        signal.signal(signal.SIGTERM, old)
+
+
+def test_guard_time_is_on_the_same_clock_as_the_sensors(tmp_path):
+    io = FakeIO(temp_fn=lambda t: 86.0 if t >= 10 else 60.0, state_none_until=3.0)
+    assert acceptance.run(CFG, make_args(tmp_path), io) == 2
+    hot = [json.loads(x) for x in (tmp_path / "out" / "sensors.jsonl").read_text().splitlines()
+           if json.loads(x)["temp_c"] >= 85][0]
+    g = report(tmp_path)["guard"]
+    assert g["at_s"] == hot["t"] and "first /state answer" in report(tmp_path)["clock_zero"]
+    assert "Times (t) count from the first /state answer" in readme(tmp_path)
+    assert f"at t = {g['at_s']:.0f} s" in readme(tmp_path)
+
+
+def test_a_refusal_stops_nothing_even_when_units_are_running(tmp_path):
+    io = FakeIO(temp_fn=lambda t: 88.0, active={"iro-perception": True, "iro-body": True})
+    io.leftovers = [f"{acceptance.BACKSTOP_PREFIX}1.timer"]
+    assert acceptance.run(CFG, make_args(tmp_path), io) == 3
+    assert io.of("stop") == [] and io.of("start") == [] and io.runs == []
+    assert not any(c[0] == "stop" for c in io.calls)  # not even a leftover timer
+    assert io.active == {"iro-perception": True, "iro-body": True, "iro-agent": False}
+    first = readme(tmp_path).splitlines()[2]
+    assert first.startswith("Result: NOT PASSED (return code 3), refused to start: already at 88.0 C")
+
+
+def test_not_measured_cases_say_so(tmp_path):
+    io = FakeIO()
+    io.throttled = None  # vcgencmd gave nothing
+    acceptance.run(CFG, make_args(tmp_path), io)
+    r = report(tmp_path)
+    assert r["throttled_new_hex"] is None and r["before_start"]["throttled_hex"] is None
+    assert "Throttle flags new during the run: not measured" in readme(tmp_path)
+
+
+def test_a_failed_cgroup_read_is_skipped_not_a_restart(tmp_path):
+    io = FakeIO()
+    io.cgroup_fails = lambda t: 10 <= t < 12  # a flaky read mid-run
+    assert acceptance.run(CFG, make_args(tmp_path), io) == 0
+    r = report(tmp_path)
+    assert r["metrics"]["restarts"]["iro-body"] == 0
+    assert r["metrics"]["units"]["iro-body"]["scope"] == "whole unit (cgroup)"
+    rows = [json.loads(x) for x in (tmp_path / "out" / "sensors.jsonl").read_text().splitlines()]
+    scopes = {p["scope"] for x in rows for p in x.get("procs", {}).values()}
+    assert scopes == {"whole unit (cgroup)"}  # one source for the whole series
+
+
+def test_leftover_backstops_are_stopped_before_the_new_one_is_armed(tmp_path):
+    io = FakeIO()
+    io.leftovers = [f"{acceptance.BACKSTOP_PREFIX}111.timer", f"{acceptance.BACKSTOP_PREFIX}222.timer"]
+    assert acceptance.run(CFG, make_args(tmp_path), io) == 0
+    stop_left = [i for i, c in enumerate(io.log) if c[:2] == ("systemctl", "stop") and c[2].endswith("111.timer")]
+    arm = [i for i, c in enumerate(io.log) if c[0] == "systemd-run"]
+    assert stop_left and stop_left[0] < arm[0]
+    assert report(tmp_path)["leftover_backstops_stopped"] == io.leftovers
+    assert "111.timer" in readme(tmp_path)
+
+
+def test_backstop_is_armed_before_the_first_start_in_one_call_log(tmp_path):
+    io = FakeIO()
+    acceptance.run(CFG, make_args(tmp_path), io)
+    verbs = [(c[0], c[1] if c[0] == "systemctl" else None) for c in io.log]
+    arm = verbs.index(("systemd-run", None))
+    first_start = verbs.index(("systemctl", "start"))
+    timer_stops = [i for i, c in enumerate(io.log) if c[:2] == ("systemctl", "stop") and c[2].endswith(".timer")]
+    unit_stops = [i for i, c in enumerate(io.log) if c[:2] == ("systemctl", "stop") and not c[2].endswith(".timer")]
+    assert arm < first_start and max(unit_stops) < max(timer_stops)
+
+
+def test_laya_is_not_measured_without_iro_body(tmp_path):
+    io = FakeIO()
+    acceptance.run(CFG, make_args(tmp_path, units=["iro-perception"]), io)
+    assert report(tmp_path)["laya_ready"].startswith("not measured")
+
+
+def test_poll_rate_below_one_is_refused(tmp_path):
+    io = FakeIO()
+    assert acceptance.run(CFG, make_args(tmp_path, poll_hz=0.5), io) == 3 and io.calls == []
+
+
+# ---- RealIO on a fake /sys and /proc tree
+
+def fake_tree(tmp_path):
+    root = tmp_path / "root"
+    files = {
+        "sys/class/thermal/thermal_zone0/temp": "61250\n",
+        "sys/devices/system/cpu/cpu0/cpufreq/scaling_cur_freq": "2400000\n",
+        "proc/42/status": "Name:\ta) b\nVmHWM:\t  2048 kB\nVmRSS:\t1024 kB\n",
+        "proc/42/stat": "42 (a) b) S 1 2 3 4 5 6 7 8 9 10 700 300 0 0 20 0 1\n",
+        "proc/43/status": "Name:\tw\nVmHWM:\t 900 kB\nVmRSS:\t512 kB\n",
+        "sys/fs/cgroup/app.slice/x.service/cpu.stat": "usage_usec 2500000\nuser_usec 1\n",
+        "sys/fs/cgroup/app.slice/x.service/memory.peak": "104857600\n",
+        "sys/fs/cgroup/app.slice/x.service/cgroup.procs": "42\n43\n99\n",  # 99 exited
+    }
+    for rel, text in files.items():
+        f = root / rel
+        f.parent.mkdir(parents=True, exist_ok=True)
+        f.write_text(text)
+    return root
+
+
+def test_real_io_reads_a_fake_tree(tmp_path, monkeypatch):
+    root = fake_tree(tmp_path)
+    io = acceptance.RealIO("http://127.0.0.1:1", root=str(root), clk_tck=100)
+    monkeypatch.setattr(acceptance.RealIO, "_vcgencmd", staticmethod(
+        lambda *a: "throttled=0x50000\n" if a[0] == "get_throttled" else "EXT5V_V volt(24)=5.07600000V\n"))
+    assert io.read_sensors() == {"temp_c": 61.25, "clock_khz": 2400000.0, "throttled": 0x50000}
+    assert io.ext5v() == pytest.approx(5.076)
+    assert io.proc(42) == {"hwm_kb": 2048, "rss_kb": 1024, "cpu_s": 10.0}
+    assert io.proc(7) is None
+    assert io.cgroup("/app.slice/x.service") == {"cpu_s": 2.5, "peak_kb": 102400, "rss_kb": 1536}
+    assert io.cgroup("/nothing") is None
+
+
+def test_real_io_cgroup_without_memory_peak_and_without_vcgencmd(tmp_path, monkeypatch):
+    root = fake_tree(tmp_path)
+    (root / "sys/fs/cgroup/app.slice/x.service/memory.peak").unlink()
+    io = acceptance.RealIO("http://127.0.0.1:1", root=str(root), clk_tck=100)
+    assert io.cgroup("/app.slice/x.service")["peak_kb"] is None
+    monkeypatch.setattr(acceptance.RealIO, "_vcgencmd", staticmethod(lambda *a: None))
+    assert io.ext5v() is None and io.read_sensors()["throttled"] is None

@@ -38,6 +38,12 @@ IDENTITY_EVERY_S = 5.0  # how often a unit's pid and restart count are looked up
 MAX_MISSES = 5  # /state not answering this many polls in a row ends the run
 MAX_UNREADABLE = 3  # temperature unreadable this many times in a row counts as the guard
 BACKSTOP_SLACK_S = 120
+BACKSTOP_PREFIX = "iro-acceptance-backstop-"
+MEM_PEAK = "memory.peak (cgroup, includes page cache)"
+MEM_RSS = "summed VmRSS (sampled peak)"
+MEM_HWM = "VmHWM (main process only)"
+LATE_MEANS = ("a late frame arrived more than 1.5 frame periods after the previous one, whether the camera or the "
+              "processing was slow: read it beside fps and capped")
 
 # Criteria (spec D16)
 FPS_TOLERANCE = 0.10
@@ -121,6 +127,12 @@ def parse_throttled(text: str) -> int | None:
         return None
 
 
+def parse_ext5v(text: str) -> float | None:
+    """`EXT5V_V volt(24)=5.10000000V` -> 5.1"""
+    m = re.search(r"=\s*([0-9]+(?:\.[0-9]+)?)\s*V", text)
+    return float(m.group(1)) if m else None
+
+
 def decode_throttle(value: int | None) -> list[str]:
     if value is None:
         return []
@@ -132,7 +144,10 @@ def decode_throttle(value: int | None) -> list[str]:
 class RealIO:
     """/state over HTTP, /sys, vcgencmd, /proc, cgroups, `systemctl --user` and `systemd-run --user`."""
 
-    def __init__(self, perception_url: str, control_url: str | None = None):
+    def __init__(self, perception_url: str, control_url: str | None = None, root: str = "/",
+                 clk_tck: int | None = None):
+        self.root = Path(root)  # where /sys and /proc are (tests point it at a fake tree)
+        self.clk_tck = clk_tck
         self.url = perception_url.rstrip("/")
         self.control_url = control_url.rstrip("/") if control_url else None
 
@@ -178,15 +193,15 @@ class RealIO:
             except (OSError, ValueError):
                 return None
 
-        temp = num("/sys/class/thermal/thermal_zone0/temp")  # first: the guard needs it before anything slow
-        clock = num("/sys/devices/system/cpu/cpu0/cpufreq/scaling_cur_freq")
+        temp = num(str(self.root / "sys/class/thermal/thermal_zone0/temp"))  # first: the guard needs it before anything slow
+        clock = num(str(self.root / "sys/devices/system/cpu/cpu0/cpufreq/scaling_cur_freq"))
         out = self._vcgencmd("get_throttled")
         return {"temp_c": None if temp is None else temp / 1000.0, "clock_khz": clock,
                 "throttled": parse_throttled(out) if out else None}
 
-    def ext5v(self) -> str | None:
+    def ext5v(self) -> float | None:
         out = self._vcgencmd("pmic_read_adc", "EXT5V_V")
-        return out.strip() if out and out.strip() else None
+        return parse_ext5v(out) if out else None
 
     def _run(self, argv: list[str], timeout: float) -> tuple[int, str]:
         try:
@@ -197,7 +212,7 @@ class RealIO:
             return 1, str(e)
 
     def systemctl(self, *args: str) -> tuple[int, str]:
-        timeout = 5 if args and args[0] in ("show", "is-active") else 60
+        timeout = 5 if args and args[0] in ("show", "is-active", "list-units") else 60
         return self._run(["systemctl", "--user", *args], timeout)
 
     def systemd_run(self, *args: str) -> tuple[int, str]:
@@ -207,17 +222,17 @@ class RealIO:
 
     def proc(self, pid: int) -> dict | None:
         try:
-            status = parse_status(Path(f"/proc/{pid}/status").read_text(errors="replace"))
-            ticks = parse_proc_stat(Path(f"/proc/{pid}/stat").read_text(errors="replace"))
+            status = parse_status((self.root / f"proc/{pid}/status").read_text(errors="replace"))
+            ticks = parse_proc_stat((self.root / f"proc/{pid}/stat").read_text(errors="replace"))
             if ticks is None or "VmHWM" not in status or "VmRSS" not in status:
                 return None
-            return {"hwm_kb": status["VmHWM"], "rss_kb": status["VmRSS"], "cpu_s": ticks / os.sysconf("SC_CLK_TCK")}
+            return {"hwm_kb": status["VmHWM"], "rss_kb": status["VmRSS"], "cpu_s": ticks / (self.clk_tck or os.sysconf("SC_CLK_TCK"))}
         except (OSError, ValueError):
             return None
 
     def cgroup(self, path: str) -> dict | None:
         """CPU and memory of a whole unit (its main process and the children, e.g. Laya's worker)."""
-        base = Path("/sys/fs/cgroup") / path.lstrip("/")
+        base = self.root / "sys/fs/cgroup" / path.lstrip("/")
         try:
             cpu = parse_cpu_stat((base / "cpu.stat").read_text(errors="replace"))
         except OSError:
@@ -233,7 +248,7 @@ class RealIO:
         try:
             for pid in (base / "cgroup.procs").read_text().split():
                 try:
-                    rss += parse_status(Path(f"/proc/{pid}/status").read_text(errors="replace")).get("VmRSS", 0)
+                    rss += parse_status((self.root / f"proc/{pid}/status").read_text(errors="replace")).get("VmRSS", 0)
                 except OSError:
                     pass  # exited meanwhile
         except OSError:
@@ -316,15 +331,22 @@ def evaluate(samples: list[dict], sensors: list[dict], target_fps: float) -> dic
         cpu = None
         if len(rows) >= 2 and rows[-1][0] > rows[0][0]:
             cpu = (rows[-1][1]["cpu_s"] - rows[0][1]["cpu_s"]) / (rows[-1][0] - rows[0][0])
-        pids = [p.get("pid") for _, p in rows if p.get("pid")]
-        nr = [p["nrestarts"] for _, p in rows if isinstance(p.get("nrestarts"), int)]
-        n = (sum(1 for a, b in zip(pids, pids[1:]) if a != b) + sum(1 for x, y in zip(nr, nr[1:]) if y > x)
-             + _backwards([p["cpu_s"] for _, p in rows]))
+        n = 0  # one real restart counts once, whichever of pid, NRestarts and CPU shows it
+        for (_, x), (_, y) in zip(rows, rows[1:]):
+            if ((x.get("pid") and y.get("pid") and x["pid"] != y["pid"])
+                    or (isinstance(x.get("nrestarts"), int) and isinstance(y.get("nrestarts"), int)
+                        and y["nrestarts"] > x["nrestarts"])
+                    or y["cpu_s"] < x["cpu_s"]):
+                n += 1
         restarts[name] = n
-        peaks = [p["peak_kb"] for _, p in rows if p.get("peak_kb") is not None]
-        units[name] = {"peak_mb": max(peaks) / 1024.0 if peaks else None, "cpu_share": cpu,
-                       "scope": rows[-1][1].get("scope"), "mem_basis": rows[-1][1].get("mem_basis")}
-    m["units"], m["restarts"] = units, restarts
+        mem: dict = {}
+        for _, p in rows:
+            for label, kb in (p.get("mem_kb") or {}).items():
+                if kb is not None:
+                    mem[label] = max(mem.get(label, 0), kb)
+        units[name] = {"memory_mb": {k: v / 1024.0 for k, v in mem.items()}, "cpu_share": cpu,
+                       "scope": rows[-1][1].get("scope")}
+    m["units"], m["restarts"], m["restarts_measured"] = units, restarts, bool(units)
 
     def ok(value, test) -> bool:
         return value is not None and bool(test(value))
@@ -334,7 +356,7 @@ def evaluate(samples: list[dict], sensors: list[dict], target_fps: float) -> dic
         "frame_age_p95": ok(m["frame_age_p95"], lambda v: v < FRAME_AGE_P95_MAX),
         "person_age": ok(m["person_age_max"], lambda v: v <= PERSON_AGE_MAX),
         "frames_lost": ok(m["frames_lost"], lambda v: v <= FRAMES_LOST_MAX),
-        "no_restarts": sum(restarts.values()) == 0,
+        "no_restarts": bool(units) and sum(restarts.values()) == 0,  # no unit numbers read = not measured
     }
     return {"metrics": m, "criteria": criteria, "criteria_passed": all(criteria.values())}
 
@@ -352,10 +374,12 @@ def _headline(report: dict) -> str:
         return f"Result: PASS (return code 0), {scored:.0f} s scored"
     if rc == RC_FAIL:
         return f"Result: FAIL (return code 1): a criterion was not met, {scored:.0f} s scored"
+    if report.get("stopped") == "refused":
+        return f"Result: NOT PASSED (return code {rc}), refused to start: {report.get('error')}; nothing was started or stopped"
     what = {RC_GUARD: "stopped by the guard", RC_ERROR: "ended by an error"}.get(rc, "not passed")
     detail = ""
     if g:
-        detail = (f": {g['reason']}, {_f(g.get('temp_c'), '.1f')} C at {g['at_s']:.0f} s into the run")
+        detail = (f": {g['reason']}, {_f(g.get('temp_c'), '.1f')} C at t = {g['at_s']:.0f} s")
     elif report.get("error"):
         detail = f": {report['error']}"
     return (f"Result: NOT PASSED (return code {rc}), {what}{detail}; "
@@ -374,6 +398,8 @@ def _readme(report: dict) -> str:
         f"- Warm-up (not scored): {c['warmup_s']:.0f} s, then {c['seconds']:.0f} s scored (planned)",
         f"- Units asked for: {', '.join(c['units'])}; "
         + ("started by this run" if c["start_units"] else "not started (--no-start)"),
+        f"- Times (t) count from {report.get('clock_zero', 'the start of the run')}; the scored part starts at "
+        f"t = {c['warmup_s']:.0f} s",
         f"- Guard: stop at {c['max_temp_c']} C, checked every second",
         f"- Poll rate: asked {c['poll_hz']} Hz, got {_f((report.get('polling') or {}).get('achieved_hz'), '.2f')} Hz, "
         f"{(report.get('polling') or {}).get('missed', 0)} missed polls",
@@ -387,7 +413,7 @@ def _readme(report: dict) -> str:
         f"- Temperature {_f(b.get('temp_c'), '.1f')} C, ARM clock {_f(None if b.get('clock_khz') is None else b['clock_khz'] / 1000, '.0f')} MHz",
         f"- Throttle flags: {b.get('throttled_hex') or 'not measured'}"
         + (f" ({', '.join(b['throttled_decoded'])})" if b.get("throttled_decoded") else ""),
-        f"- EXT5V_V: {b.get('ext5v') or 'not available'}",
+        f"- EXT5V_V: {'not available' if b.get('ext5v') is None else format(b['ext5v'], '.2f') + ' V'}",
         f"- Units before: " + ", ".join(f"{u} {s}" for u, s in (report.get("units_before") or {}).items()),
     ]
     e = report.get("edgewatch") or {}
@@ -403,6 +429,8 @@ def _readme(report: dict) -> str:
               + (", ".join(f"{u} ({'confirmed' if s['confirmed'] else 'NOT CONFIRMED'})"
                            for u, s in (report.get("stops") or {}).items()) or "none"),
               f"- Backstop timer: {(report.get('backstop') or {}).get('note', 'not used')}",
+              f"- Leftover backstop timers from earlier runs, stopped first: "
+              f"{', '.join(report.get('leftover_backstops_stopped') or []) or 'none'}",
               f"- Decider (Laya) ready: {report.get('laya_ready')}"]
     lines += ["", "Criteria (per criterion; the result above also needs a normal end)", ""]
     names = {"fps": ("delivered fps", f"{_f(m.get('fps'))} (target +-10%)", m.get("fps")),
@@ -412,7 +440,8 @@ def _readme(report: dict) -> str:
                             m.get("person_age_max")),
              "frames_lost": ("frames lost", f"{_f(m.get('frames_lost'), '.0f')} by `{m.get('frames_lost_counter')}` (none)",
                              m.get("frames_lost")),
-             "no_restarts": ("no restarts", f"{sum((m.get('restarts') or {}).values())} seen", 0)}
+             "no_restarts": ("no restarts", f"{sum((m.get('restarts') or {}).values())} seen",
+                             sum((m.get('restarts') or {}).values()) if m.get("restarts_measured") else None)}
     for k, (label, text, value) in names.items():
         state = "not measured" if value is None else ("pass" if report["criteria"].get(k) else "FAIL")
         lines.append(f"- {state}: {label} {text}")
@@ -421,6 +450,7 @@ def _readme(report: dict) -> str:
               f"- Person age p95 {_f(m.get('person_age_p95'))} s, polls that saw an error {m.get('person_error_polls')}, "
               f"calls {_f(m.get('person_calls'), '.0f')}",
               f"- Capped frames {_f(m.get('capped'), '.0f')}; dropped {_f(m.get('dropped'), '.0f')}; late {_f(m.get('late'), '.0f')}",
+              f"- Late means: {LATE_MEANS}",
               f"- Temperature max {_f(m.get('temp_max_c'), '.1f')} C, mean {_f(m.get('temp_mean_c'), '.1f')} C "
               f"(whole run max {_f(report.get('temp_max_whole_run_c'), '.1f')} C)",
               f"- ARM clock min {_f(m.get('clock_min_mhz'), '.0f')} MHz, mean {_f(m.get('clock_mean_mhz'), '.0f')} MHz",
@@ -428,8 +458,8 @@ def _readme(report: dict) -> str:
               + (f" ({', '.join(report['throttled_new_decoded'])})" if report.get("throttled_new_decoded") else "")]
     for name, u in (m.get("units") or {}).items():
         share = "not measured" if u["cpu_share"] is None else f"{u['cpu_share'] * 100:.0f}% of a core"
-        lines.append(f"- {name}: peak memory {_f(u['peak_mb'], '.0f')} MB, CPU {share} "
-                     f"({u.get('scope')}; memory from {u.get('mem_basis')})")
+        mem = "; ".join(f"{label} {v:.0f} MB" for label, v in (u.get("memory_mb") or {}).items()) or "not measured"
+        lines.append(f"- {name} ({u.get('scope')}): CPU {share}; peak memory: {mem}")
     if report.get("evaluate_error"):
         lines += ["", f"The scoring failed: {report['evaluate_error']}"]
     return "\n".join(lines) + "\n"
@@ -463,8 +493,8 @@ def validate(args) -> list[str]:
         bad.append("--seconds must be above 0")
     if not args.warmup >= 0:
         bad.append("--warmup must be 0 or more")
-    if not args.poll_hz > 0:
-        bad.append("--poll-hz must be above 0")
+    if not args.poll_hz >= 1:
+        bad.append("--poll-hz must be at least 1 (the guard runs every second)")
     if not 30 <= args.max_temp <= 90:
         bad.append("--max-temp must be between 30 and 90 C")
     if not args.units or not all(re.fullmatch(r"[A-Za-z0-9_.@:-]+", u) for u in args.units):
@@ -473,6 +503,13 @@ def validate(args) -> list[str]:
 
 
 # ---------------------------------------------------------------- the run
+
+def _say(msg: str, err: bool = True) -> None:
+    try:
+        print(msg, file=sys.stderr if err else sys.stdout, flush=True)
+    except Exception:  # noqa: BLE001 - EIO on a hung-up terminal, a broken pipe after a dropped ssh session
+        pass
+
 
 def _word(out: str) -> str:
     lines = out.strip().splitlines()
@@ -506,6 +543,9 @@ class _Run:
         self.t0: float | None = None
         self.unreadable = 0
         self.idents: dict[str, dict] = {}
+        self.scope: dict[str, str] = {}  # per unit: "cgroup" or "main", fixed by the first good reading
+        self.cg_fail: dict[str, int] = {}
+        self.leftovers: list[str] = []
         self.laya_ready_s: float | None = None
         self.laya_note: str | None = None
         self.polls = self.missed = 0
@@ -535,7 +575,7 @@ class _Run:
         if reason is None:
             return False
         self.rc = RC_GUARD
-        self.guard = {"reason": reason, "temp_c": temp, "at_s": r["mono"] - self.t_begin}
+        self.guard = {"reason": reason, "temp_c": temp, "at_mono": r["mono"]}
         return True
 
     def sensor_tick(self) -> bool:
@@ -570,28 +610,33 @@ class _Run:
         return got
 
     def unit_procs(self, now: float) -> dict:
+        """Per unit, one source for the whole run (the cgroup, else the main process): a failed read skips the
+        sample instead of switching source, which would look like a restart."""
         procs = {}
         for u in self.units:
             ident = self._safe(lambda u=u: self.identity(u, now))
             if not ident:
                 continue
-            p = None
-            if ident["cgroup"]:
-                st = self._safe(lambda: self.io.cgroup(ident["cgroup"]))
-                if st:
-                    p = {"cpu_s": st["cpu_s"], "rss_kb": st["rss_kb"], "scope": "whole unit (cgroup)",
-                         "peak_kb": st["peak_kb"] if st["peak_kb"] is not None else st["rss_kb"],
-                         "mem_basis": "memory.peak" if st["peak_kb"] is not None else "summed RSS, sampled"}
-            if p is None and ident["pid"]:
-                st = self._safe(lambda: self.io.proc(ident["pid"]))
-                if st:
-                    p = {"cpu_s": st["cpu_s"], "rss_kb": st["rss_kb"], "scope": "main process only",
-                         "peak_kb": st["hwm_kb"], "mem_basis": "VmHWM"}
-                else:
+            scope = self.scope.get(u)
+            use_cg = scope == "cgroup" or (scope is None and ident["cgroup"] and self.cg_fail.get(u, 0) < 3)
+            if use_cg:
+                st = self._safe(lambda: self.io.cgroup(ident["cgroup"])) if ident["cgroup"] else None
+                if not st:
+                    self.cg_fail[u] = self.cg_fail.get(u, 0) + 1
+                    self.idents.pop(u, None)  # look the unit up again
+                    continue
+                self.scope[u] = "cgroup"
+                p = {"cpu_s": st["cpu_s"], "scope": "whole unit (cgroup)",
+                     "mem_kb": {MEM_PEAK: st["peak_kb"], MEM_RSS: st["rss_kb"]}}
+            else:
+                st = self._safe(lambda: self.io.proc(ident["pid"])) if ident["pid"] else None
+                if not st:
                     self.idents.pop(u, None)  # gone or restarted: look it up again next time
-            if p is not None:
-                p["pid"], p["nrestarts"] = ident["pid"], ident["nrestarts"]
-                procs[u] = p
+                    continue
+                self.scope[u] = "main"
+                p = {"cpu_s": st["cpu_s"], "scope": "main process only", "mem_kb": {MEM_HWM: st["hwm_kb"]}}
+            p["pid"], p["nrestarts"] = ident["pid"], ident["nrestarts"]
+            procs[u] = p
         return procs
 
     # -- phases
@@ -611,9 +656,21 @@ class _Run:
         self.rc = RC_ERROR
         return False
 
+    def clear_leftovers(self) -> None:
+        """A backstop left by a run that was killed would fire during this one: stop it first."""
+        code, text = self._safe(lambda: self.io.systemctl(
+            "list-units", "--all", "--plain", "--no-legend", BACKSTOP_PREFIX + "*.timer"), (1, ""))
+        if code != 0:
+            return
+        for line in text.splitlines():
+            name = line.split()[0] if line.split() else ""
+            if name.startswith(BACKSTOP_PREFIX) and name.endswith(".timer"):
+                self.leftovers.append(name)
+                self._safe(lambda name=name: self.io.systemctl("stop", name))
+
     def arm_backstop(self) -> None:
         will = [u for u in self.watch if not _running(self.before.get(u, "unknown"))]
-        name = f"iro-acceptance-backstop-{os.getpid()}"
+        name = f"{BACKSTOP_PREFIX}{os.getpid()}"
         secs = int(STATE_WAIT_S + self.args.warmup + self.args.seconds + BACKSTOP_SLACK_S)
         code, text = self._safe(lambda: self.io.systemd_run(
             f"--unit={name}", f"--on-active={secs}s", "--collect", "systemctl", "--user", "stop", *will), (1, "raised"))
@@ -625,6 +682,7 @@ class _Run:
 
     def start(self) -> None:
         if not self.args.no_start:
+            self.clear_leftovers()
             self.arm_backstop()
             for u in self.units:
                 if _running(self.before.get(u, "unknown")):
@@ -689,11 +747,13 @@ class _Run:
     # -- the end: runs on every exit, signals ignored
     def finish(self) -> None:
         io = self.io
+        if self.stopped == "refused":
+            return  # nothing was started and nothing is ours to stop
         r = self.take()  # the guard once more, on every exit
         self.sensors.append(r)
         if r.get("temp_c") is not None and r["temp_c"] >= self.args.max_temp and self.guard is None:
             self.guard = {"reason": f"temperature reached {self.args.max_temp:g} C at the end of the run",
-                          "temp_c": r["temp_c"], "at_s": r["mono"] - self.t_begin}
+                          "temp_c": r["temp_c"], "at_mono": r["mono"]}
             if self.stopped is None:
                 self.stopped, self.rc = "temperature", RC_GUARD
         cand = list(self.started)  # only units that were not running before the start
@@ -713,17 +773,23 @@ class _Run:
             confirmed = word in ("inactive", "failed")
             self.stops[u] = {"rc": code, "state_after": word, "confirmed": confirmed, "message": text}
             if not confirmed:
-                msg = f"{u} could not be confirmed stopped (is-active says {word!r}): stop it by hand"
-                self.warnings.append(msg)
-                print("WARNING: " + msg, file=sys.stderr)
+                self.warnings.append(f"{u} could not be confirmed stopped (is-active says {word!r}): stop it by hand")
                 self.rc = RC_ERROR
         if self.backstop.get("armed"):
-            code, text = self._safe(lambda: io.systemctl("stop", self.backstop["unit"] + ".timer"), (1, "raised"))
-            self.backstop["cancelled"] = code == 0
-            self.backstop["note"] += "; cancelled" if code == 0 else f"; NOT cancelled ({text})"
-            if code != 0:
-                self.warnings.append("the backstop timer could not be cancelled; it will run `systemctl --user stop` "
-                                     "later (harmless if the units are already stopped)")
+            if all(st["confirmed"] for st in self.stops.values()):
+                code, text = self._safe(lambda: io.systemctl("stop", self.backstop["unit"] + ".timer"), (1, "raised"))
+                self.backstop["cancelled"] = code == 0
+                self.backstop["note"] += "; cancelled" if code == 0 else f"; NOT cancelled ({text})"
+                if code != 0:
+                    self.warnings.append("the backstop timer could not be cancelled; it will run `systemctl --user "
+                                         "stop` later (harmless if the units are already stopped)")
+            else:
+                self.backstop["cancelled"] = False
+                self.backstop["note"] += "; left ARMED because a stop was not confirmed"
+                self.warnings.append(f"the backstop timer {self.backstop['unit']}.timer was left armed: it will try "
+                                     "to stop the units again at its time")
+        for w in self.warnings:  # after the loop: a failing print (hung-up terminal) must not abort the stops
+            _say("WARNING: " + w)
 
     # -- the report
     def report(self, conditions: dict) -> dict:
@@ -731,6 +797,8 @@ class _Run:
         t0 = self.t0 if self.t0 is not None else self.t_begin
         for r in self.sensors:
             r["t"] = round(r.pop("mono") - t0, 3)
+        if self.guard:  # the same clock as the sensors and samples
+            self.guard["at_s"] = round(self.guard.pop("at_mono") - t0, 3)
         scored = [s for s in self.samples if not s["warmup"]]
         scored_sensors = [r for r in self.sensors if r["t"] >= a.warmup]
         result: dict
@@ -743,10 +811,11 @@ class _Run:
             self.rc = RC_PASS if result["criteria_passed"] else RC_FAIL
         temps = [r["temp_c"] for r in self.sensors if r.get("temp_c") is not None]
         flags0 = self.pre.get("throttled")
-        seen = 0
+        seen, have = 0, False
         for r in self.sensors:
-            seen |= r.get("throttled") or 0
-        new = seen & ~(flags0 or 0)
+            if r.get("throttled") is not None:
+                seen, have = seen | r["throttled"], True
+        new = seen & ~(flags0 or 0) if have and flags0 is not None else None
         span = (scored[-1]["t"] - a.warmup) if scored else 0.0
         pol = [s["t"] for s in self.samples]
         e = self.first_state or {}
@@ -762,13 +831,17 @@ class _Run:
                           "vlm": e.get("vlm"), "settings": e.get("settings"),
                           "profile": e.get("profile", "not in /state (see IRO_EMOTION_CONFIG in ~/.config/iro/iro.env)")}
             if e else {},
-            "laya_ready": (f"{self.laya_ready_s} s after the eyes answered" if self.laya_ready_s is not None
+            "clock_zero": ("the first /state answer (the start of the warm-up)" if self.t0 is not None
+                           else "the start of the run (/state never answered)"),
+            "leftover_backstops_stopped": self.leftovers, "late_means": LATE_MEANS,
+            "laya_ready": ("not measured (iro-body is not among the units)" if "iro-body" not in self.units
+                           else f"{self.laya_ready_s} s after the eyes answered" if self.laya_ready_s is not None
                            else (self.laya_note or "not ready")),
             "laya_ready_s": self.laya_ready_s,
             "polling": {"asked_hz": a.poll_hz, "polls": self.polls, "missed": self.missed,
                         "achieved_hz": (len(pol) - 1) / (pol[-1] - pol[0]) if len(pol) >= 2 and pol[-1] > pol[0] else None},
             "temp_max_whole_run_c": max(temps) if temps else None,
-            "throttled_new_hex": hex(new) if self.sensors else None, "throttled_new_decoded": decode_throttle(new),
+            "throttled_new_hex": None if new is None else hex(new), "throttled_new_decoded": decode_throttle(new),
             **result,
         }
         return report
@@ -789,14 +862,24 @@ def run(cfg: dict, args, io) -> int:
     }
     r = _Run(cfg, args, io)
 
+    sigs = [s for s in (signal.SIGINT, signal.SIGTERM, getattr(signal, "SIGHUP", None)) if s is not None]
+    orig = {s: signal.getsignal(s) for s in sigs}
+
     def on_signal(signum, frame):
+        for s in sigs:  # a second signal must not interrupt the cleanup that follows
+            try:
+                signal.signal(s, signal.SIG_IGN)
+            except BaseException:  # noqa: BLE001
+                pass
+        if signum == signal.SIGINT:
+            raise KeyboardInterrupt
         raise Terminated(signal.Signals(signum).name)
 
-    sigs = [s for s in (signal.SIGINT, signal.SIGTERM, getattr(signal, "SIGHUP", None)) if s is not None]
-    old = {}
-    for s in sigs[1:]:  # SIGINT already raises KeyboardInterrupt
+    for s in sigs:
+        if orig[s] == signal.SIG_IGN:
+            continue  # started with nohup (or in the background): leave it alone
         try:
-            old[s] = signal.signal(s, on_signal)
+            signal.signal(s, on_signal)
         except (ValueError, OSError):  # not the main thread
             pass
     try:
@@ -814,11 +897,10 @@ def run(cfg: dict, args, io) -> int:
         except Exception as e:  # noqa: BLE001 - every failure must still stop the units and write the report
             r.stopped, r.error, r.rc = "error", f"{type(e).__name__}: {e}", RC_ERROR
     finally:
-        held = {}
         for s in sigs:  # nothing may cut the stops short
             try:
-                held[s] = signal.signal(s, signal.SIG_IGN)
-            except (ValueError, OSError):
+                signal.signal(s, signal.SIG_IGN)
+            except BaseException:  # noqa: BLE001
                 pass
         try:
             try:
@@ -828,16 +910,16 @@ def run(cfg: dict, args, io) -> int:
                 r.rc = RC_ERROR
                 r.warnings.append(f"cleanup failed ({e}): check `systemctl --user list-units 'iro-*'`")
         finally:
-            for s, h in held.items():
+            for s in sigs:
                 try:
-                    signal.signal(s, old.get(s, h))
-                except (ValueError, OSError):
+                    signal.signal(s, orig[s])
+                except Exception:  # noqa: BLE001
                     pass
 
     report = r.report(conditions)
     try:
         _write_report(out, report, r.samples, r.sensors)
     except OSError as e:
-        print(f"could not write the whole report to {out}: {e}", file=sys.stderr)
-    print(f"acceptance: {_headline(report)}; report in {out}")
+        _say(f"could not write the whole report to {out}: {e}")
+    _say(f"acceptance: {_headline(report)}; report in {out}", err=False)
     return report["rc"]
