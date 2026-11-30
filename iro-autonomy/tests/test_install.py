@@ -1,5 +1,6 @@
 import os
 import re
+import shlex
 import shutil
 import subprocess
 import sys
@@ -124,12 +125,12 @@ def stand_in(path: Path, script: str = 'echo "   stand-in: $*"') -> None:
     path.chmod(0o755)
 
 
-def run_installer(tmp_path, env_line, emotion=None, allow=(), succeed=(), files=None, extra_env=None, **stand_ins):
+def run_installer(tmp_path, env_line, emotion=None, allow=(), succeed=(), files=None, exes=None, extra_env=None, **stand_ins):
     """install_pi.sh in a throwaway HOME. ROBOT_VENV, EDGEWATCH, PI_DIR, IRO_WORKSPACE and IRO_MODEL name folders under
     tmp_path that don't exist, whatever the caller exported, and the system commands it may call are trapped, so no
     run can reach a real install. IRO_EMOTION is `emotion`, or unset.
     allow: trapped commands this run may call (they fail); succeed: ones it may call and that succeed; files: paths
-    under the home to create, with their text. extra_env: more variables, such as IRO_AGENT=1.
+    under the home to create, with their text; exes: the same, as stand-in programs. extra_env: more variables, such as IRO_AGENT=1.
     stand_ins: folders a test built under tmp_path."""
     home = tmp_path / "home"
     (home / ".config" / "iro").mkdir(parents=True)
@@ -140,6 +141,8 @@ def run_installer(tmp_path, env_line, emotion=None, allow=(), succeed=(), files=
     for rel, text in (files or {}).items():
         (home / rel).parent.mkdir(parents=True, exist_ok=True)
         (home / rel).write_text(text, newline="\n")
+    for rel, script in (exes or {}).items():
+        stand_in(home / rel, script)
     env = {k: v for k, v in os.environ.items() if k != "IRO_EMOTION"}
     env.update({k: (tmp_path / "absent" / name).as_posix() for k, name in INSTALL_PATHS.items()})
     for k, path in stand_ins.items():
@@ -159,14 +162,22 @@ def run_installer(tmp_path, env_line, emotion=None, allow=(), succeed=(), files=
     return r
 
 
-def stand_in_robot(tmp_path, profile=True, verify="") -> dict:
+def venv_python(path: Path, script: str = ":", prefix=None) -> None:
+    """A venv's python as a stand-in: it answers the sys.prefix question with `prefix` (default: the venv's folder),
+    and otherwise prints its arguments and runs `script`."""
+    prefix = prefix or path.parents[1]
+    stand_in(path, f'case "$*" in *sys.prefix*) echo "{Path(prefix).as_posix()}"; exit 0 ;; esac\n'
+                   f'echo "   stand-in: $*"\n{script}')
+
+
+def stand_in_robot(tmp_path, profile=True, verify="", robot_prefix=None) -> dict:
     """A robot venv and an edgewatch checkout of stand-ins, so the installer can reach step 3 and install nothing.
     Their python and pip only print what they were asked; `verify` runs for `emotion verify`."""
     venv, ew = tmp_path / "robot-venv", edgewatch_tree(tmp_path, {YUNET: "real", FER: "real", PERSON: "real"})
-    for exe in (venv / "bin" / "python", venv / "bin" / "pip", ew / ".venv" / "bin" / "pip"):
+    venv_python(venv / "bin" / "python", prefix=robot_prefix)
+    for exe in (venv / "bin" / "pip", ew / ".venv" / "bin" / "pip"):
         stand_in(exe)
-    stand_in(ew / ".venv" / "bin" / "python",
-             f'echo "   stand-in: $*"\ncase "$*" in *"emotion verify"*) {verify or ":"} ;; esac')
+    venv_python(ew / ".venv" / "bin" / "python", f'case "$*" in *"emotion verify"*) {verify or ":"} ;; esac')
     if profile:
         (ew / "configs").mkdir()
         (ew / "configs" / "iro_fer.yaml").write_text("base: iro_deepface.yaml\n", newline="\n")
@@ -218,10 +229,10 @@ def test_a_failed_emotion_verify_says_what_to_do(tmp_path):
 def test_the_closing_help_runs_the_doctor_on_the_edgewatch_it_installed():
     help_text = re.search(r"^cat <<EOF\n.*?^EOF$", INSTALL.read_text(encoding="utf-8"), re.S | re.M).group(0)
     env = {**os.environ, "ROBOT_VENV": "/home/iro/robot-venv", "EDGEWATCH": "/home/iro/edgewatch", "USER": "iro",
-           "IRO_AGENT": "", "IRO_MICS": ""}
+           "PI_DIR": "/home/iro/pi_prithiveen", "IRO_AGENT": "", "IRO_MICS": ""}
     r = subprocess.run([BASH, "-c", help_text], capture_output=True, text=True, env=env)
     assert ("Check:   /home/iro/robot-venv/bin/python -m iro --set 'decider.edgewatch_dir=\"/home/iro/edgewatch\"' "
-            "doctor") in r.stdout
+            "--set 'backend.pi_dir=\"/home/iro/pi_prithiveen\"' doctor") in r.stdout
 
 
 def home_check(home, fn, *args):
@@ -234,11 +245,16 @@ def home_check(home, fn, *args):
     ("/home/u/robot-venv", 1), ("/home/u/esptool-venv/bin", 1), ("/home/u/x/../pi/y", 1),
     ("/home/u/pi_prithiveen", 0), ("/home/u/pi_prithiveen/.venv", 0), ("/home/u/pi2x", 0),
     ("/home/u/robot-venv2", 0), ("/home/u/pi_prithiveen/edgewatch", 0),
+    ("~/pi", 1), ("~/pi/x", 1), ("~/robot-venv", 1), ("~/esptool-venv/bin", 1), ("~/pi2", 1), ("~", 0),
+    ("~/pi_prithiveen", 0), ("~/pi2x", 0),
+    ("pi", 2), ("./pi", 2), ("pi_prithiveen", 2), ("../pi", 2), ("", 2),
 ])
 def test_protected_path_check(path, code):
     r = home_check("/home/u", "protected_path_check", "PI_DIR", path)
-    assert r.returncode == code
-    if code:
+    assert r.returncode == (1 if code else 0)
+    if code == 2:    # relative: the body would anchor it wherever the unit starts
+        assert r.stdout.strip() == f"error: PI_DIR is {path}, which is not an absolute path (write it as /home/... or ~/...)"
+    elif code:
         assert r.stdout.strip() == (f"error: PI_DIR is {path}, which is inside the setup the user keeps untouched "
                                     "(~/pi, ~/pi2, ~/robot-venv, ~/esptool-venv)")
     else:
@@ -290,18 +306,55 @@ def test_make_venv_no_sudo(tmp_path):
     assert trapped.read_text().strip() == f"python3 -m venv --system-site-packages {venv}"   # nothing else ran
 
 
+def sudo_problem(line: str, in_heredoc: bool = False):
+    """Why this script line may run sudo, or None. sudo may only be printed: on an echo, printf, warn or say line (never
+    after ; & | or inside $( ) or backticks), in a comment, or in a heredoc body that runs nothing."""
+    if "sudo" not in line or line.lstrip().startswith("#"):
+        return None
+    if in_heredoc:
+        return "command substitution in a heredoc body" if "$(" in line or "`" in line else None
+    if not re.match(r"\s*(echo|printf|warn|say)\s", line):
+        return "sudo on a line that is not printing"
+    if re.search(r"(\$\(|`)\s*sudo", line):
+        return "sudo in a command substitution"
+    try:
+        words = set(shlex.shlex(line, posix=True, punctuation_chars=True))
+    except ValueError:
+        return "a line that cannot be read"
+    return "another command on a printing line" if words & {";", "&&", "||", "|", "&", "(", ")"} else None
+
+
 def test_installer_runs_no_sudo():
-    """`sudo` may only appear in text that is printed: inside quotes, a comment or a heredoc, never as a command."""
+    seen = 0
     for f in (INSTALL, CHECKS):
         end = None
         for n, line in enumerate(f.read_text(encoding="utf-8").splitlines(), 1):
+            problem = sudo_problem(line, in_heredoc=bool(end))
+            assert problem is None, f"{f.name}:{n}: {problem}: {line.strip()}"
+            seen += "sudo" in line
             if end:
                 end = None if line.strip() == end else end
-                continue
-            m = re.search(r"<<-?\s*['\"]?(\w+)", line)
-            end = m.group(1) if m else None
-            code = re.sub(r"\"[^\"]*\"|'[^']*'", "", line).split("#", 1)[0]
-            assert not re.search(r"\bsudo\b", code), f"{f.name}:{n} runs sudo: {line.strip()}"
+            else:
+                m = re.search(r"(?<![<(])<<-?\s*['\"]?(\w+)", line)
+                end = m.group(1) if m else None
+    assert seen >= 2                                    # the check does look at the lines it should
+
+
+@pytest.mark.parametrize("line", [
+    'x="$(sudo id)"', '"sudo" apt install x', 'bash -c "sudo id"', 'echo hi; sudo id', 'echo "$(sudo id)"',
+    'echo ok && sudo id', 'sudo apt install -y python3-venv', 'echo "a" | sudo tee x',
+])
+def test_the_sudo_check_catches_a_command(line):
+    assert sudo_problem(line) is not None
+
+
+@pytest.mark.parametrize("line,heredoc", [
+    ('echo "   python3 -m venv failed (sudo apt install python3-venv)"', False),
+    ('  At boot:    systemctl --user enable $IRO_UNITS && sudo loginctl enable-linger $USER', True),
+    ('# never sudo', False), ('x=$((1 << 2))', False),
+])
+def test_the_sudo_check_allows_printed_text(line, heredoc):
+    assert sudo_problem(line, in_heredoc=heredoc) is None
 
 
 def test_installer_refuses_pi(tmp_path):
@@ -336,3 +389,81 @@ def test_iro_mics_renders_speech_on_into_the_body_unit(tmp_path):
     unit = tmp_path / "home" / ".config" / "systemd" / "user" / "iro-body.service"
     exec_line = next(x for x in unit.read_text().splitlines() if x.startswith("ExecStart="))
     assert " --set speech.enabled=true body --no-agent" in exec_line
+
+
+def test_a_symlinked_protected_folder_is_still_protected(tmp_path):
+    home, real = tmp_path / "h", tmp_path / "elsewhere"
+    real.mkdir(parents=True)
+    home.mkdir()
+    try:
+        os.symlink(real, home / "pi", target_is_directory=True)
+    except (OSError, NotImplementedError):
+        pytest.skip("cannot make symlinks here")
+    for given in (home / "pi", home / "pi" / "x", real, real / "x"):
+        r = home_check(home.as_posix(), "protected_path_check", "PI_DIR", given.as_posix())
+        assert r.returncode == 1, given
+
+
+def test_installer_refuses_a_quoted_tilde_and_a_relative_pi_dir(tmp_path):
+    for i, given in enumerate(("~/pi", "pi", "./pi", "~/robot-venv/x")):
+        (tmp_path / str(i)).mkdir()
+        r = run_installer(tmp_path / str(i), "IRO_CAMERA=0\n", extra_env={"PI_DIR": given})
+        assert r.returncode != 0 and "== 1/7" not in r.stdout and f"PI_DIR is {given}," in r.stdout, given
+    (tmp_path / "ws").mkdir()
+    r = run_installer(tmp_path / "ws", "IRO_CAMERA=0\n",
+                      extra_env={"IRO_WORKSPACE": str(tmp_path / "ws" / "home" / "pi" / "ws")})
+    assert r.returncode != 0 and "IRO_WORKSPACE is " in r.stdout and "== 1/7" not in r.stdout
+
+
+def test_a_half_made_venv_is_made_again(tmp_path):
+    venv = tmp_path / "half"
+    venv_python(venv / "bin" / "python")                # python without pip, as a failed `python3 -m venv` leaves it
+    r = run_installer(tmp_path, "IRO_CAMERA=0\n", allow=("python3",), ROBOT_VENV=venv)
+    assert "== 2/7" in r.stdout and "python3 -m venv failed" in r.stdout and r.returncode == 1
+
+
+def test_a_venv_that_is_not_its_own_stops_the_installer(tmp_path):
+    other = tmp_path / "home" / "robot-venv"
+    r = run_installer(tmp_path, "IRO_CAMERA=0\n", **stand_in_robot(tmp_path, robot_prefix=other))
+    assert r.returncode == 1 and "== 3/7" not in r.stdout
+    assert f"belongs to {other.as_posix()}, not to {(tmp_path / 'robot-venv').as_posix()}" in r.stdout
+
+
+def test_the_robot_venv_is_only_read_and_its_packages_go_into_the_new_venv(tmp_path):
+    log = tmp_path / "old-python.log"
+    script = (f'echo "$*" >> "{log.as_posix()}"\n'
+              'case "$*" in *"pip freeze --local --exclude-editable"*) echo "vosk==0.3.45" ;; esac')
+    (tmp_path / "tmp").mkdir()
+    robot = stand_in_robot(tmp_path)
+    new_pip_log = tmp_path / "new-python.log"
+    venv_python(robot["ROBOT_VENV"] / "bin" / "python",
+                f'echo "$*" >> "{new_pip_log.as_posix()}"\ncase "$*" in *"pip install -r"*) cat "${{5}}" >> "{new_pip_log.as_posix()}" ;; esac')
+    r = run_installer(tmp_path, "IRO_CAMERA=0\n", succeed=("systemctl",), files={".config/iro/webhook_secret": "s\n"},
+                      exes={"robot-venv/bin/python": script}, extra_env={"TMPDIR": (tmp_path / "tmp").as_posix()}, **robot)
+    assert r.returncode == 0, r.stdout
+    old = tmp_path / "home" / "robot-venv"
+    assert log.read_text().splitlines() == ["-m pip freeze --local --exclude-editable"]   # all it was ever asked
+    assert {p.relative_to(old).as_posix() for p in old.rglob("*")} == {"bin", "bin/python"}   # nothing written there
+    assert (old / "bin" / "python").read_bytes() == f"#!/bin/sh\n{script}\n".encode()
+    lines = new_pip_log.read_text().splitlines()
+    install = next(x for x in lines if x.startswith("-m pip install -r "))
+    assert "vosk==0.3.45" in lines                      # the new venv's python installed that list
+    assert not Path(install.split()[-1]).exists()       # and the temp file is gone
+    assert not list((tmp_path / "tmp").iterdir())
+    assert any(x.startswith("-m pip install -e ") for x in lines)
+
+
+def test_the_uninstall_list_names_only_what_the_installer_made(tmp_path):
+    (tmp_path / "tmp").mkdir()
+    pi = tmp_path / "pi_p"
+    robot = stand_in_robot(tmp_path)
+    r = run_installer(tmp_path, "IRO_CAMERA=0\n", succeed=("systemctl",), files={".config/iro/webhook_secret": "s\n"},
+                      extra_env={"PI_DIR": pi.as_posix()}, **robot)
+    tail = r.stdout[r.stdout.index("To remove everything"):]
+    assert "systemctl --user stop iro-perception iro-body iro-agent" in tail
+    assert "iro-*.service" not in tail
+    assert "~/.config/systemd/user/iro-body.service" in tail
+    assert "rm -rf ~/.config/iro ~/.local/share/iro" in tail
+    # ROBOT_VENV and EDGEWATCH are outside PI_DIR here: they are not offered for deletion
+    assert f"# {robot['ROBOT_VENV'].as_posix()} is not inside {pi.as_posix()}" in tail
+    assert not re.search(r"^  rm -rf (?!~)", tail, re.M)

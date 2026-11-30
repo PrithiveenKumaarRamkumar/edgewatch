@@ -71,3 +71,6 @@ def test_iro_toml_safe_defaults():
     assert cfg["control"]["host"] == "127.0.0.1"
     assert (HERE / "configs" / "iro.toml").read_text(encoding="utf-8").count('pi_dir = "~/pi_prithiveen"') == 1
     assert cfg["backend"]["pi_dir"] == str(Path("~/pi_prithiveen").expanduser())   # config.load() makes it absolute
+    assert cfg["decider"]["edgewatch_dir"] == str(Path("~/pi_prithiveen/edgewatch").expanduser())
+    assert config.DEFAULTS["backend"]["pi_dir"] == "~/pi_prithiveen" and config.DEFAULTS["speech"]["enabled"] is False
+    assert config.DEFAULTS["decider"]["edgewatch_dir"] == "~/pi_prithiveen/edgewatch"   # no --config: the same

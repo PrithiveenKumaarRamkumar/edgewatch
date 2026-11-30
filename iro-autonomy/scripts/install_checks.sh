@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# Checks that install_pi.sh runs before it changes anything. Sourced, never run: it only defines functions,
-# and they are safe under `set -u` and `set -e`. Bash builtins only, so they behave the same on the Pi and in
-# Git Bash on Windows.
+# Checks and helpers for install_pi.sh. Sourced, never run: it only defines functions, and they are safe under
+# `set -u` and `set -e`. The first four checks run before the installer changes anything; the others run in its
+# steps. Bash builtins, plus realpath (coreutils) and, in Git Bash on Windows, cygpath.
 #
 #   iro_env_check <iro.env>                  0 ok; 2 an old laptop profile; 3 some other value
 #   effective_profile <iro.env> <requested>  prints the IRO profile to install and start (4 on a conflict)
@@ -9,6 +9,8 @@
 #   protected_path_check <label> <path>      1 when the path is ~/pi, ~/pi2, ~/robot-venv, ~/esptool-venv or inside one
 #   laya_check <edgewatch dir>               1 when one of Laya's four files is missing, empty or a Git LFS pointer
 #   make_venv <dir> [--system-site-packages] python3 -m venv; on failure it says what to install and returns 1
+#   normalize_path <path>                    prints the path absolute and clean (~ expanded); 1 when it is relative
+#   venv_check <dir>                         1 unless <dir>/bin/python really belongs to the venv in <dir>
 
 IRO_PROFILE_FER=configs/iro_fer.yaml
 IRO_PROFILE_DEEPFACE=configs/iro_deepface.yaml
@@ -111,20 +113,46 @@ model_check() {
   return "$bad"
 }
 
-# The setup the user keeps untouched. A path is compared by folder after realpath -m (which removes ./ and ../ and
-# follows links), so ~/pi_prithiveen, ~/pi2x and ~/robot-venv2 pass and ~/pi, ~/pi/ and ~/pi/x do not.
+# A configured path as the body service reads it (config.absolute): a leading ~ is expanded. Prints the path, and
+# returns 1 when it is still not absolute, since the body would anchor it wherever the unit starts.
+_expand_path() {
+  local p="${1-}"
+  case "$p" in "~"|"~/"*) p="$HOME${p#"~"}" ;; esac
+  case "$p" in
+    /*|[A-Za-z]:/*) echo "$p" ;;     # absolute (a drive letter: Git Bash on Windows)
+    *) return 1 ;;
+  esac
+}
+
+# The path as one absolute, clean text: ~ expanded, ./ and ../ removed, links followed. Used for what the installer
+# creates and renders, after protected_path_check passed it.
+normalize_path() {
+  local p
+  p="$(_expand_path "${1-}")" || return 1
+  realpath -m -- "$p"
+}
+
+# The setup the user keeps untouched. A path is compared by folder after ~ is expanded and realpath -m removes ./ and
+# ../ and follows links (also for the protected folders themselves, in case ~/pi is a link), so ~/pi_prithiveen,
+# ~/pi2x and ~/robot-venv2 pass and ~/pi, ~/pi/ and ~/pi/x do not. A relative path is refused.
 protected_path_check() {
-  local label="${1-}" given="${2-}" p h d
-  p="$given" h="$HOME"
+  local label="${1-}" given="${2-}" p h d prot
+  p="$(_expand_path "$given")" || {
+    echo "   error: $label is $given, which is not an absolute path (write it as /home/... or ~/...)"
+    return 1
+  }
+  h="$HOME"
   if command -v cygpath >/dev/null 2>&1; then p="$(cygpath -u -- "$p")"; h="$(cygpath -u -- "$h")"; fi   # Git Bash only
   p="$(realpath -m -- "$p")" || return 1
   h="$(realpath -m -- "$h")" || return 1
   for d in pi pi2 robot-venv esptool-venv; do
-    case "$p" in
-      "$h/$d"|"$h/$d/"*)
-        echo "   error: $label is $given, which is inside the setup the user keeps untouched (~/pi, ~/pi2, ~/robot-venv, ~/esptool-venv)"
-        return 1 ;;
-    esac
+    for prot in "$h/$d" "$(realpath -m -- "$h/$d")"; do
+      case "$p" in
+        "$prot"|"$prot/"*)
+          echo "   error: $label is $given, which is inside the setup the user keeps untouched (~/pi, ~/pi2, ~/robot-venv, ~/esptool-venv)"
+          return 1 ;;
+      esac
+    done
   done
   return 0
 }
@@ -157,4 +185,16 @@ make_venv() {
     echo "   python3 -m venv failed: install python3-venv yourself (sudo apt install python3-venv), then run this again"
     return 1
   }
+}
+
+# A venv copied from another one (cp -a) keeps scripts that name the old venv's python: pip run through them would
+# install into the old venv. So the installer runs `bin/python -m pip`, and first checks that this python's
+# sys.prefix is the venv itself.
+venv_check() {
+  local dir="${1-}" prefix
+  prefix="$("$dir/bin/python" -c 'import sys; print(sys.prefix)')" || prefix=""
+  if [ -z "$prefix" ] || [ "$(realpath -m -- "$prefix")" != "$(realpath -m -- "$dir")" ]; then
+    echo "   error: $dir/bin/python belongs to ${prefix:-no venv}, not to $dir: remove $dir and run this again"
+    return 1
+  fi
 }

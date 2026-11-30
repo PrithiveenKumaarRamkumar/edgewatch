@@ -206,10 +206,13 @@ cd ~/pi_prithiveen/edgewatch/iro-autonomy && ./scripts/install_pi.sh
 **Rules it keeps:**
 - It never runs `sudo`. If `python3 -m venv` fails, it stops and prints `sudo apt install python3-venv` for
   you to run.
-- It refuses `PI_DIR`, `ROBOT_VENV` or `EDGEWATCH` set to `~/pi`, `~/pi2`, `~/robot-venv` or `~/esptool-venv`,
-  or to anything inside them, before it changes anything. Paths are compared by folder, so `~/pi_prithiveen`
-  passes. There is no override.
-- It only reads `~/robot-venv` (`pip freeze`) and writes nothing there.
+- It refuses `PI_DIR`, `ROBOT_VENV`, `EDGEWATCH`, `IRO_WORKSPACE` or the folder it runs from when any of them is
+  `~/pi`, `~/pi2`, `~/robot-venv` or `~/esptool-venv`, or inside one (also through a link). It does this before
+  it changes anything. A leading `~` is expanded as the body service does, and a relative path is refused.
+  Paths are compared by folder, so `~/pi_prithiveen` passes. There is no override.
+- It runs `bin/python -m pip` (never `bin/pip`) and checks that each venv's python belongs to that venv, so a
+  venv copied from `~/robot-venv` cannot install into the original.
+- It only reads `~/robot-venv` (`pip freeze`, with no `.pyc` files written) and writes nothing there.
 
 **What it sets up** (it never overwrites an existing secret or config, and starts nothing):
 - creates `~/pi_prithiveen/.venv` with `--system-site-packages`, like `~/robot-venv`; installs the packages
@@ -234,11 +237,11 @@ cd ~/pi_prithiveen/edgewatch/iro-autonomy && ./scripts/install_pi.sh
   `decider.edgewatch_dir`, so a unit never imports `~/pi`.
 
 **To uninstall** (the installer prints this too; nothing else was changed):
-1. `systemctl --user stop iro-perception iro-body iro-agent`
-2. `rm -f ~/.config/systemd/user/iro-*.service`
+1. `systemctl --user stop iro-perception iro-body iro-agent` (also an `iro-agent` from an earlier install)
+2. `rm -f ~/.config/systemd/user/iro-perception.service ~/.config/systemd/user/iro-body.service ~/.config/systemd/user/iro-agent.service` (only these three: any other `iro-*` unit is not ours)
 3. `systemctl --user daemon-reload`
 4. `rm -rf ~/.config/iro ~/.local/share/iro`
-5. `rm -rf ~/pi_prithiveen/.venv ~/pi_prithiveen/edgewatch/.venv`
+5. `rm -rf ~/pi_prithiveen/.venv ~/pi_prithiveen/edgewatch/.venv` (the installer prints only paths inside `PI_DIR`)
 6. the checkout, if you don't want it: `rm -rf ~/pi_prithiveen/edgewatch`
 
 **Then:**
@@ -262,7 +265,7 @@ cd ~/pi_prithiveen/edgewatch/iro-autonomy && ./scripts/install_pi.sh
      5. Set `enabled = true` and restart `iro-body`.
 5. Drive by hand at any time: `~/pi_prithiveen/.venv/bin/python -m iro teleop`.
    The dashboard, from the laptop: `ssh -N -L 8765:127.0.0.1:8765 iro`. A short run with a report:
-   `python -m iro acceptance --seconds 120`.
+   `~/pi_prithiveen/.venv/bin/python -m iro acceptance --seconds 120`.
 6. Optional:
    - no LLM agent, only the decider and reflexes: leave out `IRO_AGENT=1` (or `systemctl --user stop iro-agent`);
    - switch the emotion model: edit `IRO_EMOTION_CONFIG` in `~/.config/iro/iro.env`, then

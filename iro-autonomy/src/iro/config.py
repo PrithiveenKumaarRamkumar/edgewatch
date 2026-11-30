@@ -13,7 +13,7 @@ from pathlib import Path
 from typing import Any
 
 DEFAULTS: dict[str, Any] = {
-    "backend": {"kind": "pi", "pi_dir": "~/pi", "head_speed": 55},
+    "backend": {"kind": "pi", "pi_dir": "~/pi_prithiveen", "head_speed": 55},
     "control": {"host": "127.0.0.1", "port": 8770},
     "arbiter": {
         "teleop_hold_s": 30.0,
@@ -58,7 +58,7 @@ DEFAULTS: dict[str, Any] = {
     },
     "decider": {
         "enabled": False,
-        "edgewatch_dir": "~/edgewatch",
+        "edgewatch_dir": "~/pi_prithiveen/edgewatch",
         "python": "",
         "model_dir": "",
         "precision": "int8",
@@ -122,7 +122,7 @@ DEFAULTS: dict[str, Any] = {
         "turn_cooldown_s": 4.0,
     },
     "speech": {
-        "enabled": True,
+        "enabled": False,
         "ack": True,
         "wake_phrases": ["wake up", "hello iro", "hey iro", "hi iro", "good morning"],
     },

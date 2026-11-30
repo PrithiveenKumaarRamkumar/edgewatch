@@ -68,7 +68,7 @@ class PiBackend:
 
     def __init__(self, cfg: dict):
         b = cfg.get("backend", {})
-        self.pi_dir = Path(b.get("pi_dir", "~/pi")).expanduser().resolve()
+        self.pi_dir = Path(b.get("pi_dir", "~/pi_prithiveen")).expanduser().resolve()
         self.head_speed = int(b.get("head_speed", 55))
         if not (self.pi_dir / "scenes.py").is_file():
             raise BackendError(f"{self.pi_dir / 'scenes.py'} not found: set backend.pi_dir to the ~/pi folder")

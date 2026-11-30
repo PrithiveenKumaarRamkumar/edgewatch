@@ -4,7 +4,10 @@
 # it does not enable or start anything (the commands to do so are printed at the end).
 #
 # It never runs sudo, and never writes to ~/pi, ~/pi2, ~/robot-venv or ~/esptool-venv: it stops when PI_DIR,
-# ROBOT_VENV or EDGEWATCH is one of them or inside one. Everything new goes under PI_DIR.
+# ROBOT_VENV or EDGEWATCH is one of them or inside one (a path must be absolute; ~ is expanded). The code, the
+# venvs and the edgewatch checkout go under PI_DIR. The config and secret (~/.config/iro), the decisions log
+# (~/.local/share/iro) and the units (~/.config/systemd/user) go where they always do; the uninstall list at the
+# end names them all.
 #
 # Defaults:
 #   PI_DIR=~/pi_prithiveen            the development copy of ~/pi
@@ -42,6 +45,12 @@ source "$IRO_HOME/scripts/install_checks.sh"
 protected_path_check PI_DIR "$PI_DIR" || exit 1
 protected_path_check ROBOT_VENV "$ROBOT_VENV" || exit 1
 protected_path_check EDGEWATCH "$EDGEWATCH" || exit 1
+protected_path_check IRO_WORKSPACE "$WORKSPACE" || exit 1
+protected_path_check IRO_HOME "$IRO_HOME" || exit 1
+# From here on the absolute, clean paths are the ones used and rendered into the units
+PI_DIR="$(normalize_path "$PI_DIR")"
+ROBOT_VENV="$(normalize_path "$ROBOT_VENV")"
+EDGEWATCH="$(normalize_path "$EDGEWATCH")"
 iro_env_check "$CONF/iro.env" || { echo "   fix that line in $CONF/iro.env, then run this again"; exit 1; }
 EMOTION_CONFIG="$(effective_profile "$CONF/iro.env" "${IRO_EMOTION-}")" || { echo "$EMOTION_CONFIG"; exit 1; }   # the one profile used throughout
 case "$EMOTION_CONFIG" in
@@ -56,20 +65,24 @@ for g in dialout audio video; do
 done
 
 say "2/7 iro into $ROBOT_VENV (standard library only)"
-if [ ! -x "$ROBOT_VENV/bin/python" ]; then
-  # made like ~/robot-venv: it sees apt's numpy, pyserial and picamera2
+if [ ! -x "$ROBOT_VENV/bin/python" ] || [ ! -x "$ROBOT_VENV/bin/pip" ]; then
+  # made like ~/robot-venv: it sees apt's numpy, pyserial and picamera2. A half-made venv from a failed run is
+  # completed (python3 -m venv works on an existing folder)
   make_venv "$ROBOT_VENV" --system-site-packages || exit 1
 fi
+venv_check "$ROBOT_VENV" || exit 1
 if [ -x "$HOME/robot-venv/bin/python" ]; then
-  # the packages ~/robot-venv added itself (vosk, srt, websockets, cffi). It is only read, never written
+  # the packages ~/robot-venv added itself (vosk, srt, websockets, cffi). It is only read: nothing is written there,
+  # not even .pyc files
   FREEZE="$(mktemp)"
-  "$HOME/robot-venv/bin/python" -m pip freeze --local --exclude-editable > "$FREEZE"
-  "$ROBOT_VENV/bin/pip" install -r "$FREEZE"
+  trap 'rm -f "$FREEZE"' EXIT
+  PYTHONDONTWRITEBYTECODE=1 "$HOME/robot-venv/bin/python" -m pip freeze --local --exclude-editable > "$FREEZE"
+  "$ROBOT_VENV/bin/python" -m pip install -r "$FREEZE"
   rm -f "$FREEZE"
 else
   warn "no ~/robot-venv to copy the package list from: if the drivers fail to import something, pip install it into $ROBOT_VENV"
 fi
-"$ROBOT_VENV/bin/pip" install -e "$IRO_HOME"
+"$ROBOT_VENV/bin/python" -m pip install -e "$IRO_HOME"
 
 say "3/7 edgewatch, the eyes ($EDGEWATCH, $EMOTION) and Laya"
 if [ ! -d "$EDGEWATCH" ]; then
@@ -79,14 +92,15 @@ else
     echo "   $EDGEWATCH has no $EMOTION_CONFIG: check out iro-companion there, then run this again"
     exit 1
   fi
-  if [ ! -x "$EDGEWATCH/.venv/bin/python" ]; then
+  if [ ! -x "$EDGEWATCH/.venv/bin/python" ] || [ ! -x "$EDGEWATCH/.venv/bin/pip" ]; then
     # no system packages: the pinned OpenCV wheel is the only one this venv sees
     make_venv "$EDGEWATCH/.venv" || exit 1
-    "$EDGEWATCH/.venv/bin/pip" install --upgrade pip
+    "$EDGEWATCH/.venv/bin/python" -m pip install --upgrade pip
   fi
+  venv_check "$EDGEWATCH/.venv" || exit 1
   # the versions measured on IRO. A venv made by an older installer also sees apt's OpenCV through system site
   # packages, but the pinned wheel is the one imported
-  "$EDGEWATCH/.venv/bin/pip" install -e "$EDGEWATCH[local]" "opencv-python-headless==5.0.0.93" "onnxruntime==1.31.1" "numpy==2.5.4"
+  "$EDGEWATCH/.venv/bin/python" -m pip install -e "$EDGEWATCH[local]" "opencv-python-headless==5.0.0.93" "onnxruntime==1.31.1" "numpy==2.5.4"
   (cd "$EDGEWATCH" && .venv/bin/python -m edgewatch --config "$EMOTION_CONFIG" emotion install)
   model_check "$EDGEWATCH" "$EMOTION" || { echo "   copy the models above from the laptop, then run this again"; exit 1; }
   (cd "$EDGEWATCH" && .venv/bin/python -m edgewatch --config "$EMOTION_CONFIG" emotion verify) \
@@ -163,13 +177,26 @@ for u in $IRO_UNITS; do
 done
 systemctl --user daemon-reload
 
+# the uninstall list names only what this run could have made, and only paths strictly inside PI_DIR
+RM_LINES=""
+for d in "$ROBOT_VENV" "$EDGEWATCH/.venv" "$EDGEWATCH"; do
+  note=""
+  if [ "$d" = "$EDGEWATCH" ]; then note="   # the checkout: skip this line to keep the code"; fi
+  case "$d" in
+    "$PI_DIR"/?*) RM_LINES="$RM_LINES  rm -rf $d$note
+" ;;
+    *) RM_LINES="$RM_LINES  # $d is not inside $PI_DIR: remove it yourself if you want it gone
+" ;;
+  esac
+done
+
 cat <<EOF
 
 Installed. Nothing is running yet, and nothing starts at boot.
   1. Stop the old programs: teleop.py, companion.py and camera/live_view.py (one owner of the boards and camera).
   2. Start:   systemctl --user start $IRO_UNITS
      Stop:    systemctl --user stop $IRO_UNITS
-  3. Check:   $ROBOT_VENV/bin/python -m iro --set 'decider.edgewatch_dir="$EDGEWATCH"' doctor
+  3. Check:   $ROBOT_VENV/bin/python -m iro --set 'decider.edgewatch_dir="$EDGEWATCH"' --set 'backend.pi_dir="$PI_DIR"' doctor
   4. Drive:   $ROBOT_VENV/bin/python -m iro teleop      (any key takes control; p hands it back)
   5. Dashboard, from the laptop:   ssh -N -L 8765:127.0.0.1:8765 iro      then http://127.0.0.1:8765/
   6. A short run with a report:    $ROBOT_VENV/bin/python -m iro acceptance --seconds 120
@@ -177,10 +204,9 @@ Installed. Nothing is running yet, and nothing starts at boot.
   Logs:       journalctl --user -fu iro-body
 
 To remove everything this installed (nothing else was changed):
-  systemctl --user stop $IRO_UNITS
-  rm -f ~/.config/systemd/user/iro-*.service
+  systemctl --user stop iro-perception iro-body iro-agent
+  rm -f ~/.config/systemd/user/iro-perception.service ~/.config/systemd/user/iro-body.service ~/.config/systemd/user/iro-agent.service
   systemctl --user daemon-reload
   rm -rf ~/.config/iro ~/.local/share/iro
-  rm -rf $ROBOT_VENV $EDGEWATCH/.venv
-  rm -rf $EDGEWATCH      (the checkout under $PI_DIR; skip it to keep the code)
+$RM_LINES
 EOF

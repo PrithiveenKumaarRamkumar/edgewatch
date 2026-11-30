@@ -22,7 +22,7 @@ def test_relative_paths_are_read_where_iro_was_started(tmp_path, monkeypatch):
     assert Path(cfg["decider"]["log"]) == start / "logs" / "decisions.jsonl"
     assert Path(cfg["bridge"]["secret_file"]) == start / "secret"
     assert Path(cfg["backend"]["pi_dir"]) == start / "pi"
-    assert Path(config.load(None)["decider"]["edgewatch_dir"]) == Path.home() / "edgewatch"
+    assert Path(config.load(None)["decider"]["edgewatch_dir"]) == Path.home() / "pi_prithiveen" / "edgewatch"
     assert config.load(None, ['decider.log=""'])["decider"]["log"] == ""  # off stays off
 
 
