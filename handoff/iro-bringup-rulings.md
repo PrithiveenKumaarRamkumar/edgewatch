@@ -353,3 +353,8 @@ in after them. Both units are inactive, and no timers are left. See `bench/iro-b
 - the checkout clean, at 60.4 °C.
 
 The laptop's `~/.ssh/config` went back to `HostName iro.local`, the runbook's default. The IP fallback is in step 0.
+
+**After the unplug:** IRO's checkout stayed at `02c54fe`, because it was unplugged before the last push could reach
+it. GitHub has the newer, docs-only handoff commits, and the code on IRO is current. The next session brings it up to
+date with its first `GIT_LFS_SKIP_PUSH=1 git push iro iro-companion`.
+
