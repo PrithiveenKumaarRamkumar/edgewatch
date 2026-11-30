@@ -94,6 +94,14 @@ class EmotionPipeline:
         self._frame_seq = 0
         self._latest_img = None
         self._frame_wall: float | None = None  # wall-clock capture time of the frame step() last got
+        # Live cameras only: frames that arrived more than 1.5 frame periods after the one before (by frame.t),
+        # i.e. frames lost between the camera and us. None when camera.fps is unset or the source is a video file,
+        # where `dropped` counts them instead.
+        cam_fps = (cfg.get("camera") or {}).get("fps")
+        live = not str(self.source_name).startswith("file:")
+        self._late_gap: float | None = 1.5 / float(cam_fps) if cam_fps and live else None
+        self.late: int | None = 0 if self._late_gap else None
+        self._prev_frame_t: float | None = None
         self._stop = threading.Event()
         self.describer = Describer(settings, name, dcfg, self) if describe else None
         scfg = dict(ecfg.get("structure") or {})
@@ -118,6 +126,10 @@ class EmotionPipeline:
                 frame = self.camera.read()
                 if frame is None:
                     break
+                if self._late_gap is not None:
+                    if self._prev_frame_t is not None and frame.t - self._prev_frame_t > self._late_gap:
+                        self.late += 1
+                    self._prev_frame_t = frame.t
                 self.step(frame.image, frame.t)
                 self._frame_wall = frame.wall  # after step(): the state now describes this frame
         finally:
@@ -283,6 +295,7 @@ class EmotionPipeline:
                 "structure": self.structure.state() if self.structure else None,
                 "person": self.person.state(t) if self.person else None,
                 "capped": getattr(self.camera, "capped", 0),
+                "late": self.late,
                 "emotions": list(self.tracker.labels), "negative": list(self.tracker.negative),
                 "settings": {"smoothing_s": self.tracker.smoothing_s, "hold_s": self.tracker.hold_s,
                              "checkin_after_s": self.tracker.checkin_after_s, "classify_fps": round(1 / self.cls_period, 1),

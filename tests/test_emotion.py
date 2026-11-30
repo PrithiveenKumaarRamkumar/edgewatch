@@ -126,15 +126,15 @@ def test_face_tracks_follow_faces_and_report_entering_and_leaving():
 class FakeCamera:
     name, dropped = "fake-camera", 0
 
-    def __init__(self, n=60, walls=None):
-        self.n, self.i, self.walls = n, 0, walls
+    def __init__(self, n=60, walls=None, ts=None):
+        self.n, self.i, self.walls, self.ts = n, 0, walls, ts
 
     def read(self):
         from edgewatch.camera import Frame
 
         if self.i >= self.n:
             return None
-        f = Frame(np.full((360, 640, 3), 40, np.uint8), self.i / 15, self.walls[self.i] if self.walls else 0.0, self.i)
+        f = Frame(np.full((360, 640, 3), 40, np.uint8), self.ts[self.i] if self.ts else self.i / 15, self.walls[self.i] if self.walls else 0.0, self.i)
         self.i += 1
         return f
 
@@ -195,6 +195,26 @@ def test_state_frame_wall(fake_pipeline):
     fake_pipeline.run()
     assert seen == [None, 1000.0, 1000.1]
     assert fake_pipeline.state()["frame_wall"] == 1000.2
+
+
+def test_state_late_counts_gaps_on_live_cameras(fake_pipeline):
+    # 15 fps: a gap over 1.5 / 15 = 0.1 s is a lost frame. 0 -> 0.066 -> 0.2 -> 0.266: one late frame.
+    fake_pipeline._late_gap, fake_pipeline.late = 1.5 / 15, 0
+    fake_pipeline.camera = FakeCamera(4, ts=[0.0, 0.066, 0.2, 0.266])
+    fake_pipeline.run()
+    assert fake_pipeline.state()["late"] == 1
+
+
+def test_state_late_is_none_without_camera_fps_or_for_files(fake_pipeline, monkeypatch):
+    from edgewatch.emotion import pipeline as P
+
+    assert fake_pipeline.state()["late"] == 0  # a live camera with camera.fps set
+    s = fake_pipeline.settings
+    s.pipeline["camera"]["fps"] = None
+    assert P.EmotionPipeline(s, run_dir=fake_pipeline.run_dir / "b").state()["late"] is None
+    s.pipeline["camera"]["fps"] = 15
+    monkeypatch.setattr(P, "open_camera", lambda cfg, source, loop=False: type("C", (), {"name": "file:x.mp4"})())
+    assert P.EmotionPipeline(s, run_dir=fake_pipeline.run_dir / "c").state()["late"] is None
 
 
 def test_dashboard_serves_the_emotion_page_and_state(fake_pipeline):
