@@ -100,6 +100,18 @@ user's key paste to the results, with the one stop at step 9 ("6.a": all of it).
 
 **Tests:** edgewatch 328 passed, 3 skipped; iro-autonomy 365 passed, 2 skipped.
 
+**Codex's adversarial review** of the whole bring-up ran after the runs, on 2026-11-30. Its verdict was
+needs-attention, with 6 findings (5 high, 1 medium), recorded verbatim in `codex-review.md`, "Third laptop
+(2026-11-30)". **None is fixed yet:**
+1. the services start even when the backstop timer couldn't be armed;
+2. the installer overwrites existing units in place;
+3. edgewatch's `.venv` could be a symlink into `~/robot-venv`;
+4. `iro_send.py` doesn't check symlinks on IRO's side;
+5. two senders share one `.part`;
+6. step D can pass without proof that the body stayed up.
+
+Handle them first, before anything is installed on IRO or run there again.
+
 **IRO as left, at the end of 2026-11-30**, when the user unplugged:
 - both units stopped and disabled at boot, with no timers left;
 - no iro or edgewatch process running, and the serial ports and the camera free;
@@ -796,6 +808,9 @@ If `iro.local` doesn't resolve (the hotspot drops mDNS now and then), use the ad
 ## Next steps, most useful first
 
 **As of 2026-11-27:**
+
+**First, before IRO is touched again:** verify, rule on and fix Codex's 6 findings of 2026-11-30
+(`codex-review.md`), with tests and a review. Then the list below.
 
 **Status on 2026-11-30:**
 - A was done on this laptop on 2026-11-27.

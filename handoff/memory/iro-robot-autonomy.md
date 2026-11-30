@@ -42,6 +42,14 @@ metadata:
 - **Fixed on IRO:** the camera needs `camera.fourcc: MJPG` for 640x480, and reads back its real mode; `pi.py` sends head power as a change.
 - **The camera is on the head, tucked into the shell by default:** lift it to 90 % before camera-only runs.
 - **IRO as left:** both units stopped and disabled, the head tucked in. Git on IRO is fed from the laptop.
+- **Codex's adversarial review (2026-11-30): needs-attention, 6 findings, all open** (`handoff/codex-review.md`):
+  - the backstop failing but the services starting anyway;
+  - the installer overwriting existing units;
+  - a `.venv` symlink into `~/robot-venv`;
+  - remote symlinks in `iro_send.py`;
+  - a shared `.part`;
+  - per-service liveness in step D.
+  Verify, rule and fix these FIRST, before IRO is touched again.
 - **Next, on the user's word:** the 30-minute run after the cooler; calibrate the tracking signs; E.
 
 **2026-11-29, third laptop: IRO's bring-up prepared** (the user approved steps A-D, with no approval stops).

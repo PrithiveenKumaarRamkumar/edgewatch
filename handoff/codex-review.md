@@ -373,3 +373,59 @@ All five held:
 
 **On the next machine:** check Codex's sandbox selection first (`codex doctor`, or `~/.codex/.sandbox/*.log`). If it
 says disabled, Codex can't run anything in the repo, so make the same config change, with the user's OK.
+
+## Third laptop (2026-11-30): the adversarial review of IRO's bring-up, 6 findings still open
+
+**How it ran:** the user typed `/codex:adversarial-review --background --base ebaef18 <focus>` on 2026-11-30, after the
+bring-up had run on IRO. The focus text asked:
+- whether anything can touch the protected setup, run sudo, open the mics, leave units hot, land a wrong file, or
+  break the teleop;
+- whether the git-on-IRO approach, copying Laya, the cgroup measurements and the acceptance criteria are the right
+  choices.
+
+It reviewed the branch from `ebaef18` to `2e076a6`.
+
+**None of the findings is fixed or ruled on yet.** The next session verifies each one against the code, rules on it,
+fixes the ones that hold with tests and a review, and only then installs to IRO or runs on it again.
+
+Before the next session reads the code, these are Claude's first reads. They are not verified:
+
+| # | Finding | First read, to verify |
+|---|---|---|
+| 1 | No working backstop timer, but the services start anyway | Safety-relevant and cheap. Refuse to start when the timer can't be armed. |
+| 2 | The installer overwrites existing units | Matters on a rerun, since IRO now has the units. Refuse existing units, or stage and replace them atomically. |
+| 3 | `$EDGEWATCH/.venv` as a symlink into `~/robot-venv` | Contrived, but cheap to guard: resolve the venv path itself against the protected roots. |
+| 4 | Remote destination parents that are symlinks | Contrived on IRO, but `iro_send.py` could check the canonical path on IRO before writing. |
+| 5 | Two senders sharing one `.part` | The runbook runs one sender at a time. A digest-named `.part` is cheap. |
+| 6 | Step D passing without per-service liveness | A real gap in what PASS proves. Require each requested unit's telemetry across the scored interval. |
+
+**Codex's output, verbatim:**
+
+```text
+# Codex Adversarial Review
+
+Target: branch diff against ebaef18
+Verdict: needs-attention
+
+Hold the IRO bring-up. Acceptance can start services without a working shutdown timer and pass with missing measurements. The installer and transfer helper also leave paths to overwrite files in the protected setup.
+
+Findings:
+- [high] Acceptance starts services even when the shutdown timer fails (iro-autonomy/src/iro/acceptance.py:844-867)
+  A failed `systemd-run` only records a warning. The runner then starts the services. If it is killed or OOM-terminated, both the temperature guard and normal cleanup disappear, so the camera and inference services can keep running on the uncooled Pi. The runbook promises that the timer covers this failure.
+  Recommendation: Require a confirmed active timer before starting any unit the run needs to own. Abort on timer creation failure or timeout, and test that those paths issue no start commands.
+- [high] Installer overwrites existing user units in place (iro-autonomy/scripts/install_pi.sh:166-178)
+  The installer truncates each existing unit before rendering its replacement and then reloads the user manager. It never checks whether the units already exist, are active, or are enabled. A rerun can replace an existing deployment, and an interruption during rendering can leave a broken or mixed set of units for the next reload or restart. The success message still says nothing is running or starts at boot, even when the units were already active or enabled.
+  Recommendation: Refuse existing unit files by default. Provide an explicit upgrade path that checks active and enabled state, stages and validates every replacement before publishing, and preserves prior definitions for rollback.
+- [high] The edgewatch venv can resolve into a protected environment (iro-autonomy/scripts/install_pi.sh:95-103)
+  The preflight checks the checkout root, while writes target `$EDGEWATCH/.venv`. If that child is a symlink to `~/robot-venv`, `venv_check` canonicalizes both the Python prefix and the supplied venv directory to the same protected path and accepts it. The pinned package install then modifies the environment used by the existing robot software, risking a teleop regression.
+  Recommendation: Resolve and check the actual edgewatch venv path against the protected roots before creating it or invoking its Python. Add a regression test with `.venv` linked to `~/robot-venv`.
+- [high] Transfer protection checks spelling before the Pi resolves symlinks (iro-autonomy/scripts/iro_send.py:95-122)
+  The transfer helper derives the protected directory from the supplied path text. It never checks the canonical parent on IRO before `mkdir`, upload, and rename. An existing symlink in a destination parent can therefore send those writes into `~/pi`, `~/pi2`, or a protected venv. The SHA-256 check only confirms the bytes at that resolved location.
+  Recommendation: Validate the destination on IRO before any mutation. Constrain writes to the intended deployment tree, reject symlinked destination parents and staging files, and compare against the canonical protected roots.
+- [high] A shared staging file breaks the verified-transfer guarantee (iro-autonomy/scripts/iro_send.py:234-278)
+  Every sender for a destination reuses the same `.part`, and hashing, syncing, and renaming happen in separate remote calls. If an earlier sender resumes after a hotspot drop while a retry from another terminal or laptop is underway, one sender can hash the staging file and the other can replace or modify it before the first renames it. The successful rename returns `sent` without verifying the published bytes.
+  Recommendation: Use a digest-specific staging file and serialize destination publication on IRO. Verify and publish under the same remote lock, and test overlapping sends with different source digests.
+- [medium] Step D can pass without evidence that the body stayed up (iro-autonomy/src/iro/acceptance.py:400-436)
+  The restart criterion requires telemetry from any one unit and only counts transitions between readings that exist. If `iro-body` exits before its first usable sample or disappears partway through, perception can continue serving `/state` and supply all the evidence needed for PASS. The report can therefore certify the combined run without establishing that the body ran for the scored interval.
+  Recommendation: Require liveness and restart evidence for each requested service across the scored interval. Fail when a required service disappears or lacks sufficient telemetry, and test a body exit while perception remains healthy.
+```

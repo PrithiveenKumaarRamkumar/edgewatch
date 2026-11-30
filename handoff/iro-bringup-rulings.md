@@ -358,3 +358,7 @@ The laptop's `~/.ssh/config` went back to `HostName iro.local`, the runbook's de
 it. GitHub has the newer, docs-only handoff commits, and the code on IRO is current. The next session brings it up to
 date with its first `GIT_LFS_SKIP_PUSH=1 git push iro iro-companion`.
 
+**Codex's adversarial review (2026-11-30, after the runs):** needs-attention, with 6 findings (5 high, 1 medium),
+recorded verbatim in `handoff/codex-review.md`, "Third laptop (2026-11-30)". They are open: the next session
+verifies each one against the code and rules on it here before IRO is touched again.
+

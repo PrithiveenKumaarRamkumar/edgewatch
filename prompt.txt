@@ -55,12 +55,22 @@ Where we left off (2026-11-30):
   - two user units, iro-perception and iro-body, disabled at boot and stopped.
   ~/pi, ~/pi2, ~/robot-venv, ~/esptool-venv, the firmware and the services are untouched. IRO was left quiet, with the head tucked in.
 - IRO's checkout is at 02c54fe, a few docs-only commits behind GitHub, because I unplugged before the last push. The code on it is current.
-- Codex's adversarial review of the bring-up never ran; only I can type it. Tests on iro-companion: edgewatch 328 passed, 3 skipped; iro-autonomy 365 passed, 2 skipped.
+- Codex's adversarial review of the whole bring-up ran on 2026-11-30, after the runs. Its verdict was needs-attention,
+  with 6 findings (5 high, 1 medium), recorded verbatim in handoff/codex-review.md, "Third laptop (2026-11-30)".
+  None is fixed or ruled on yet:
+  1. the services start even when the backstop timer couldn't be armed;
+  2. the installer overwrites existing units in place;
+  3. edgewatch's .venv could be a symlink into ~/robot-venv;
+  4. iro_send.py doesn't check symlinks on IRO's side;
+  5. two senders share one .part;
+  6. step D can pass without proof that the body stayed up. Tests on iro-companion: edgewatch 328 passed, 3 skipped; iro-autonomy 365 passed, 2 skipped.
 - Before that:
   - 2026-11-27: the agreed vision settings were adopted (docs/superpowers/specs/2026-11-27-iro-companion-vision-settings-design.md, handoff/iro-companion-rulings.md).
   - 2026-11-12 to 14: the vision benchmark, with my answers 1a, 2a and 3b (docs/VISION_BENCH.md).
   - The RPi 5 numbers are on the public dashboard https://prithiveenkumaarramkumar.github.io/EdgeCNNLatency/.
 - Next work (handoff/README.md, "Next steps"). Start none of it until I say so:
+  - FIRST, before IRO is installed to or run again: verify each of Codex's 6 findings against the code, rule on it, and
+    fix the ones that hold, with tests and a review;
   - the 30-minute acceptance run, once the cooler is fitted;
   - calibrating which way the head and eyes turn toward a face (tracking.head_sign and look_sign), with me watching;
   - E: using the person check in behaviour;
