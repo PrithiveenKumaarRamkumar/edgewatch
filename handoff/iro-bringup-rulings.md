@@ -308,3 +308,30 @@ Filled in as the runbook (`handoff/iro-bringup-runbook.md`) runs. Times are IRO'
 
     **Why:** the reports must name the camera mode actually used. **Cost if wrong:** one line in the journal per start.
 
+**Steps 9-12 on IRO (2026-11-30):**
+- **Step 7, again,** after the `pi.py` changes: the same result. Laya took 892-896 ms per decision, and the only FAIL
+  was edgewatch not running. The camera's read-back was V4L2 MJPG 640x480 at a driver 30 fps, with no mismatch.
+- **Step 9, the stop:** Claude told the user what would run, and stopped. The user answered "6.a" (the question
+  rendered as the list's sixth item): all of it. They added that the room is "a lab space with well lit lamps".
+- **Step 10:**
+  - the head lift was acknowledged (`OK LIFT:POS:90`);
+  - the demo PASSED, at 15.00 fps, frame-age p95 0.080 s and a peak of 72.7 °C;
+  - the dashboard was opened in the laptop's browser through the tunnel;
+  - the backstop timer was seen armed during the run, and gone after it.
+- **The cool-down** wasn't needed: IRO read 65.3 °C after the demo.
+- **Step 11, step D,** PASSED: 15.00 fps, frame-age p95 0.101 s and a peak of 80.4 °C, which reached the soft
+  temperature limit (`0x80000`). Laya made 9 decisions, and the reflex table chose most of the scenes.
+- **Step 12:**
+  - the head was tucked back in (`OK LIFT:HOME`) and the tunnel closed;
+  - the reports and logs were copied to `handoff/bench/iro-bringup-2026-11-30/`, where the write-up is;
+  - both units are inactive, and no timers are left.
+
+25. **Ruling** (step 10): once, the laptop couldn't resolve `iro.local`, because the hotspot drops mDNS from time to
+    time. `~/.ssh/config`'s `HostName` was set to IRO's address, 10.129.155.80, for the session. That is the
+    runbook's own fallback, and `HostKeyAlias iro-pi` still checks IRO's key. **Why:** the tunnel and the runs mustn't
+    fail on a name lookup. **Cost if wrong:** after a DHCP change, `HostName` goes back to `iro.local`.
+26. **Ruling** (steps 10 and 12): the head lift and the tuck each ran in a short program that kept the board's link
+    open 15 s after the command, with `Head(verbose=True)` so the board's acknowledgement printed. **Why:** the lift
+    command returns at once, but the actuator is slow, and `esp_link` resets the boards when it opens their ports.
+    **Cost if wrong:** 15 s per move.
+

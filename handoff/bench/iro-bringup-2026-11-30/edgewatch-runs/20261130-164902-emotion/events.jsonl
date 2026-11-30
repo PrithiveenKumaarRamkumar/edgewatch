@@ -1,0 +1,28 @@
+{"type": "face_entered", "t": 0.88, "face": 1, "text": "face #1 in view", "details": {"box": [38, 0, 143, 101]}}
+{"type": "face_left", "t": 2.06, "face": 1, "text": "face #1 left after 1 s", "details": {"seen_s": 0.7, "last": null}}
+{"type": "face_entered", "t": 10.92, "face": 2, "text": "face #2 in view", "details": {"box": [98, 0, 142, 107]}}
+{"type": "emotion_change", "t": 11.26, "face": 2, "text": "#2 start -> neutral (51%)", "details": {"from": null, "to": "neutral", "confidence": 0.506, "since_t": 10.39}}
+{"type": "face_left", "t": 13.27, "face": 2, "text": "face #2 left after 2 s (neutral)", "details": {"seen_s": 1.9, "last": "neutral"}}
+{"type": "face_entered", "t": 24.47, "face": 4, "text": "face #4 in view", "details": {"box": [103, 0, 139, 105]}}
+{"type": "emotion_change", "t": 24.81, "face": 4, "text": "#4 start -> neutral (78%)", "details": {"from": null, "to": "neutral", "confidence": 0.779, "since_t": 23.94}}
+{"type": "face_left", "t": 41.46, "face": 4, "text": "face #4 left after 16 s (neutral)", "details": {"seen_s": 16.5, "last": "neutral"}}
+{"type": "face_entered", "t": 44.99, "face": 6, "text": "face #6 in view", "details": {"box": [100, 1, 143, 109]}}
+{"type": "emotion_change", "t": 45.59, "face": 6, "text": "#6 start -> neutral (66%)", "details": {"from": null, "to": "neutral", "confidence": 0.662, "since_t": 44.65}}
+{"type": "face_left", "t": 47.47, "face": 6, "text": "face #6 left after 2 s (neutral)", "details": {"seen_s": 1.9, "last": "neutral"}}
+{"type": "face_entered", "t": 48.65, "face": 7, "text": "face #7 in view", "details": {"box": [189, 0, 143, 100]}}
+{"type": "face_left", "t": 50.13, "face": 7, "text": "face #7 left after 1 s", "details": {"seen_s": 1.0, "last": null}}
+{"type": "face_entered", "t": 56.79, "face": 8, "text": "face #8 in view", "details": {"box": [301, 0, 119, 130]}}
+{"type": "emotion_change", "t": 57.14, "face": 8, "text": "#8 start -> neutral (63%)", "details": {"from": null, "to": "neutral", "confidence": 0.628, "since_t": 56.26}}
+{"type": "face_left", "t": 76.6, "face": 8, "text": "face #8 left after 19 s (neutral)", "details": {"seen_s": 19.3, "last": "neutral"}}
+{"type": "face_entered", "t": 78.32, "face": 9, "text": "face #9 in view", "details": {"box": [458, 0, 110, 85]}}
+{"type": "emotion_change", "t": 78.47, "face": 9, "text": "#9 start -> neutral (77%)", "details": {"from": null, "to": "neutral", "confidence": 0.767, "since_t": 77.54}}
+{"type": "emotion_change", "t": 126.66, "face": 9, "text": "#9 neutral -> surprise (60%)", "details": {"from": "neutral", "to": "surprise", "confidence": 0.602, "since_t": 125.78}}
+{"type": "emotion_change", "t": 129.13, "face": 9, "text": "#9 surprise -> neutral (80%)", "details": {"from": "surprise", "to": "neutral", "confidence": 0.795, "since_t": 128.26}}
+{"type": "face_left", "t": 144.68, "face": 9, "text": "face #9 left after 66 s (neutral)", "details": {"seen_s": 66.1, "last": "neutral"}}
+{"type": "emotion_change", "t": 145.28, "face": 10, "text": "#10 start -> neutral (53%)", "details": {"from": null, "to": "neutral", "confidence": 0.533, "since_t": 144.21}}
+{"type": "face_entered", "t": 145.28, "face": 10, "text": "face #10 in view", "details": {"box": [144, 0, 158, 106]}}
+{"type": "face_left", "t": 174.87, "face": 10, "text": "face #10 left after 30 s (neutral)", "details": {"seen_s": 29.6, "last": "neutral"}}
+{"type": "face_entered", "t": 175.47, "face": 11, "text": "face #11 in view", "details": {"box": [249, 0, 140, 88]}}
+{"type": "face_left", "t": 176.47, "face": 11, "text": "face #11 left after 0 s", "details": {"seen_s": 0.5, "last": null}}
+{"type": "face_entered", "t": 178.25, "face": 12, "text": "face #12 in view", "details": {"box": [362, 0, 111, 115]}}
+{"type": "emotion_change", "t": 178.6, "face": 12, "text": "#12 start -> neutral (88%)", "details": {"from": null, "to": "neutral", "confidence": 0.881, "since_t": 177.72}}

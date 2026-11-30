@@ -1,0 +1,21 @@
+start 20:17:59 UTC
+face_detection_yunet_2023mar.onnx: 232.6 kB to iro:pi_prithiveen/edgewatch/models/emotion/face_detection_yunet_2023mar.onnx
+sent  models/emotion/face_detection_yunet_2023mar.onnx
+retinaface_mv1_0.25.onnx: 1.7 MB to iro:pi_prithiveen/edgewatch/models/emotion/retinaface_mv1_0.25.onnx
+sent  models/emotion/retinaface_mv1_0.25.onnx
+ferplus_pd.onnx: 697.4 kB to iro:pi_prithiveen/edgewatch/models/emotion/ferplus_pd.onnx
+sent  models/emotion/ferplus_pd.onnx
+facial_expression_model_weights.onnx: 5.9 MB to iro:pi_prithiveen/edgewatch/models/emotion/facial_expression_model_weights.onnx
+sent  models/emotion/facial_expression_model_weights.onnx
+yolov8n_320.onnx: 12.7 MB to iro:pi_prithiveen/edgewatch/models/yolo/yolov8n_320.onnx
+sent  models/yolo/yolov8n_320.onnx
+model_int8.onnx: 779.8 MB to iro:pi_prithiveen/edgewatch/models/laya/en/model_int8.onnx
+sent  models/laya/en/model_int8.onnx
+tokenizer.json: 3.6 MB to iro:pi_prithiveen/edgewatch/models/laya/en/tokenizer.json
+sent  models/laya/en/tokenizer.json
+tokenizer_config.json: 308 bytes to iro:pi_prithiveen/edgewatch/models/laya/en/tokenizer_config.json
+sent  models/laya/en/tokenizer_config.json
+rl_agent_config.json: 745 bytes to iro:pi_prithiveen/edgewatch/models/laya/en/rl_agent_config.json
+sent  models/laya/en/rl_agent_config.json
+iro_send rc=0
+end 20:27:03 UTC

@@ -1,0 +1,22 @@
+Cloning into 'edgewatch'...
+Already on 'iro-companion'
+Your branch is up to date with 'origin/iro-companion'.
+3ee6b99 iro-bringup-rulings.md: Task 5's second fix round (stall retries, scp-style paths refused)
+git-lfs on IRO: none
+223M	.
+bin
+CLAUDE.md
+configs
+data
+docs
+handoff
+HANDOFF.md
+iro-autonomy
+iro-robot
+prompt.txt
+pyproject.toml
+README.md
+runs
+scripts
+src
+tests

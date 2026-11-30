@@ -19,7 +19,20 @@ Context in one paragraph: I'm building IRO, a replica of One Kind Artifact's Oka
 - the iro-autonomy body service owns the boards, runs fast reflexes and an arbiter, and runs a Laya decider that picks one of IRO's 25 scenes from short per-situation menus;
 - an optional ZeroClaw agent on a local Ollama model sits off the reaction path.
 
-Where we left off (2026-11-29):
+Where we left off (2026-11-30):
+- IRO's bring-up ran on the robot (handoff/bench/iro-bringup-2026-11-30/README.md):
+  - edgewatch on IRO's own camera, with the dashboard on the laptop through an SSH tunnel;
+  - step D, the body with Laya, on the real hardware.
+  Both short runs PASSED: 15.00 fps, frame-age p95 0.080 s and 0.101 s, no frames lost. With no cooler, step D peaked
+  at 80.4 C and reached the soft temperature limit, so the 30-minute run waits for the cooler.
+- On IRO: a git checkout in ~/pi_prithiveen/edgewatch, which I feed with git push from the laptop. The models are
+  copied in, the venvs are in ~/pi_prithiveen, and the two user units are installed, disabled and stopped.
+- Fixed on IRO:
+  - the camera needs MJPG for 640x480 (camera.fourcc in the IRO profiles), and it reads back its real mode;
+  - the head power is sent as a change;
+  - the head is lifted to 90 % before camera-only runs, since the camera on the head rests tucked in the shell.
+  The decisions are in handoff/iro-bringup-rulings.md, rulings 20-26.
+Before that (2026-11-29):
 - IRO's bring-up (next steps A-D) is designed, built and reviewed on the laptop, and ready to run on IRO:
   - the design is docs/superpowers/specs/2026-11-29-iro-bringup-design.md, decisions D1-D21 with the options;
   - the steps are handoff/iro-bringup-runbook.md;

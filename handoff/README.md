@@ -1,6 +1,10 @@
-# Handoff: IRO on edgewatch, state as of 2026-11-29
+# Handoff: IRO on edgewatch, state as of 2026-11-30
 
-**Latest update, 2026-11-29,** on the third laptop: IRO's bring-up (next steps A-D) was designed, built and reviewed
+**Latest update, 2026-11-30:** IRO's bring-up ran on the robot. edgewatch saw through IRO's own camera, with the
+dashboard on the laptop. Step D, the body with Laya, passed its short acceptance run. See "Where things stand
+(2026-11-30)".
+
+**The update before that, 2026-11-29,** on the third laptop: IRO's bring-up (next steps A-D) was designed, built and reviewed
 on the laptop, ready to run on IRO. See "Where things stand (2026-11-29)".
 
 **The update before that, 2026-11-27:** iro-companion's first work was designed, built, reviewed, measured and pushed.
@@ -57,7 +61,43 @@ Read in this order:
       [`iro-bringup-rulings.md`](iro-bringup-rulings.md);
     - the exact steps on IRO, with the one stop, [`iro-bringup-runbook.md`](iro-bringup-runbook.md).
 
-## Where things stand (2026-11-29)
+## Where things stand (2026-11-30)
+
+**IRO runs its eyes and body on the robot** (`bench/iro-bringup-2026-11-30/README.md`). The runbook ran from the
+user's key paste to the results, with the one stop at step 9 ("6.a": all of it). The decisions are in
+`iro-bringup-rulings.md`, "On IRO", rulings 20-26.
+
+**On IRO now:**
+- **Code and venvs:** git is set up in `~/pi_prithiveen/edgewatch`, as a sparse checkout without `models/`, with the
+  models copied in and sha256-checked. It is fed from the laptop with `GIT_LFS_SKIP_PUSH=1 git push iro iro-companion`.
+  `~/pi_prithiveen/.venv` and edgewatch's venv were built by `install_pi.sh`.
+- **Config:** `~/.config/iro/` holds the secret and `iro.env` (the Arducam's by-id path, `iro_fer`).
+- **Units:** `iro-perception` and `iro-body` are installed, disabled at boot, and stopped.
+- **Untouched:** `~/pi`, `~/pi2`, `~/robot-venv`, `~/esptool-venv`, the firmware and the services.
+- **Verified:** `iro-robot/pi/` matched IRO's `~/pi` sha256 for sha256, all 228 files, before any change on IRO.
+
+**Fixed on IRO:**
+- **The head power:** `~/pi`'s Director takes a change, not a percent.
+- **The camera format:** the Arducam gives 640x480 only as MJPG. Without it, it fell back to 1280x720 YUYV at
+  10 fps, so the IRO profiles ask for MJPG.
+- **The camera's mode is read back** into the journal, `/state` and the reports.
+- **The head lift:** the camera sits on the head, which rests tucked inside the shell. Before a camera-only run it is
+  lifted to 90 %, and it is tucked back in afterwards.
+
+**Measured on IRO,** with no cooler, on the phone charger, in a lab lit by lamps:
+
+| Run | Result | fps | Frame age p95 | Person age max | Lost | Peak temperature | CPU (share of a core) |
+|---|---|---|---|---|---|---|---|
+| Demo, edgewatch alone, 180 s | PASS | 15.00 | 0.080 s | 0.62 s | 0 | 72.7 °C | 48% |
+| Step D, with the body and Laya, 120 s | PASS | 15.00 | 0.101 s | 0.66 s | 0 | 80.4 °C (soft limit reached) | 51% edgewatch, 15% body |
+
+- Laya on IRO takes about 0.9 s per decision. In step D it was mostly unsure (25-43 %), so the reflex table chose most
+  scenes: `hello` four times, `surprised` once.
+- **The 30-minute acceptance run waits for the cooler.**
+
+**Tests:** edgewatch 328 passed, 3 skipped; iro-autonomy 365 passed, 2 skipped.
+
+## Where things stood (2026-11-29)
 
 **IRO's bring-up is ready on the laptop; it runs on IRO next** (`iro-bringup-runbook.md`). On 2026-11-29 the user
 approved next steps A-D. They asked Claude to decide by recommendation, with no approval stops, and to document every
@@ -727,10 +767,15 @@ python -m venv .venv-torch && .venv-torch/bin/python -m pip install torch torchv
 
 **As of 2026-11-27:**
 
-**Status on 2026-11-29:** the user approved A-D.
+**Status on 2026-11-30:**
 - A was done on this laptop on 2026-11-27.
-- B is built and reviewed on the laptop.
-- C and D run on IRO by `iro-bringup-runbook.md`.
+- B is installed on IRO.
+- C has been read: MJPG only at 640x480.
+- D passed as short runs: `bench/iro-bringup-2026-11-30/`.
+- Next on IRO:
+  - the 30-minute run, once the cooler is fitted;
+  - calibrating the tracking signs (`tracking.head_sign`, `look_sign`) with the user watching;
+  - then E: the person check in behaviour.
 
 A. **On a new machine:** the setup above, then both test suites, `laya check` and `iro doctor`. Record the speed next
    to the laptops'. As of 2026-11-29 the suites give 319 passed and 3 skipped, and 362 passed and 2 skipped.

@@ -1,0 +1,220 @@
+start 20:29:01 UTC
+
+== 1/7 checks
+
+== 2/7 iro into /home/irorobo/pi_prithiveen/.venv (standard library only)
+Looking in indexes: https://pypi.org/simple, https://www.piwheels.org/simple
+Collecting cffi==2.1.1 (from -r /tmp/tmp.Ua0Ve07e1z (line 1))
+  Using cached cffi-2.1.1-cp313-cp313-manylinux2014_aarch64.manylinux_2_17_aarch64.whl.metadata (2.5 kB)
+Collecting pycparser==3.12 (from -r /tmp/tmp.Ua0Ve07e1z (line 2))
+  Using cached https://www.piwheels.org/simple/pycparser/pycparser-3.12-py3-none-any.whl.metadata (9.7 kB)
+Collecting srt==3.5.3 (from -r /tmp/tmp.Ua0Ve07e1z (line 3))
+  Using cached https://www.piwheels.org/simple/srt/srt-3.5.3-py3-none-any.whl.metadata (7.1 kB)
+Collecting vosk==0.3.45 (from -r /tmp/tmp.Ua0Ve07e1z (line 4))
+  Using cached vosk-0.3.45-py3-none-manylinux2014_aarch64.whl.metadata (1.8 kB)
+Collecting websockets==17.4 (from -r /tmp/tmp.Ua0Ve07e1z (line 5))
+  Using cached websockets-17.4-cp313-cp313-manylinux2014_aarch64.manylinux_2_17_aarch64.manylinux_2_28_aarch64.whl.metadata (6.3 kB)
+Requirement already satisfied: requests in /usr/lib/python3/dist-packages (from vosk==0.3.45->-r /tmp/tmp.Ua0Ve07e1z (line 4)) (2.32.3)
+Requirement already satisfied: tqdm in /usr/lib/python3/dist-packages (from vosk==0.3.45->-r /tmp/tmp.Ua0Ve07e1z (line 4)) (4.67.1)
+Requirement already satisfied: charset_normalizer<4,>=2 in /usr/lib/python3/dist-packages (from requests->vosk==0.3.45->-r /tmp/tmp.Ua0Ve07e1z (line 4)) (3.4.2)
+Requirement already satisfied: idna<4,>=2.5 in /usr/lib/python3/dist-packages (from requests->vosk==0.3.45->-r /tmp/tmp.Ua0Ve07e1z (line 4)) (3.10)
+Requirement already satisfied: urllib3<3,>=1.21.1 in /usr/lib/python3/dist-packages (from requests->vosk==0.3.45->-r /tmp/tmp.Ua0Ve07e1z (line 4)) (2.3.0)
+Requirement already satisfied: certifi>=2017.4.17 in /usr/lib/python3/dist-packages (from requests->vosk==0.3.45->-r /tmp/tmp.Ua0Ve07e1z (line 4)) (2025.1.31)
+Using cached cffi-2.1.1-cp313-cp313-manylinux2014_aarch64.manylinux_2_17_aarch64.whl (222 kB)
+Using cached https://www.piwheels.org/simple/pycparser/pycparser-3.12-py3-none-any.whl (62 kB)
+Using cached https://www.piwheels.org/simple/srt/srt-3.5.3-py3-none-any.whl (22 kB)
+Using cached vosk-0.3.45-py3-none-manylinux2014_aarch64.whl (2.4 MB)
+Using cached websockets-17.4-cp313-cp313-manylinux2014_aarch64.manylinux_2_17_aarch64.manylinux_2_28_aarch64.whl (227 kB)
+Installing collected packages: websockets, srt, pycparser, cffi, vosk
+
+Successfully installed cffi-2.1.1 pycparser-3.12 srt-3.5.3 vosk-0.3.45 websockets-17.4
+Looking in indexes: https://pypi.org/simple, https://www.piwheels.org/simple
+Obtaining file:///home/irorobo/pi_prithiveen/edgewatch/iro-autonomy
+  Installing build dependencies: started
+  Installing build dependencies: finished with status 'done'
+  Checking if build backend supports build_editable: started
+  Checking if build backend supports build_editable: finished with status 'done'
+  Getting requirements to build editable: started
+  Getting requirements to build editable: finished with status 'done'
+  Preparing editable metadata (pyproject.toml): started
+  Preparing editable metadata (pyproject.toml): finished with status 'done'
+Building wheels for collected packages: iro
+  Building editable for iro (pyproject.toml): started
+  Building editable for iro (pyproject.toml): finished with status 'done'
+  Created wheel for iro: filename=iro-0.1.0-0.editable-py3-none-any.whl size=13794 sha256=04b98cbeed09bfe9e1d938ef27f3fe12081f7d376ce5e4e3d777d0ddb0323489
+  Stored in directory: /tmp/pip-ephem-wheel-cache-4b1_3vvc/wheels/f4/24/48/5760f5b879b3afdb3f26e666655129f286d746c759c6c9aa64
+Successfully built iro
+Installing collected packages: iro
+Successfully installed iro-0.1.0
+
+== 3/7 edgewatch, the eyes (/home/irorobo/pi_prithiveen/edgewatch, fer) and Laya
+Looking in indexes: https://pypi.org/simple, https://www.piwheels.org/simple
+Requirement already satisfied: pip in /home/irorobo/pi_prithiveen/edgewatch/.venv/lib/python3.13/site-packages (25.1.1)
+Collecting pip
+  Downloading https://www.piwheels.org/simple/pip/pip-26.3-py3-none-any.whl.metadata (4.6 kB)
+Downloading https://www.piwheels.org/simple/pip/pip-26.3-py3-none-any.whl (2.0 MB)
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 2.0/2.0 MB 35.6 kB/s eta 0:00:00
+Installing collected packages: pip
+  Attempting uninstall: pip
+    Found existing installation: pip 25.1.1
+    Uninstalling pip-25.1.1:
+      Successfully uninstalled pip-25.1.1
+Successfully installed pip-26.3
+Looking in indexes: https://pypi.org/simple, https://www.piwheels.org/simple
+Obtaining file:///home/irorobo/pi_prithiveen/edgewatch
+  Installing build dependencies: started
+  Installing build dependencies: finished with status 'done'
+  Checking if build backend supports build_editable: started
+  Checking if build backend supports build_editable: finished with status 'done'
+  Getting requirements to build editable: started
+  Getting requirements to build editable: finished with status 'done'
+  Preparing editable metadata (pyproject.toml): started
+  Preparing editable metadata (pyproject.toml): finished with status 'done'
+Collecting opencv-python-headless==5.0.0.93
+  Downloading opencv_python_headless-5.0.0.93-cp37-abi3-manylinux_2_28_aarch64.whl.metadata (19 kB)
+Collecting onnxruntime==1.31.1
+  Downloading onnxruntime-1.31.1-cp313-cp313-manylinux_2_28_aarch64.whl.metadata (5.8 kB)
+Collecting numpy==2.5.4
+  Downloading numpy-2.5.4-cp313-cp313-manylinux_2_27_aarch64.manylinux_2_28_aarch64.whl.metadata (6.6 kB)
+WARNING: Retrying (Retry(total=4, connect=None, read=None, redirect=None, status=None)) after connection broken by 'ReadTimeoutError("HTTPSConnectionPool(host='www.piwheels.org', port=443): Read timed out. (read timeout=15)")': /simple/pyyaml/
+WARNING: Retrying (Retry(total=3, connect=None, read=None, redirect=None, status=None)) after connection broken by 'RemoteDisconnected('Remote end closed connection without response')': /simple/pyyaml/
+Collecting pyyaml>=6 (from edgewatch==0.1.0)
+  Downloading pyyaml-6.0.4-cp313-cp313-manylinux2014_aarch64.manylinux_2_17_aarch64.manylinux_2_28_aarch64.whl.metadata (2.3 kB)
+WARNING: Retrying (Retry(total=4, connect=None, read=None, redirect=None, status=None)) after connection broken by 'SSLError(SSLEOFError(8, '[SSL: UNEXPECTED_EOF_WHILE_READING] EOF occurred in violation of protocol (_ssl.c:1029)'))': /simple/httpx/
+Collecting httpx>=0.27 (from edgewatch==0.1.0)
+  WARNING: Retrying (Retry(total=4, connect=None, read=None, redirect=None, status=None)) after connection broken by 'RemoteDisconnected('Remote end closed connection without response')': /simple/httpx/httpx-0.29.0-py3-none-any.whl.metadata
+  Downloading httpx-0.29.0-py3-none-any.whl.metadata (7.1 kB)
+WARNING: Retrying (Retry(total=4, connect=None, read=None, redirect=None, status=None)) after connection broken by 'SSLError(SSLEOFError(8, '[SSL: UNEXPECTED_EOF_WHILE_READING] EOF occurred in violation of protocol (_ssl.c:1029)'))': /simple/psutil/
+Collecting psutil>=5.9 (from edgewatch==0.1.0)
+  Downloading psutil-7.2.2-cp36-abi3-manylinux2014_aarch64.manylinux_2_17_aarch64.manylinux_2_28_aarch64.whl.metadata (22 kB)
+Collecting tokenizers>=0.20 (from edgewatch==0.1.0)
+  Downloading tokenizers-0.23.3-cp310-abi3-manylinux_2_17_aarch64.manylinux2014_aarch64.whl.metadata (9.8 kB)
+Collecting pillow>=10 (from edgewatch==0.1.0)
+  Downloading pillow-13.0.0-cp313-cp313-manylinux_2_27_aarch64.manylinux_2_28_aarch64.whl.metadata (9.1 kB)
+Collecting onnx>=1.17 (from edgewatch==0.1.0)
+  Downloading onnx-1.23.2-cp312-abi3-manylinux_2_26_aarch64.manylinux_2_28_aarch64.whl.metadata (8.7 kB)
+Collecting flatbuffers (from onnxruntime==1.31.1)
+  Downloading flatbuffers-25.12.19-py2.py3-none-any.whl.metadata (1.0 kB)
+Collecting packaging (from onnxruntime==1.31.1)
+  Downloading packaging-26.4-py3-none-any.whl.metadata (3.5 kB)
+Collecting protobuf>=4.25.8 (from onnxruntime==1.31.1)
+  Downloading protobuf-7.36.2-cp310-abi3-manylinux2014_aarch64.whl.metadata (595 bytes)
+Collecting anyio (from httpx>=0.27->edgewatch==0.1.0)
+  Downloading anyio-4.16.0-py3-none-any.whl.metadata (4.7 kB)
+Collecting certifi (from httpx>=0.27->edgewatch==0.1.0)
+  Downloading certifi-2026.11.20-py3-none-any.whl.metadata (2.5 kB)
+Collecting httpcore==1.* (from httpx>=0.27->edgewatch==0.1.0)
+  Downloading httpcore-1.0.9-py3-none-any.whl.metadata (21 kB)
+Collecting idna (from httpx>=0.27->edgewatch==0.1.0)
+  Downloading idna-3.20-py3-none-any.whl.metadata (7.2 kB)
+Collecting h11>=0.16 (from httpcore==1.*->httpx>=0.27->edgewatch==0.1.0)
+  Downloading h11-0.16.0-py3-none-any.whl.metadata (8.3 kB)
+Collecting typing_extensions>=4.7.1 (from onnx>=1.17->edgewatch==0.1.0)
+  Downloading typing_extensions-4.16.0-py3-none-any.whl.metadata (3.3 kB)
+Collecting ml_dtypes>=0.5.4 (from onnx>=1.17->edgewatch==0.1.0)
+  Downloading ml_dtypes-0.7.0-cp313-cp313-manylinux_2_27_aarch64.manylinux_2_28_aarch64.whl.metadata (11 kB)
+Collecting huggingface-hub<3.0,>=0.16.4 (from tokenizers>=0.20->edgewatch==0.1.0)
+  WARNING: Retrying (Retry(total=4, connect=None, read=None, redirect=None, status=None)) after connection broken by 'RemoteDisconnected('Remote end closed connection without response')': /simple/huggingface-hub/huggingface_hub-2.5.0-py3-none-any.whl.metadata
+  Downloading huggingface_hub-2.5.0-py3-none-any.whl.metadata (16 kB)
+Collecting click<9.0.0,>=8.4.2 (from huggingface-hub<3.0,>=0.16.4->tokenizers>=0.20->edgewatch==0.1.0)
+  Downloading click-8.5.1-py3-none-any.whl.metadata (2.6 kB)
+Collecting filelock>=3.10.0 (from huggingface-hub<3.0,>=0.16.4->tokenizers>=0.20->edgewatch==0.1.0)
+  Downloading filelock-4.3.2-py3-none-any.whl.metadata (2.3 kB)
+Collecting fsspec>=2023.5.0 (from huggingface-hub<3.0,>=0.16.4->tokenizers>=0.20->edgewatch==0.1.0)
+  WARNING: Retrying (Retry(total=4, connect=None, read=None, redirect=None, status=None)) after connection broken by 'RemoteDisconnected('Remote end closed connection without response')': /simple/fsspec/fsspec-2026.9.0-py3-none-any.whl.metadata
+  Downloading fsspec-2026.9.0-py3-none-any.whl.metadata (10 kB)
+Collecting hf-xet<2.0.0,>=1.6.0 (from huggingface-hub<3.0,>=0.16.4->tokenizers>=0.20->edgewatch==0.1.0)
+  Downloading hf_xet-1.8.0-cp38-abi3-manylinux_2_28_aarch64.whl.metadata (4.9 kB)
+Collecting httpx2<3,>=2.0.0 (from huggingface-hub<3.0,>=0.16.4->tokenizers>=0.20->edgewatch==0.1.0)
+  Downloading httpx2-2.17.0-py3-none-any.whl.metadata (12 kB)
+Collecting tqdm>=4.42.1 (from huggingface-hub<3.0,>=0.16.4->tokenizers>=0.20->edgewatch==0.1.0)
+  Downloading tqdm-4.70.1-py3-none-any.whl.metadata (57 kB)
+Collecting httpcore2==2.17.0 (from httpx2<3,>=2.0.0->huggingface-hub<3.0,>=0.16.4->tokenizers>=0.20->edgewatch==0.1.0)
+  Downloading httpcore2-2.17.0-py3-none-any.whl.metadata (29 kB)
+Collecting truststore>=0.10 (from httpx2<3,>=2.0.0->huggingface-hub<3.0,>=0.16.4->tokenizers>=0.20->edgewatch==0.1.0)
+  Downloading truststore-0.10.5-py3-none-any.whl.metadata (4.5 kB)
+Downloading opencv_python_headless-5.0.0.93-cp37-abi3-manylinux_2_28_aarch64.whl (39.6 MB)
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 39.6/39.6 MB 1.2 MB/s  0:00:56
+Downloading onnxruntime-1.31.1-cp313-cp313-manylinux_2_28_aarch64.whl (21.4 MB)
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 21.4/21.4 MB 511.5 kB/s  0:01:36
+Downloading numpy-2.5.4-cp313-cp313-manylinux_2_27_aarch64.manylinux_2_28_aarch64.whl (15.7 MB)
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 15.7/15.7 MB 45.0 kB/s  0:01:21
+Downloading httpx-0.29.0-py3-none-any.whl (73 kB)
+Downloading httpcore-1.0.9-py3-none-any.whl (78 kB)
+Downloading h11-0.16.0-py3-none-any.whl (37 kB)
+Downloading onnx-1.23.2-cp312-abi3-manylinux_2_26_aarch64.manylinux_2_28_aarch64.whl (8.6 MB)
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 8.6/8.6 MB 69.4 kB/s  0:03:05
+Downloading ml_dtypes-0.7.0-cp313-cp313-manylinux_2_27_aarch64.manylinux_2_28_aarch64.whl (436 kB)
+Downloading pillow-13.0.0-cp313-cp313-manylinux_2_27_aarch64.manylinux_2_28_aarch64.whl (6.5 MB)
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 6.5/6.5 MB 87.0 kB/s  0:03:20
+Downloading protobuf-7.36.2-cp310-abi3-manylinux2014_aarch64.whl (344 kB)
+Downloading psutil-7.2.2-cp36-abi3-manylinux2014_aarch64.manylinux_2_17_aarch64.manylinux_2_28_aarch64.whl (156 kB)
+Downloading pyyaml-6.0.4-cp313-cp313-manylinux2014_aarch64.manylinux_2_17_aarch64.manylinux_2_28_aarch64.whl (804 kB)
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 804.5/804.5 kB 105.8 kB/s  0:00:07
+Downloading tokenizers-0.23.3-cp310-abi3-manylinux_2_17_aarch64.manylinux2014_aarch64.whl (3.5 MB)
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 3.5/3.5 MB 66.9 kB/s  0:00:44
+Downloading huggingface_hub-2.5.0-py3-none-any.whl (863 kB)
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 863.6/863.6 kB 38.3 kB/s  0:00:25
+Downloading click-8.5.1-py3-none-any.whl (126 kB)
+Downloading hf_xet-1.8.0-cp38-abi3-manylinux_2_28_aarch64.whl (4.1 MB)
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 4.1/4.1 MB 69.5 kB/s  0:01:10
+Downloading httpx2-2.17.0-py3-none-any.whl (100 kB)
+Downloading httpcore2-2.17.0-py3-none-any.whl (86 kB)
+Downloading anyio-4.16.0-py3-none-any.whl (134 kB)
+Downloading filelock-4.3.2-py3-none-any.whl (244 kB)
+Downloading fsspec-2026.9.0-py3-none-any.whl (221 kB)
+Downloading idna-3.20-py3-none-any.whl (69 kB)
+Downloading packaging-26.4-py3-none-any.whl (140 kB)
+Downloading tqdm-4.70.1-py3-none-any.whl (80 kB)
+Downloading truststore-0.10.5-py3-none-any.whl (19 kB)
+Downloading typing_extensions-4.16.0-py3-none-any.whl (45 kB)
+Downloading certifi-2026.11.20-py3-none-any.whl (127 kB)
+Downloading flatbuffers-25.12.19-py2.py3-none-any.whl (26 kB)
+Building wheels for collected packages: edgewatch
+  Building editable for edgewatch (pyproject.toml): started
+  Building editable for edgewatch (pyproject.toml): finished with status 'done'
+  Created wheel for edgewatch: filename=edgewatch-0.1.0-0.editable-py3-none-any.whl size=7879 sha256=a42e8cb9f31445716b413ee36e50d1c1123781f37644a3400fa6225a905b4988
+  Stored in directory: /tmp/pip-ephem-wheel-cache-1adwwmz2/wheels/39/f8/68/d2577144b1375716db391147f5221de116a36c39bdad7bc973
+Successfully built edgewatch
+Installing collected packages: flatbuffers, typing_extensions, truststore, tqdm, pyyaml, psutil, protobuf, pillow, packaging, numpy, idna, hf-xet, h11, fsspec, filelock, click, certifi, opencv-python-headless, onnxruntime, ml_dtypes, httpcore2, httpcore, anyio, onnx, httpx2, httpx, huggingface-hub, edgewatch, tokenizers
+
+Successfully installed anyio-4.16.0 certifi-2026.11.20 click-8.5.1 edgewatch-0.1.0 filelock-4.3.2 flatbuffers-25.12.19 fsspec-2026.9.0 h11-0.16.0 hf-xet-1.8.0 httpcore-1.0.9 httpcore2-2.17.0 httpx-0.29.0 httpx2-2.17.0 huggingface-hub-2.5.0 idna-3.20 ml_dtypes-0.7.0 numpy-2.5.4 onnx-1.23.2 onnxruntime-1.31.1 opencv-python-headless-5.0.0.93 packaging-26.4 pillow-13.0.0 protobuf-7.36.2 psutil-7.2.2 pyyaml-6.0.4 tokenizers-0.23.3 tqdm-4.70.1 truststore-0.10.5 typing_extensions-4.16.0
+  ok      face_detection_yunet_2023mar.onnx (present)
+  face_detection_yunet_2023mar.onnx: 0.23 MB
+  ferplus_pd.onnx: 0.70 MB
+ok    face detector yunet
+ok    emotion model fer-plus (onnx)
+
+== 4/7 secret and camera (/home/irorobo/.config/iro)
+   new webhook secret in /home/irorobo/.config/iro/webhook_secret
+   camera /dev/v4l/by-id/usb-Arducam_Technology_Co.__Ltd._Arducam_OV9782_USB_Camera_UC852-video-index0 (change it in /home/irorobo/.config/iro/iro.env)
+   emotion model fer (configs/iro_fer.yaml; switch it in /home/irorobo/.config/iro/iro.env)
+
+== 5/7 ZeroClaw: skipped (IRO_AGENT=1 installs the agent)
+
+== 6/7 Ollama: skipped (IRO_AGENT=1 installs the agent)
+
+== 7/7 systemd user services (/home/irorobo/.config/systemd/user)
+
+Installed. Nothing is running yet, and nothing starts at boot.
+  1. Stop the old programs: teleop.py, companion.py and camera/live_view.py (one owner of the boards and camera).
+  2. Start:   systemctl --user start iro-perception iro-body
+     Stop:    systemctl --user stop iro-perception iro-body
+  3. Check:   /home/irorobo/pi_prithiveen/.venv/bin/python -m iro --set 'decider.edgewatch_dir="/home/irorobo/pi_prithiveen/edgewatch"' --set 'backend.pi_dir="/home/irorobo/pi_prithiveen"' doctor
+  4. Drive:   /home/irorobo/pi_prithiveen/.venv/bin/python -m iro teleop      (any key takes control; p hands it back)
+  5. Dashboard, from the laptop:   ssh -N -L 8765:127.0.0.1:8765 iro      then http://127.0.0.1:8765/
+  6. A short run with a report:    /home/irorobo/pi_prithiveen/.venv/bin/python -m iro acceptance --seconds 120
+  At boot:    systemctl --user enable iro-perception iro-body && sudo loginctl enable-linger irorobo
+  Logs:       journalctl --user -fu iro-body
+
+To remove everything this installed (nothing else was changed):
+  systemctl --user stop iro-perception iro-body iro-agent
+  rm -f ~/.config/systemd/user/iro-perception.service ~/.config/systemd/user/iro-body.service ~/.config/systemd/user/iro-agent.service
+  systemctl --user daemon-reload
+  rm -rf ~/.config/iro ~/.local/share/iro
+  rm -rf /home/irorobo/pi_prithiveen/.venv
+  rm -rf /home/irorobo/pi_prithiveen/edgewatch/.venv
+  rm -rf /home/irorobo/pi_prithiveen/edgewatch   # the checkout: skip this line to keep the code
+
+install rc=0
+end 20:52:39 UTC

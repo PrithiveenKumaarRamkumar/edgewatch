@@ -1,0 +1,48 @@
+IRO doctor
+  ok    Python 3.13.5
+
+body (backend pi)
+  ok    the robot code in backend.pi_dir: /home/irorobo/pi_prithiveen
+  ok    scenes.Director
+        Director(parts, player), play(self, name, level=2, hold=False), stop(self), set_head_power(self, delta), nudge_rest(self, delta)
+  ok    scenes.Parts
+        Parts(eyes, wheels, head)
+  ok    eyes.eyes.Eyes
+        Eyes(verbose=False), show(self, emotion, level=2, hold=False, ms=None), look(self, direction), blink(self)
+  ok    head.head.Head
+        Head(verbose=False), turn(self, speed, ms), lift_to(self, percent)
+  ok    wheels.wheels.Wheels
+        Wheels(verbose=False), drive(self, left, right, ms), stop(self)
+  ok    speaker.sound_player.SoundPlayer
+        SoundPlayer(idle_gap=(15, 40), rest_s=20)
+        not on the class (fine if set in __init__): busy
+  warn  mic.listener.Listener: ModuleNotFoundError: No module named 'emotion_bank'
+  ok    mic.emotion_bank.analyze(text, loud=False, word_conf=None, min_conf=0.0)
+  ok    esp_link.get_link(name, verbose=False)
+  ok    no teleop.py / companion.py / live_view.py running
+
+ears
+  ok    voice direction off (sound_direction.enabled); try `python -m iro hear-where` first
+
+eyes (edgewatch)
+  ok    cameras: usb-Arducam_Technology_Co.__Ltd._Arducam_OV9782_USB_Camera_UC852-video-index0
+        use the /dev/v4l/by-id path as IRO_CAMERA: /dev/video numbers can change between boots
+  FAIL  edgewatch not answering at http://127.0.0.1:8765 (<urlopen error [Errno 111] Connection refused>); start iro-perception
+
+decider (Laya)
+  ok    Laya laya-en-int8: 892-896 ms per decision on this CPU (2 threads); a sad face -> comfort 38%, shy 22%, nothing 20%
+
+body service
+  warn  body service not running at http://127.0.0.1:8770 (python -m iro body, or systemctl --user start iro-body)
+
+brain (ZeroClaw + Ollama)
+  ok    webhook secret present
+  warn  zeroclaw not on PATH (see README: install ZeroClaw on the Pi)
+  warn  no ZeroClaw config at /home/irorobo/.config/iro/zeroclaw/config.toml (scripts/install_pi.sh renders configs/zeroclaw.toml there)
+  warn  nothing listening at http://127.0.0.1:8771/iro (is the iro-agent service running?)
+  warn  Ollama not answering at http://127.0.0.1:11434 (<urlopen error [Errno 111] Connection refused>)
+
+1 failure(s), 6 warning(s)
+doctor rc=1
+temp=63.7'C
+throttled=0x0

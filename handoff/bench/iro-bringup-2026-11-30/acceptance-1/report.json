@@ -1,0 +1,168 @@
+{
+  "conditions": {
+    "started_utc": "2026-11-30 21:53:08",
+    "seconds": 120.0,
+    "warmup_s": 20.0,
+    "max_temp_c": 85.0,
+    "poll_hz": 2.0,
+    "units": [
+      "iro-perception",
+      "iro-body"
+    ],
+    "start_units": true,
+    "perception_url": "http://127.0.0.1:8765",
+    "note": "step D; no cooler; phone charger (EXT5V 5.03 V idle); lab, well lit with lamps; head lifted to 90% before; the body re-homes the head at its start"
+  },
+  "stopped": null,
+  "error": null,
+  "rc": 0,
+  "passed": true,
+  "scored_s": 119.5,
+  "guard": null,
+  "warnings": [],
+  "started": [
+    "iro-perception",
+    "iro-body"
+  ],
+  "stops": {
+    "iro-body": {
+      "rc": 0,
+      "state_after": "inactive",
+      "confirmed": true,
+      "message": ""
+    },
+    "iro-perception": {
+      "rc": 0,
+      "state_after": "inactive",
+      "confirmed": true,
+      "message": ""
+    }
+  },
+  "backstop": {
+    "armed": true,
+    "unit": "iro-acceptance-backstop-4137",
+    "after_s": 350,
+    "units": [
+      "iro-perception",
+      "iro-body",
+      "iro-agent"
+    ],
+    "note": "armed (iro-acceptance-backstop-4137.timer, 350 s); cancelled",
+    "cancelled": true
+  },
+  "units_before": {
+    "iro-perception": "inactive",
+    "iro-body": "inactive",
+    "iro-agent": "inactive"
+  },
+  "units_before_leftovers": null,
+  "before_start": {
+    "temp_c": 61.7,
+    "clock_khz": 2400000.0,
+    "throttled_hex": "0x0",
+    "throttled_decoded": [],
+    "ext5v": 5.02768
+  },
+  "edgewatch": {
+    "source": "opencv:/dev/v4l/by-id/usb-Arducam_Technology_Co.__Ltd._Arducam_OV9782_USB_Camera_UC852-video-index0",
+    "detector": "yunet",
+    "classifier": "fer-plus (onnx)",
+    "vlm": null,
+    "settings": {
+      "smoothing_s": 0.5,
+      "hold_s": 0.8,
+      "checkin_after_s": 10.0,
+      "classify_fps": 8.0,
+      "timeline_s": 120.0,
+      "score_threshold": 0.7,
+      "min_face_px": 34,
+      "opencv_threads": 1,
+      "camera_fps": 15,
+      "camera_fourcc": "MJPG",
+      "enforce_fps": true
+    },
+    "camera_mode": {
+      "backend": "V4L2",
+      "fourcc": "MJPG",
+      "width": 640,
+      "height": 480,
+      "driver_fps": 30.0,
+      "mismatch": null
+    },
+    "frame_size": [
+      640,
+      480
+    ],
+    "profile": "not in /state (see IRO_EMOTION_CONFIG in ~/.config/iro/iro.env)"
+  },
+  "clock_zero": "the first /state answer (the start of the warm-up)",
+  "leftover_backstops": [],
+  "late_means": "a late frame arrived more than 1.5 frame periods after the previous one, whether the camera or the processing was slow: read it beside fps and capped",
+  "frame_age_means": "frame age is now_wall - frame_wall: from when edgewatch read the frame from the camera to the /state answer, so it includes the processing. Time the frame waited in the camera's V4L2 buffer before that read is not counted, so the real age is larger",
+  "laya_ready": "13.5 s after the eyes answered",
+  "laya_ready_s": 13.5,
+  "polling": {
+    "asked_hz": 2.0,
+    "polls": 280,
+    "missed": 0,
+    "achieved_hz": 1.9999990285309366
+  },
+  "temp_max_whole_run_c": 80.4,
+  "throttled_new_hex": "0x80000",
+  "throttled_new_decoded": [
+    "soft temperature limit has occurred"
+  ],
+  "metrics": {
+    "samples": 240,
+    "sensor_readings": 96,
+    "target_fps": 15.0,
+    "fps": 14.995828375677549,
+    "frame_age_p50": 0.05118072032928467,
+    "frame_age_p95": 0.1006545901298523,
+    "frame_age_max": 0.10431861877441406,
+    "person_age_max": 0.66,
+    "person_age_p95": 0.6,
+    "person_error_polls": 0,
+    "person_calls": 224,
+    "dropped": 0,
+    "capped": 2027,
+    "late": 0,
+    "frames_lost": 0,
+    "frames_lost_counter": "late",
+    "temp_max_c": 80.4,
+    "temp_mean_c": 73.91458333333334,
+    "clock_min_mhz": 1700.0,
+    "clock_mean_mhz": 2352.0833333333335,
+    "throttled_union": "0x80000",
+    "units": {
+      "iro-body": {
+        "memory_mb": {
+          "summed VmRSS (sampled peak)": 1077.875
+        },
+        "cpu_share": 0.1512696820083682,
+        "scope": "whole unit (cgroup)"
+      },
+      "iro-perception": {
+        "memory_mb": {
+          "summed VmRSS (sampled peak)": 159.015625
+        },
+        "cpu_share": 0.5110763263598327,
+        "scope": "whole unit (cgroup)"
+      }
+    },
+    "restarts": {
+      "edgewatch": 0,
+      "iro-body": 0,
+      "iro-perception": 0
+    },
+    "restarts_measured": true
+  },
+  "criteria": {
+    "fps": true,
+    "frame_age_p95": true,
+    "person_age": true,
+    "frames_lost": true,
+    "no_restarts": true
+  },
+  "criteria_passed": true
+}
