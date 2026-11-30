@@ -66,16 +66,20 @@ writes only that folder. Two things are still shared:
 Run these from the repo root on the laptop, in Git Bash, with `ssh iro` set up (see "Reaching IRO"). On the second
 laptop Git Bash's `tar` is blocked by application control, so Python unpacks.
 
+Both leave out what the bring-up adds to `~/pi_prithiveen`: `edgewatch/` (the checkout git feeds), `.venv/` (the
+robot venv) and `runs/` (the run reports). Without that, the tar would pull them into the repo, and rsync's `--delete`
+would remove them from IRO.
+
 - **From IRO into the repo**, after editing on IRO. This mirrors deletions too:
   ```bash
-  ssh iro 'tar -C ~/pi_prithiveen --exclude=__pycache__ --exclude=./mic/models --exclude=./vision-bench -cf - .' > pp.tar
+  ssh iro 'tar -C ~/pi_prithiveen --exclude=__pycache__ --exclude=./mic/models --exclude=./vision-bench --exclude=./edgewatch --exclude=./.venv --exclude=./runs -cf - .' > pp.tar
   python -c "import shutil, tarfile; shutil.rmtree('iro-robot/pi_prithiveen'); tarfile.open('pp.tar').extractall('iro-robot/pi_prithiveen', filter='data')"
   git status --short iro-robot/pi_prithiveen    # review, then commit; a new executable needs git add --chmod=+x
   ```
 - **From the repo onto IRO**, the committed state. It overwrites edits made on IRO, so bring those over first:
   ```bash
   git -c core.autocrlf=false archive --format=tar HEAD:iro-robot/pi_prithiveen > pp.tar && scp pp.tar iro:/tmp/pp.tar
-  ssh iro 'rm -rf /tmp/pp && mkdir /tmp/pp && tar -C /tmp/pp -xf /tmp/pp.tar && rsync -a --delete --exclude=__pycache__/ --exclude=/mic/models/ --exclude=/vision-bench/ /tmp/pp/ ~/pi_prithiveen/ && rm -rf /tmp/pp /tmp/pp.tar'
+  ssh iro 'rm -rf /tmp/pp && mkdir /tmp/pp && tar -C /tmp/pp -xf /tmp/pp.tar && rsync -a --delete --exclude=__pycache__/ --exclude=/mic/models/ --exclude=/vision-bench/ --exclude=/edgewatch/ --exclude=/.venv/ --exclude=/runs/ /tmp/pp/ ~/pi_prithiveen/ && rm -rf /tmp/pp /tmp/pp.tar'
   ```
 - **The edgewatch checkout that git feeds** is set up by `handoff/iro-bringup-runbook.md`.
 

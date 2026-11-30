@@ -248,8 +248,9 @@ cd ~/pi_prithiveen/edgewatch/iro-autonomy && ./scripts/install_pi.sh
 1. Stop `teleop.py`, `companion.py` and `camera/live_view.py`. Only one program may own the boards
    and the camera.
 2. Start: `systemctl --user start iro-perception iro-body` (add `iro-agent` with `IRO_AGENT=1`)
-3. Check: `~/pi_prithiveen/.venv/bin/python -m iro doctor`. Read its `~/pi` section carefully on the first
-   run (see "Verified, and not yet" below).
+3. Check: `~/pi_prithiveen/.venv/bin/python -m iro doctor`. Read its "body (backend pi)" section carefully on the
+   first run: an "ok" there means the methods exist, so compare each printed signature with `backend/pi.py`'s calls
+   (see "Verified, and not yet" below).
 4. Calibrate: stand off to one side and watch edgewatch's dashboard (`http://127.0.0.1:8765/` over
    an SSH tunnel).
    - If the eyes look away from you, set `tracking.look_sign = -1` in `configs/iro.toml`.
@@ -285,6 +286,8 @@ Run it on the robot after the install. IRO's Pi 5 has no cooler, so the runs are
 - **Before it starts anything** it reads the temperature. If that can't be read, or is already at the
   limit, it starts nothing, stops nothing (not even units that are already running) and returns 3. It also records the units' state, the clock, the throttle flags
   and `EXT5V_V` (when `vcgencmd` can read it).
+- **One run at a time:** while another `iro acceptance` process is alive (it reads `/proc`), it starts nothing, arms
+  nothing, stops nothing and returns 3.
 - **The run:** it starts `iro-perception` and `iro-body` (`systemctl --user start`, only those not already
   running), waits up to 90 s for edgewatch's `/state`, polls it twice a second and reads the sensors every
   second.
@@ -292,7 +295,9 @@ Run it on the robot after the install. IRO's Pi 5 has no cooler, so the runs are
   `--warmup`, `--poll-hz` (at least 1, so the guard runs every second), `--units`, `--max-temp`, `--out` and `--note TEXT` (what the tool can't see, such
   as "no cooler, phone charger") change them.
 - **Measures:**
-  - delivered fps, frame age (p50, p95, max), person-result age;
+  - delivered fps, frame age (p50, p95, max), person-result age. Frame age counts from when edgewatch read the
+    frame from the camera, so the processing is in it. A frame that waited in the camera's V4L2 buffer before that
+    read is older than it says, and the report notes this;
   - frames lost: `dropped` for a video file, `late` for a live camera. A late frame arrived more than 1.5
     frame periods after the previous one, whether the camera or the processing was slow: read it beside fps
     and capped;
@@ -314,7 +319,9 @@ Run it on the robot after the install. IRO's Pi 5 has no cooler, so the runs are
 - **The guard:** at 85 C (checked every second), or when the temperature can't be read three times in a
   row, it stops the units and ends the run. It stops them even with `--no-start`.
 - **Every exit stops what the run started:** the normal end, the guard, an error, Ctrl+C, SIGTERM, SIGHUP
-  (a dropped SSH shell) and `/state` going away.
+  and `/state` going away.
+  - A dropped SSH session sends no signal unless it had a terminal (`ssh -t`): sshd hangs up only sessions that
+    have one. Over plain `ssh`, the run goes on to its planned end, with the guard on, then stops the units.
   - It also stops units that `iro-body` pulled in (`Wants=`), but leaves units that were already running.
   - Each stop is checked with `is-active` and retried once. If a unit is still running, the report and
     stderr say so and the return code is 3.
@@ -322,15 +329,19 @@ Run it on the robot after the install. IRO's Pi 5 has no cooler, so the runs are
   - A failed `is-active` before the start is read as "stopped". That errs on the safe side: the run
     may then stop a unit it did not start.
   - If a stop can't be confirmed, the backstop timer stays armed, and the report and stderr say so.
-  - Before the start it first stops any backstop timer left by an earlier killed run, then arms a systemd timer (`iro-acceptance-backstop-<pid>`) that stops the units
-    about two minutes after the planned end. It covers a process killed outright. The run cancels it at the end.
+  - Before the start it arms a systemd timer (`iro-acceptance-backstop-<pid>`) that stops the units about two
+    minutes after the planned end. It covers a process killed outright. The run cancels it at the end.
+  - A backstop timer left by an earlier run that has ended would fire during this one. So before anything else
+    starts, the run does that timer's job: it stops the units the timer lists, then cancels it. If a stop can't be
+    confirmed, or the timer's units can't be read, the timer stays armed, nothing starts, and the return code is 3.
+    A timer that fired already is only cleared. The report lists each one, with what was done.
 - **`--no-start`** starts nothing and stops nothing, apart from the guard.
 - **Return codes:** 0 pass, 1 a criterion failed, 2 the guard stopped the run, 3 an error or a refusal.
 - **Times:** `t` in the report counts from the first answer of `/state` (the start of the warm-up), for
   the samples, the sensors and the guard.
 - **Report:** `runs/<time>-acceptance/` holds `README.md` (the result, then the conditions), `report.json`,
   `samples.jsonl` and `sensors.jsonl`. A partial report is written even when the run ends early.
-  `passed` is true only for return code 0.
+  `passed` is true only for return code 0. A folder given to `--out` again is overwritten, so give each run its own.
 
 ## Verified, and not yet
 
@@ -376,6 +387,14 @@ Run it on the robot after the install. IRO's Pi 5 has no cooler, so the runs are
   - `doctor` prints every signature it relies on. If one differs, the fix belongs in that one file.
   - Also check how `Eyes.show` / `Eyes.look` expect names (lower or upper case), and what
     `set_head_power` / `nudge_rest` take.
+- **The bring-up tools against IRO.** Each was tested on this laptop with fakes only, and none has run against IRO
+  yet:
+  - `iro acceptance`'s `systemctl --user` calls (`start`, `stop`, `is-active`, `show`, and `list-units` for the
+    leftover timers) and its `systemd-run --user` backstop timer;
+  - `iro_send.py`'s `sftp` uploads (`put`, then `reput` after a drop) and its `ssh` commands on IRO;
+  - the sparse clone on IRO (`handoff/iro-bringup-runbook.md`, step 4). Its git steps were checked in a scratch repo
+    on the laptop on 2026-11-30, including `sparse.expectFilesOutsideOfPatterns`, with git 2.56 rather than IRO's
+    2.47.
 - **ZeroClaw itself.** Unsigned executables are blocked on this laptop. `configs/zeroclaw.toml` was
   written from ZeroClaw's docs and config schema in your clone (commit a0c90482e):
   - the webhook channel and its HMAC header;

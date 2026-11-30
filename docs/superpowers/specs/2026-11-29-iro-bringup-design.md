@@ -148,7 +148,15 @@ IRO's eyes (edgewatch) and body (iro-autonomy) have only run on laptops. The use
   - RetinaFace, the agreed fallback detector. It was added at the task review on 2026-11-29: `configs/iro_deepface.yaml`
     tells the user to copy it, and without it a switch to the fallback stops `iro-perception`.
 
-  That is about 0.8 GB. `git status` stays clean, and pushes with `updateInstead` stay possible.
+  That is about 0.8 GB. The checkout also sets `sparse.expectFilesOutsideOfPatterns=true`. It was added at the final
+  review: git 2.36 and later (IRO has 2.47) clear the skip-worktree mark of a file left out by the sparse checkout
+  once that file is present. The real models would then differ from their Git LFS pointers:
+  - without git-lfs on IRO, `git status` shows them as changed, and every push is refused;
+  - with git-lfs, the push goes through, but it deletes them.
+
+  With the setting, git leaves `models/` alone, `git status` stays clean, and pushes with `updateInstead` stay
+  possible. A scratch repo checked both cases on 2026-11-30. Nothing that rewrites files (`checkout`, `stash`, `reset`)
+  is run in that checkout, and a push never updates a model: a changed model is copied again with D5.
 - b. Git LFS on IRO, pulling from GitHub. That needs a system package and a credential, uses the 10 GiB a month of LFS
   downloads, and runs into the hotspot's resets.
 - c. Copy all of `models/` (3.26 GB). Most of it IRO never uses.
@@ -319,7 +327,9 @@ and warns; `IRO_LAYA_INSTALL=1` runs `laya install` on a machine where that make
   The task reviews (2026-11-29) added the following:
   - **Refusing to start:** the tool starts nothing when IRO is already at `--max-temp` or its temperature can't be
     read. Three unreadable readings in a row count as a guard stop.
-  - **Signals:** SIGTERM and SIGHUP (a dropped SSH session) end the run as cleanly as Ctrl+C.
+  - **Signals:** SIGTERM and SIGHUP end the run as cleanly as Ctrl+C. A dropped SSH session sends neither: sshd
+    signals only a session with a terminal, and the tool runs over `ssh` with no `-t`. So after a drop the run goes on
+    to its planned end, with the guard on, then stops the units.
   - **A backstop:** a transient `systemd-run --user` timer stops the units even if the tool itself dies. It is
     cancelled only when every stop is confirmed.
   - **Checked stops:** every stop is confirmed with `is-active`. A unit started through `Wants=` is caught too.
@@ -327,13 +337,22 @@ and warns; `IRO_LAYA_INSTALL=1` runs `laya install` on a machine where that make
   - **Fuller conditions:** the report carries the flags, the power reading, `--note` and the units' state before the
     run. Its headline follows the return code, so a run the guard cut short never reads as PASS.
 
+  The final review (2026-11-30) added the following:
+  - **One run at a time:** the tool starts nothing, and arms nothing, while another `iro acceptance` process is alive
+    (it reads `/proc`). It returns 3.
+  - **A dead run's backstop:** a backstop timer whose run has ended would fire during the next run. So the next run
+    first does its job: it stops the units the timer lists, then cancels it, and the report records both. If a stop
+    can't be confirmed, the timer stays armed and nothing starts.
+
   The same command serves the 30-minute run after the cooler.
 - b. A one-off script in `handoff/bench/`. It can't be reused, and it has no tests.
 
 ### D18. Frame age
 
-- a. **(recommended)** edgewatch's `/state` gains `frame_wall`, the wall-clock time the current frame was captured.
-  `camera.Frame` already carries it. Frame age is then `now_wall - frame_wall`.
+- a. **(recommended)** edgewatch's `/state` gains `frame_wall`, the wall-clock time the current frame was read from
+  the camera. `camera.Frame` already carries it (`wall`, taken when `read()` returns the frame). Frame age is then
+  `now_wall - frame_wall`. It is not the capture time: a frame that waited in the camera's V4L2 buffer is older than
+  that, and the acceptance report says so.
 - b. Estimate it from `t`. `t` counts from the first frame, and `/state` has no start time to anchor it.
 
 ### D19. The body's backend during step D
@@ -341,6 +360,10 @@ and warns; `IRO_LAYA_INSTALL=1` runs `laya install` on a machine where that make
 - a. **(recommended)** `pi`, the real eyes, head and sounds, but only after `iro doctor` passes on IRO. Doctor only
   imports and reads; it never opens a serial port or the camera. If doctor finds a mismatch, `backend/pi.py` is
   fixed first, on the laptop, and pushed. Scenes never use the wheels.
+
+  "Passes" means no FAIL in doctor's "body (backend pi)" and "decider (Laya)" sections, and each signature it prints
+  compared by eye with `backend/pi.py`'s calls. Doctor's "ok" for a driver means only that its methods exist. Doctor
+  itself exits 1 at that point, because `iro-perception` isn't running yet (the runbook, step 7).
 - b. `sim`. Safer still, but IRO wouldn't visibly respond, and that response is what the user wants to see.
 
 **Cost if wrong:** the head may turn the wrong way (`tracking.head_sign` isn't calibrated). That is cosmetic.
@@ -404,8 +427,9 @@ The exact commands are in `handoff/iro-bringup-runbook.md`.
   - `iro.toml`'s defaults.
 - **edgewatch:** `frame_wall` in `/state` matches the delivered frame.
 - **`iro acceptance`:** the metrics and criteria from fake samples, the guard stopping the units, and the units stopped
-  at the end and on an error.
-- **`iro_send.py`:** resume after a drop, a sha256 mismatch, and `.part` renamed only when it matches.
+  at the end and on an error. Since the final review: one run at a time, and a dead run's backstop done first.
+- **`iro_send.py`:** resume after a drop, a sha256 mismatch, and `.part` renamed only when it matches. Since the final
+  review: a local Git LFS pointer is refused before anything is sent.
 
 ## Left to the builder
 

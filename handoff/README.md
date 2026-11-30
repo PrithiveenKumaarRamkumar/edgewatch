@@ -74,7 +74,7 @@ choice with its alternatives (`requests/2026-11-29-iro-bringup.md`).
 - every agent runs on Opus 5.5;
 - Codex's adversarial review is used wherever necessary, and the user types it.
 
-**Done on the laptop (commits `16148e0`..`bf47c1b`):**
+**Done on the laptop (commits `16148e0`..`bf47c1b`, then the final review's fixes):**
 - **`iro-robot/pi/`:** an untouched backup of IRO's `~/pi`, a tree copy of `pi_prithiveen/` at `5d296f5`. It is
   checked against IRO with sha256 before anything changes there.
 - **`install_pi.sh` follows the IRO rules:**
@@ -88,26 +88,34 @@ choice with its alternatives (`requests/2026-11-29-iro-bringup.md`).
   - The agent stays off unless `IRO_AGENT=1`.
   - Laya's files are checked, not converted on the Pi.
   - It prints an exact uninstall list.
-- **edgewatch's `/state`** gains `frame_wall` (the capture time of the frame the state describes) and `late` (live
-  frames that arrive more than 1.5 camera periods after the previous one).
+- **edgewatch's `/state`** gains `frame_wall` and `late`:
+  - `frame_wall` is the wall time the frame the state describes was read from the camera. A frame that waited in the
+    camera's V4L2 buffer is older than that;
+  - `late` counts live frames that arrive more than 1.5 camera periods after the previous one.
 - **`python -m iro acceptance`:** short timed runs.
-  - It refuses to start when IRO is hot, or when its temperature can't be read.
-  - The guard stops the units at 85 °C, and a backstop timer stops them even if the tool dies.
+  - It refuses to start when IRO is hot, when its temperature can't be read, or while another `iro acceptance` runs.
+  - The guard stops the units at 85 °C, and a backstop timer stops them even if the tool dies. A backstop left by an
+    earlier run that has ended is dealt with first: its units are stopped, then it is cancelled.
   - Every stop is checked.
   - Per-unit cgroup totals include Laya, and the report records the conditions.
 - **`iro-autonomy/scripts/iro_send.py`:** resumable, sha256-checked copies to IRO, and the list of IRO's models
-  (about 0.8 GB). It refuses Git Bash-rewritten, scp-style and protected remote paths, and it retries stalls.
+  (about 0.8 GB). It refuses Git Bash-rewritten, scp-style and protected remote paths, and a model that is still a Git
+  LFS pointer. It retries stalls.
+- **Git on IRO:** a sparse clone that leaves `models/` out, with `sparse.expectFilesOutsideOfPatterns` set so that
+  pushes still work once the real models are copied in (runbook, step 4).
 - **This laptop's SSH key for IRO,** `~/.ssh/iro_ed25519`, fingerprint `SHA256:EckT4//+LqvOH7r9v4MAcUDZqcEnyH7ye1ko7/XRITc`.
   It waits for the user to authorize it through Pi Connect (runbook, step 0).
 
-**Tests:** edgewatch 319 passed, 3 skipped; iro-autonomy 347 passed, 2 skipped. The skips are:
+**Tests,** after the final review's fixes: edgewatch 319 passed, 3 skipped; iro-autonomy 362 passed, 2 skipped. The
+skips are:
 - edgewatch's mtcnn, haar and mediapipe structure checks;
 - the two Linux-only symlink and SIGHUP tests.
 
 **Reviews:**
 - each task had a task review, fix rounds and scoped re-reviews. The installer, the acceptance tool and the copy
   helper were reviewed on Opus;
-- a final whole-branch review on Opus.
+- a final whole-branch review on Opus, then one fix wave for all its findings (1 Critical, 2 Important, 12 Minor;
+  `iro-bringup-rulings.md`, rulings 17 and 18).
 
 The user was given the `/codex:adversarial-review` line to run.
 
@@ -619,12 +627,14 @@ python -m venv .venv-torch && .venv-torch/bin/python -m pip install torch torchv
   is in `handoff/assets/`. Then run `edgewatch demo-set`, and the YOLO and VLM downloads listed
   there.
 - **Paths:**
-  - `decider.edgewatch_dir` defaults to `~/edgewatch`.
+  - Since `f99e2f8` (2026-11-29), `decider.edgewatch_dir` defaults to `~/pi_prithiveen/edgewatch` and `backend.pi_dir`
+    to `~/pi_prithiveen`, IRO's layout. On a laptop, pass `--set 'decider.edgewatch_dir=".."'` from `iro-autonomy/`.
   - Relative paths in iro's config are read from where iro starts (since 405c2c9). So `".."` from
     `iro-autonomy/` works for `doctor`, `laya-bench` and the body service.
-  - On the Pi, the installer finds the edgewatch checkout that `iro-autonomy/` sits in. That covers
-    the eyes, the Laya install and the body's decider (`iro-body.service` passes `decider.edgewatch_dir`, since
-    `3e92563`). Hand-run `iro doctor` and `laya-bench` still need `--set 'decider.edgewatch_dir=...'`.
+  - On the Pi, the installer finds the edgewatch checkout that `iro-autonomy/` sits in. That covers the eyes, Laya's
+    file check and the body's decider (`iro-body.service` passes `decider.edgewatch_dir` and `backend.pi_dir`).
+    Laya's files are copied from the laptop (`iro_send.py --models`), not converted on the Pi. Hand-run `iro doctor`
+    and `laya-bench` on IRO need no `--set`: the defaults already name `~/pi_prithiveen`.
 - **Windows-only restrictions:** `winrt.py`'s `msvcp140.dll` preload, and the advice to run
   everything as `python -m`, came from the laptops' restrictions, which all three laptops had. Check
   whether the new machine has them; on Linux or macOS they don't apply.

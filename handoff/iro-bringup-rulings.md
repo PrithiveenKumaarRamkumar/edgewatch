@@ -13,7 +13,8 @@ Format: `Ruling: what was decided — why — cost if wrong`.
 ## How it was built (laptop, 2026-11-29)
 
 - **Process:** subagent-driven development, with a fresh implementer and a task review for each task. Each review's
-  findings went through fix rounds, each followed by a scoped re-review. A final whole-branch review comes last.
+  findings went through fix rounds, each followed by a scoped re-review. A final whole-branch review came last, and one
+  fix wave took all of its findings (rulings 17 and 18).
 - **Models:**
   - until the user's instruction, implementers ran on Sonnet, and reviewers on Sonnet or Opus (the installer and the
     acceptance tool were reviewed on Opus);
@@ -27,7 +28,9 @@ Format: `Ruling: what was decided — why — cost if wrong`.
   | `f99e2f8`, `58cfae3` | Task 2: the installer |
   | `082b991`, `6826a49` | Task 3: `frame_wall` |
   | `6bf110d`, `e4fb915`, `ff913b5`, `511805d` | Task 4: `iro acceptance`, plus edgewatch's `late` |
-  | `4f3d176`, `1f4822b` | Task 5: `iro_send.py` |
+  | `4f3d176`, `1f4822b`, `bf47c1b` | Task 5: `iro_send.py` |
+  | `1002320` | Task 6: the runbook, this log and the handoff |
+  | `256626a`, and the docs commit after it | the final review's fix wave: the code and tests, then the docs and the runbook |
 
 ## Rulings, in order
 
@@ -107,10 +110,44 @@ Format: `Ruling: what was decided — why — cost if wrong`.
 16. **Ruling:** Codex's adversarial review can't be started by Claude (the command is for the user to type), so the
     user was given the exact `/codex:adversarial-review --background --base ebaef18 …` line. Its findings are folded
     in, with rulings, when they arrive. **Cost if wrong:** none.
+17. **Ruling** (the final review, Opus, 2026-11-30): one fix wave takes every finding:
+    - **C1:** after step 5 every push to IRO was refused. The models are Git LFS pointers, and git 2.36 and later
+      clear the skip-worktree mark of a left-out file once it is on disk;
+    - **I1:** "a dropped session sends SIGHUP" was false without `-t`, and steps 6, 10 and 11 ran in the foreground.
+      Also two code guards: one run at a time, and a dead run's backstop done before the start;
+    - **I2:** `iro-robot/README.md`'s tar and rsync recipes would pull in, or delete, `~/pi_prithiveen/edgewatch`,
+      `.venv` and `runs`;
+    - **Minors 1-12**, including the two deferred minors the review's triage picked: `backend/pi.py`'s text, and
+      clearing a concurrent run's backstop.
+
+    **Why:** each is cheap, and all bear on the run on IRO. **Cost if wrong:** one larger re-review.
+18. **Ruling** (the fix wave): the choices made while fixing.
+    - **C1:** `git config sparse.expectFilesOutsideOfPatterns true`, right after `git sparse-checkout set`. A scratch
+      repo checked it with the exact step-4 commands, without and with git-lfs on the IRO side. That check also found
+      a worse case: with git-lfs and without the setting, the push goes through and deletes the real models. So step
+      5's check also looks for the `S` mark on every model, since `git status` alone is clean in that case.
+    - **I1, the docs:** the drop check is `pgrep -af '[i]ro acceptance'`. A plain `'iro acceptance'` matches the shell
+      that runs a compound remote command, so it would never print nothing. Step 2's `pgrep` got the same brackets,
+      for the same reason.
+    - **I1, the code:** the other-run check reads each process's arguments in `/proc`. A `bash -c` wrapper holds the
+      command as one argument, so it never counts. When `/proc` can't be read, the tool refuses (fail closed). A
+      leftover timer's units come from its service's `ExecStart`, else its description, which each new backstop now
+      sets. A timer that fired already is only cleared. When a timer's units can't be read, or a stop can't be
+      confirmed, the timer stays armed and nothing starts.
+    - **Minor 1:** doctor's advice for a missing Laya follows the backend: on `pi` (IRO), copy the files from the
+      laptop; on `sim` (a laptop), `laya install`.
+    - **Minor 6:** the report carries `frame_age_means` in `report.json` and in `README.md`.
+    - **Minor 9:** `iro_send.py` refuses a Git LFS pointer in single-file mode too, and `--models` checks every file
+      before it sends any.
+
+    **Why:** each choice keeps a refusal or a stop on the safe side, or makes a check that can actually pass. **Cost if
+    wrong:** a run refused that could have gone ahead; the message says why.
 
 ## Minors still open
 
-Each was reviewed and judged not to block the work. The final whole-branch review triages them again.
+Each was reviewed and judged not to block the work. The final whole-branch review triaged them again, and its fix
+wave closed three: `backend/pi.py`'s error text, clearing a concurrent run's backstop, and a leftover whose stop
+failed being reported as "stopped" (each leftover's record now says what was done).
 
 - **`iro-robot/README.md`:** one line over the wrap width; the "short demo runs until the cooler" constraint isn't in
   its rules list (it is in the design and the runbook).
@@ -118,20 +155,30 @@ Each was reviewed and judged not to block the work. The final whole-branch revie
   - `$WORKSPACE` is guarded but not normalised (it only matters with `IRO_AGENT=1`);
   - `C:/` counts as absolute on Linux too (contrived);
   - the static no-sudo test misses `echo "$(true; sudo id)"` (no such line exists);
-  - its `trap … EXIT` would replace another EXIT trap (there is none);
-  - `backend/pi.py`'s error text still says "the ~/pi folder".
+  - its `trap … EXIT` would replace another EXIT trap (there is none).
 - **edgewatch:**
   - `pipeline.py` keeps `t`, `source`, `finished` and `frames` on one long line;
   - `frame_wall` is set only in `run()`, by design.
 - **`iro acceptance`:**
-  - clearing leftover backstops would also clear one belonging to a concurrent run (two runs at once is unlikely);
-  - a leftover whose stop failed is still reported as "stopped";
   - a warning added after `finish()` raised goes to the report, not stderr;
   - a few-bytecode signal window at the top of the `finally` (the backstop covers it).
-- **`iro_send.py`:**
-  - the protected-folder check compares names and doesn't follow links on IRO;
-  - a REMOTE that is an existing folder is refused only at the rename;
-  - `sync -- FILE` is untested on Linux (if it fails, the copy stops before the rename and keeps the `.part`).
+- **`iro_send.py`** (Task 5's three deferred minors):
+  - the docstring says "any ':' in the first folder", but absolute paths are exempt (harmless: scp's form never starts
+    with `/`);
+  - after a late `rm`, the `mv` failure message says the `.part` was kept, though it's gone (the run still stops
+    safely);
+  - a wrong file across two runs of the same file is possible in theory (the runbook can't reach it, and rc 255 retries
+    already had it).
+- **Left open by the fix wave:**
+  - `iro acceptance` reads a leftover timer's state from `systemctl list-units --plain` columns, which only fakes have
+    tested so far;
+  - `iro-robot/README.md`'s tar recipe would still pull in an `edgewatch.bundle` that step 4 left behind after a
+    failure (step 4 removes it when it succeeds);
+  - the I2 recipes are untested here: this laptop has no rsync, and Git Bash's `tar` is blocked.
+
+Not review findings, but limits the Task 5 implementer noted: the protected-folder check compares names and doesn't
+follow links on IRO; a REMOTE that is an existing folder is refused only at the rename; `sync -- FILE` is untested on
+Linux (if it fails, the copy stops before the rename and keeps the `.part`).
 
 ## On IRO (2026-11-30)
 

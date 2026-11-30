@@ -27,8 +27,9 @@ Where we left off (2026-11-29):
   - my words are in handoff/requests/2026-11-29-iro-bringup.md.
   install_pi.sh now uses ~/pi_prithiveen with a new venv there, refuses ~/pi, ~/pi2, ~/robot-venv and
   ~/esptool-venv, runs no sudo, and keeps the mics and the agent off unless asked.
-  python -m iro acceptance makes short runs with an 85 C guard, and iro_send.py copies the models resumably.
-  Tests: edgewatch 319 passed, 3 skipped; iro-autonomy 347 passed, 2 skipped.
+  python -m iro acceptance makes short runs with an 85 C guard, one at a time, and iro_send.py copies the models
+  resumably. A final whole-branch review and one fix wave followed (2026-11-30).
+  Tests: edgewatch 319 passed, 3 skipped; iro-autonomy 362 passed, 2 skipped.
 - On a new machine, make its own SSH key; the runbook's step 0 shows how I authorize it through Pi Connect.
 Before that (2026-11-27):
 - iro-companion's first work is done, reviewed and pushed:
