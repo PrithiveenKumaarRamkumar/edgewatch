@@ -7,6 +7,8 @@ they can be checked at a glance.
 
 - **Methods whose arguments the document gives are called as documented:**
   - Director.play(name, level, hold), Director.stop()
+  - Director.set_head_power(delta) gets a change, not a percent. The real code, checked by `iro doctor` on IRO
+    on 2026-11-30, adds it to `head_power`.
   - Eyes.show(name, level, hold, ms), Eyes.look(dir), Eyes.blink()
   - Head.turn(s, ms), Head.lift_to(%)
   - Wheels.drive(l, r, ms), Wheels.stop()
@@ -167,7 +169,15 @@ class PiBackend:
         self.director.nudge_rest(delta)
 
     def set_head_power(self, percent: int) -> None:
-        self.director.set_head_power(percent)
+        """iro asks for a head power, 30-180 % of normal. ~/pi's Director.set_head_power(delta) takes a change
+        instead: it adds it to Director.head_power and clamps to 30-180 % (teleop.py's n and m keys send -10 and
+        +10), as `iro doctor` showed on IRO on 2026-11-30. So send the difference. A Director without head_power
+        gets the percent, as the architecture document describes."""
+        current = getattr(self.director, "head_power", None)
+        if isinstance(current, (int, float)) and not isinstance(current, bool):
+            self.director.set_head_power(int(percent) - int(current))
+        else:
+            self.director.set_head_power(int(percent))
 
     def sound_busy(self) -> bool:
         busy = getattr(self.sound, "busy", False)

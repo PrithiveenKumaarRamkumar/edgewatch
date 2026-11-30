@@ -34,13 +34,17 @@ def is_video_file(src) -> bool:
 class OpenCVSource:
     """USB camera index, RTSP/HTTP URL or video file. file_fps: play a video file at this rate instead of its own
     (its frame times and, with realtime, its pacing), e.g. a 15-fps clip as a 30-fps camera. enforce_fps: a live
-    camera delivers at most `fps` frames a second even if the driver ignores the request (the rest are `capped`)."""
+    camera delivers at most `fps` frames a second even if the driver ignores the request (the rest are `capped`).
+    fourcc: the pixel format to ask a live camera for (e.g. "MJPG"), set before the size. IRO's Arducam OV9782 gives
+    640x480 only as MJPG; asked for 640x480 without a format, OpenCV gets 1280x720 YUYV at 10 fps (IRO, 2026-11-30)."""
 
     def __init__(self, source, width: int | None = None, height: int | None = None, fps: float | None = None,
                  realtime: bool = True, loop: bool = False, crop: list | tuple | None = None, drop_late: bool = True,
-                 file_fps: float | None = None, enforce_fps: bool = False):
+                 file_fps: float | None = None, enforce_fps: bool = False, fourcc: str | None = None):
         import cv2
 
+        if fourcc is not None and (not isinstance(fourcc, str) or len(fourcc) != 4):
+            raise ValueError(f"camera.fourcc must be four characters, such as MJPG (got {fourcc!r})")
         self._cv2 = cv2
         src = int(source) if isinstance(source, int) or str(source).isdigit() else str(Path(str(source)).expanduser()) \
             if not str(source).startswith(("rtsp:", "http:", "https:")) else str(source)
@@ -50,6 +54,8 @@ class OpenCVSource:
         if not self.cap.isOpened():
             raise RuntimeError(f"cannot open video source {source!r}")
         if not self.is_file:
+            if fourcc:  # before the size: V4L2 picks the size from the chosen format's own list
+                self.cap.set(cv2.CAP_PROP_FOURCC, cv2.VideoWriter_fourcc(*fourcc))
             if width:
                 self.cap.set(cv2.CAP_PROP_FRAME_WIDTH, width)
             if height:
@@ -204,4 +210,4 @@ def open_camera(cfg: dict, source=None, loop: bool = False):
             raise FileNotFoundError(f"demo video not found at {src} (set camera.demo_video)")
     return OpenCVSource(src, w, h, fps, realtime=cfg.get("realtime_files", True), loop=loop, crop=crop,
                         drop_late=cfg.get("drop_late_frames", True), file_fps=cfg.get("file_fps"),
-                        enforce_fps=bool(cfg.get("enforce_fps", False)))
+                        enforce_fps=bool(cfg.get("enforce_fps", False)), fourcc=cfg.get("fourcc"))

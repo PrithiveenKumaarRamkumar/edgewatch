@@ -243,6 +243,10 @@ before any `iro acceptance` run.
 
 Before anything runs edgewatch on IRO's camera, tell the user all that follows, since no other stop comes after this
 one:
+- **the head lift (step 10, first):** the camera sits on the head, which rests tucked inside the body's shell and
+  sees only the shell. So the head lift rises to 90 %, the rest height `teleop.py`'s Director uses
+  (`scenes.REST_HEIGHT`), through `~/pi_prithiveen`'s own head driver. The board homes it first (all the way down),
+  then raises it. At the end of the session it is tucked back in (step 12);
 - **the demo (step 10):** `iro-perception`, edgewatch's emotion profile `configs/iro_fer.yaml`, on the camera from step
   C. They watch it on the laptop's dashboard, through an SSH tunnel. About 3 to 5 minutes, under the temperature guard;
 - **a cool-down:** IRO rests until it reads below 70 °C;
@@ -252,6 +256,13 @@ one:
 Then wait for their word.
 
 ## 10. The demo: IRO's camera with the dashboard on the laptop (D15)
+
+First the head goes up, so the camera clears the shell. This is what `teleop.py`'s Director does when it starts. The
+board homes the lift, then raises it to 90 %, and the command returns at once while the slow actuator moves:
+
+```bash
+ssh iro 'cd ~/pi_prithiveen && .venv/bin/python -c "import sys; sys.path.insert(0, \".\"); from head.head import Head; print(Head().lift_to(90))"'
+```
 
 ```bash
 ssh -N -L 8765:127.0.0.1:8765 iro          # in the background: it carries IRO's dashboard to the laptop
@@ -339,6 +350,7 @@ D="handoff/bench/iro-bringup-2026-11-30"     # dated by the day the runs ran
 mkdir -p "$D"
 scp -r "iro:pi_prithiveen/runs/*" "$D/"       # then remove any frames or personal data before committing
 ssh iro 'systemctl --user stop iro-body iro-perception; systemctl --user is-active iro-body iro-perception || true'
+ssh iro 'cd ~/pi_prithiveen && .venv/bin/python -c "import sys; sys.path.insert(0, \".\"); from head.head import Head; print(Head().lift_home())"'   # tuck the head back in, as IRO rests by default
 ```
 
 `$D` exists before the copy, and the copy names the contents of `runs/`, not the folder. So each run's folder lands

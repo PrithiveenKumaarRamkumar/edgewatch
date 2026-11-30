@@ -304,6 +304,7 @@ class EmotionPipeline:
                              "timeline_s": self.timeline_s, "score_threshold": self.ecfg.get("score_threshold"),
                              "min_face_px": self.min_face_px, "opencv_threads": self.ecfg.get("opencv_threads", "auto"),
                              "camera_fps": (self.settings.pipeline.get("camera") or {}).get("fps"),
+                             "camera_fourcc": (self.settings.pipeline.get("camera") or {}).get("fourcc"),
                              "enforce_fps": bool((self.settings.pipeline.get("camera") or {}).get("enforce_fps", False))}}
 
     def status(self) -> dict:

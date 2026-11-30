@@ -37,6 +37,29 @@ def test_builds_the_director_and_reuses_its_drivers(fake_pi):
     assert not be.sound_busy()
 
 
+def test_head_power_sends_the_change_the_real_director_expects(fake_pi):
+    """On IRO, ~/pi's Director.set_head_power(delta) adds delta to head_power and clamps it to 30-180 %
+    (`iro doctor`, 2026-11-30). iro asks for an absolute power, so the backend sends the difference."""
+    from iro.backend.pi import PiBackend
+
+    class RealDirector:  # what ~/pi's scenes.Director does
+        def __init__(self):
+            self.head_power, self.deltas = 100, []
+
+        def set_head_power(self, delta):
+            self.deltas.append(delta)
+            self.head_power = max(30, min(180, self.head_power + delta))
+            return self.head_power
+
+    be = PiBackend(make_cfg(**{"backend.kind": "pi", "backend.pi_dir": str(fake_pi)}))
+    be.director = RealDirector()
+    be.set_head_power(110)
+    be.set_head_power(90)
+    be.set_head_power(30)
+    assert be.director.deltas == [10, -20, -60]
+    assert be.director.head_power == 30
+
+
 def test_ears_and_the_feeling_bank(fake_pi):
     from iro.backend.pi import PiBackend
 

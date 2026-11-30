@@ -236,6 +236,56 @@ Filled in as the runbook (`handoff/iro-bringup-runbook.md`) runs. Times are IRO'
   - IRO has no git-lfs;
   - the laptop has the push remote `iro`.
 
+- **Step 5, the models:**
+  - all 9 were sent and sha256-checked: about 805 MB in 9 min 4 s, roughly 1.5 MB/s over the hotspot;
+  - `git status` stayed clean, and every model kept its `S` mark on IRO's git 2.47.3;
+  - a test push (`2b4a37b`) updated the checkout in place, and Laya's sha256 still matched.
+- **Step 6, the installer:**
+  - rc 0, in 23.5 min (20:29-20:52 UTC). pip retried several hotspot drops itself (piwheels timeouts, SSL EOF);
+  - the wheels on IRO are numpy 2.5.4, onnxruntime 1.31.1, OpenCV 5.0.0 (the 5.0.0.93 wheel) and tokenizers 0.23.3;
+  - `emotion verify` passed (YuNet, FER-Plus), and Laya's files were good;
+  - `iro.env` names the Arducam's by-id path and `configs/iro_fer.yaml`;
+  - the two units are disabled at boot and inactive;
+  - the agent and Ollama were skipped.
+- **Step 7, `iro doctor`:**
+  - every driver in `~/pi_prithiveen` was found;
+  - Laya int8 took 900-902 ms per decision on 2 threads;
+  - one FAIL, expected: edgewatch wasn't running;
+  - the warnings were expected, plus `mic.listener` failing to import `emotion_bank` (see below);
+  - 63.7 °C after the Laya timing.
+- **Step 8, step C, the camera** (Arducam OV9782, uvcvideo):
+  - MJPG offers 1280x800, 1280x720 and 800x600 at 15-120 fps, and 640x480 and 320x240 at 30-120 fps only;
+  - YUYV offers only 1280x800 and 1280x720, at 10 fps;
+  - asked for 640x480 with no format, OpenCV got 1280x720 YUYV at 10 fps (10.8 delivered);
+  - asked for MJPG first, it got 640x480 MJPG with the driver at 30 fps (31.8-32.0 delivered);
+  - IRO read 53-54 °C.
+- **Read in full on the user's prompt:** `teleop.py` and `companion.py`. They agree with iro on how the parts and the
+  Director are built, on the head going to `REST_HEIGHT` 90 %, on the held scenes, the levels, and `director.stop()`
+  stopping the motors. Four differences were left for later:
+  - `companion.py` puts `mic/` on `sys.path`, and iro doesn't, so `mic.listener` can't import. It only matters once
+    the mics are on, which needs the user's OK;
+  - teleop starts in the held `idle` scene, and iro doesn't;
+  - iro's shutdown skips `player.close()`;
+  - iro's head trim is 120 ms at `head_speed`, against teleop's 60 ms at the Director's turn speed.
+
 20. **Ruling** (step 1): the runbook's `sed` turned `ssh-keyscan`'s comment line (`# iro.local:22 SSH-2.0-…`) into a
     malformed `known_hosts` line. Claude removed that line. The runbook now filters comments out (`grep -v '^#'`)
     before the `sed`. **Why:** a clean `known_hosts`, so ssh never warns. **Cost if wrong:** none.
+21. **Ruling** (step 7, D19's gate): `~/pi`'s `Director.set_head_power(delta)` takes a change, but iro sent an absolute
+    percent, so one press of `m` would have taken the head to 180 %. `pi.py` now sends the difference from
+    `head_power`, with a test that models the real Director. **Why:** D19 says to fix `pi.py` first. **Cost if
+    wrong:** none; only teleop's n and m keys reach it.
+22. **Ruling (D22, step C's answer):** `camera.fourcc: MJPG` in the IRO profiles. With it, OpenCV sets the format
+    before the size, for live cameras only. The options:
+    - **a. MJPG at 640x480, 30 fps, capped to 15 (recommended).** It is the size every benchmark number was measured at.
+    - **b. YUYV at 1280x720.** Only 10 fps, on frames twice the size.
+    - **c. 800x600 MJPG at its native 15 fps.** Not the measured size.
+    - **d. 320x240.** Too small for faces at a distance.
+
+    **Cost if wrong:** MJPG adds a JPEG decode step, and in low light the exposure is limited to about 33 ms.
+23. **Ruling (D23, the user's note):** the camera sits on the head, which rests tucked inside the shell and sees only
+    the shell. So before the demo the head is lifted to 90 %, the `REST_HEIGHT` that `teleop.py`'s Director uses,
+    with `~/pi_prithiveen`'s own head driver. It is tucked back in at the end. Step D's `iro-body` keeps it at 90 %
+    between scenes, and when it starts, its Director re-homes the head (down, then up) within the 20 s warm-up. The
+    options were (a) this, (b) running the demo with `iro-body`, which would make it step D, or (c) a lift option in
+    `iro acceptance`, which is more code than one command. **Cost if wrong:** a few seconds of head motion.

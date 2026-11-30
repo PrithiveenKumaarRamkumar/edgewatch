@@ -26,6 +26,7 @@ class FakeCapture:
 
     def set(self, prop, value):
         self.sets[prop] = value
+        self.order = getattr(self, "order", []) + [prop]
         return True
 
     def get(self, prop):
@@ -90,6 +91,36 @@ def test_the_installers_camera_path_is_opened_as_a_live_camera(live, tmp_path):
     src = open_camera({"width": 640, "height": 480, "fps": 15, "enforce_fps": True}, str(device))
     assert not src.is_file
     assert cap.sets == {cv2.CAP_PROP_FRAME_WIDTH: 640, cv2.CAP_PROP_FRAME_HEIGHT: 480, cv2.CAP_PROP_FPS: 15}
+
+
+def test_a_live_camera_gets_its_format_before_its_size(live, tmp_path):
+    """IRO's Arducam OV9782 gives 640x480 only as MJPG; without the format OpenCV got 1280x720 YUYV at 10 fps
+    (IRO, 2026-11-30). The format must be set first, since V4L2 picks the size from that format's list."""
+    make, _, monkeypatch = live
+    device = tmp_path / "usb-Arducam_OV9782_USB_Camera-video-index0"
+    device.mkdir()
+    cap = FakeCapture(Clock())
+    monkeypatch.setattr(cv2, "VideoCapture", lambda s: cap)
+    open_camera({"width": 640, "height": 480, "fps": 15, "enforce_fps": True, "fourcc": "MJPG"}, str(device))
+    assert cap.order[0] == cv2.CAP_PROP_FOURCC
+    assert cap.sets[cv2.CAP_PROP_FOURCC] == cv2.VideoWriter_fourcc(*"MJPG")
+    assert cap.order[1:] == [cv2.CAP_PROP_FRAME_WIDTH, cv2.CAP_PROP_FRAME_HEIGHT, cv2.CAP_PROP_FPS]
+
+
+def test_a_video_file_ignores_the_format(tmp_path, monkeypatch):
+    clip = tmp_path / "clip.mp4"
+    clip.write_bytes(b"x")
+    cap = FakeCapture(Clock())
+    monkeypatch.setattr(cv2, "VideoCapture", lambda s: cap)
+    OpenCVSource(str(clip), 640, 480, 15, fourcc="MJPG")
+    assert cv2.CAP_PROP_FOURCC not in cap.sets
+
+
+@pytest.mark.parametrize("bad", ["MJPEG", "MJ", 1196444237])
+def test_a_format_that_isnt_four_characters_is_refused(bad, live):
+    make, _, _ = live
+    with pytest.raises(ValueError, match="four characters"):
+        make(0, fourcc=bad)
 
 
 def test_the_cap_keeps_every_other_frame_of_a_camera_that_ignores_15_fps(live):

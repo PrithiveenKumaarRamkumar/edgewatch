@@ -14,6 +14,8 @@ camera:
   height: 480
   fps: 15
   enforce_fps: true                  # cap a live camera at fps; it may deliver more and cost CPU
+  fourcc: MJPG                       # IRO's Arducam OV9782 gives 640x480 only as MJPG (30 fps and up), which the cap
+                                     # takes to 15. Without it OpenCV gets 1280x720 YUYV at 10 fps (IRO, 2026-11-30)
 
 emotion:
   detector: yunet
