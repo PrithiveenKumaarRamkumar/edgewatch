@@ -90,6 +90,8 @@ user's key paste to the results, with the one stop at step 9 ("6.a": all of it).
 |---|---|---|---|---|---|---|---|
 | Demo, edgewatch alone, 180 s | PASS | 15.00 | 0.080 s | 0.62 s | 0 | 72.7 °C | 48% |
 | Step D, with the body and Laya, 120 s | PASS | 15.00 | 0.101 s | 0.66 s | 0 | 80.4 °C (soft limit reached) | 51% edgewatch, 15% body |
+| Demo, second run, 180 s | PASS | 15.00 | 0.081 s | 0.62 s | 0 | 74.3 °C | 48% |
+| Step D, second run, 120 s | PASS | 15.00 | 0.087 s | 0.63 s | 0 | 83.2 °C (soft limit reached) | 52% edgewatch, 15% body |
 
 - Laya on IRO takes about 0.9 s per decision. In step D it was mostly unsure (25-43 %), so the reflex table chose most
   scenes: `hello` four times, `surprised` once.

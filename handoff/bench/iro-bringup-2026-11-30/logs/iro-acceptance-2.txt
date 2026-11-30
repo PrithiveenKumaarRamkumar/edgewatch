@@ -1,0 +1,4 @@
+start 22:12:54 UTC
+acceptance: Result: PASS (return code 0), 120 s scored; report in runs/acceptance-2
+acceptance rc=0
+end 22:15:24 UTC

@@ -335,3 +335,13 @@ Filled in as the runbook (`handoff/iro-bringup-runbook.md`) runs. Times are IRO'
     command returns at once, but the actuator is slow, and `esp_link` resets the boards when it opens their ports.
     **Cost if wrong:** 15 s per move.
 
+**The second runs (2026-11-30, the user's request):** the demo PASSED (15.00 fps, p95 0.081 s, 74.3 °C), and so did step
+D (15.00 fps, p95 0.087 s, 83.2 °C, Laya played `comfort` for an angry face). The head was lifted before them and tucked
+in after them. Both units are inactive, and no timers are left. See `bench/iro-bringup-2026-11-30/README.md`.
+
+27. **Ruling:** stopping the first run's background tunnel task ended its shell but left `ssh` itself running (pid
+    16888), still forwarding port 8765. The second run's new tunnel therefore couldn't bind, and the demo used the old
+    one instead. After the runs, Claude stopped that `ssh` process by its pid, since Claude had started it, and
+    checked that port 8765 was free. **Why:** a tunnel left over can't harm IRO, but it holds the port and a
+    connection open. **Cost if wrong:** none. Next time, stop a tunnel by its `ssh` process, not by its task.
+

@@ -82,6 +82,34 @@ When it started, its Director re-homed the head (down, then up to 90 %) within t
   - someone watching with a neutral face, three times: IRO waited. Laya was unsure ("listen" at 25-28 %);
   - the person left: IRO waited. Laya was unsure ("bye" at 43 %).
 
+## The second runs, on the user's request (`demo-perception-2/`, `acceptance-2/`)
+
+The user asked for the demo and step D again. They ran the same way, with new report folders, after the head was
+lifted again. Two conditions differed from the first runs:
+- the board's `0x80000` "soft limit has occurred" flag was already set from the first step D. So the live soft-limit
+  bit (`0x8`) was read from each run's `sensors.jsonl` rather than from "new during the run";
+- the laptop's dashboard went through the first run's tunnel, which was still open (rulings, 27).
+
+| Run | Result | fps | Frame age p50 / p95 / max | Person age max | Lost | Temperature max (mean) | CPU of a core |
+|---|---|---|---|---|---|---|---|
+| Demo 2, 22:09-22:12 UTC, 180 s | PASS | 15.00 | 0.049 / 0.081 / 0.117 s | 0.62 s | 0 | 74.3 °C (68.8); soft limit active in 0 of 164 readings | 48% |
+| Step D 2, 22:12-22:15 UTC, 120 s | PASS | 15.00 | 0.049 / 0.087 / 0.096 s | 0.63 s | 0 | 83.2 °C (75.9); soft limit active in 1 of 113 readings | 52% edgewatch, 15% body |
+
+- **Demo 2:** one person stayed in view (`edgewatch-runs/20261130-170912-emotion/`). There were 194 emotion readings,
+  189 neutral and 5 angry, and 5 emotion changes.
+- **Step D 2:**
+  - 5 faces arrived, across 5 face tracks (`edgewatch-runs/20261130-171255-emotion/`);
+  - 134 readings: 121 neutral, 7 surprise and 4 angry;
+  - Laya was ready after 13.5 s;
+  - the body peaked at 1,095 MB.
+- **Laya, in step D 2** (`decisions-step-d-2.jsonl`, 9 decisions), was unsure each time, so the reflex table chose:
+  - someone arrived, four times: `hello` ("happy" at 35-37 %);
+  - someone watching, three times: it waited ("ooh" or "listen", 24-31 %);
+  - the person left: it waited (Laya's top answer was "nothing", 45 %, shown rounded);
+  - **an angry face: `comfort`**. Laya's top answer was `comfort` at 34 %, and the table maps angry to `comfort` too.
+- **Step D 2 ran 2.8 °C hotter than step D 1:** it started at 67.5 °C, against 61.7 °C. It came within 2 °C of the
+  85 °C guard in 2 minutes.
+
 ## What these runs show, and what they don't
 
 - **On IRO's own hardware, with its own camera, the agreed vision settings meet every proposed criterion.** That is
@@ -89,7 +117,7 @@ When it started, its Director re-homed the head (down, then up to 90 %) within t
 - **The camera needed MJPG.** At 640x480 it offers no other format, and without MJPG OpenCV fell back to 1280x720
   YUYV at 10 fps. The profile now asks for MJPG, and every report records the mode the camera actually gave.
 - **Without a cooler, IRO reached the soft temperature limit within 2 minutes** of edgewatch, the body and Laya
-  together. The 30-minute acceptance run waits for the cooler, as planned.
+  together, in both step D runs. The second peaked at 83.2 °C. The 30-minute acceptance run waits for the cooler, as planned.
 - **Laya, zero-shot, was rarely confident** (25-43 % against a 45 % threshold), so the reflex table chose most scenes.
   This is the known limit (`CLAUDE.md`, and the decider's design). Better situations or a fine-tuned Laya would change
   it.

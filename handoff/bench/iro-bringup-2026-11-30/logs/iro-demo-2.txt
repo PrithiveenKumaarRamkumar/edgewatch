@@ -1,0 +1,4 @@
+start 22:09:12 UTC
+acceptance: Result: PASS (return code 0), 180 s scored; report in runs/demo-perception-2
+acceptance rc=0
+end 22:12:34 UTC

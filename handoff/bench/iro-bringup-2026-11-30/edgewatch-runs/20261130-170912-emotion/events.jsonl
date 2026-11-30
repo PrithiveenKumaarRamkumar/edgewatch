@@ -1,0 +1,6 @@
+{"type": "face_entered", "t": 0.53, "face": 1, "text": "face #1 in view", "details": {"box": [260, 0, 113, 133]}}
+{"type": "emotion_change", "t": 0.88, "face": 1, "text": "#1 start -> neutral (84%)", "details": {"from": null, "to": "neutral", "confidence": 0.841, "since_t": 0.0}}
+{"type": "emotion_change", "t": 79.6, "face": 1, "text": "#1 neutral -> angry (78%)", "details": {"from": "neutral", "to": "angry", "confidence": 0.775, "since_t": 78.72}}
+{"type": "emotion_change", "t": 83.14, "face": 1, "text": "#1 angry -> neutral (90%)", "details": {"from": "angry", "to": "neutral", "confidence": 0.903, "since_t": 82.26}}
+{"type": "emotion_change", "t": 110.67, "face": 1, "text": "#1 neutral -> angry (68%)", "details": {"from": "neutral", "to": "angry", "confidence": 0.679, "since_t": 109.79}}
+{"type": "emotion_change", "t": 112.27, "face": 1, "text": "#1 angry -> neutral (74%)", "details": {"from": "angry", "to": "neutral", "confidence": 0.744, "since_t": 111.39}}

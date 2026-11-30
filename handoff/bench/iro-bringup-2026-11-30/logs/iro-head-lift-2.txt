@@ -1,0 +1,7 @@
+Body board: connected on /dev/ttyUSB1
+[body] OK LIFT:POS:90
+[-> body] LIFT:POS:90
+lift_to(90) sent: True
+done waiting
+rc=0
+temp=54.9'C

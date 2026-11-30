@@ -1,0 +1,9 @@
+inactive
+inactive
+Body board: connected on /dev/ttyUSB1
+[body] OK LIFT:HOME
+[-> body] LIFT:HOME
+lift_home() sent: True
+done waiting
+rc=0
+temp=64.8'C
