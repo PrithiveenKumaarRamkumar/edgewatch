@@ -177,42 +177,75 @@ With Laya installed in edgewatch (`python -m edgewatch --config configs/local.ya
 ## Install on IRO (Raspberry Pi 5)
 
 **What it expects:**
-- `~/pi` with `~/robot-venv`, as installed on 2026-11-02;
-- `~/edgewatch` on branch `iro-companion`, with this folder inside it at
-  `~/edgewatch/iro-autonomy` (both emotion models, and Laya);
-- ZeroClaw: its `install.sh`, or `cargo build --release` from your clone at `~/zeroclaw/zeroclaw`;
-- [Ollama](https://ollama.com/download/linux).
+- `~/pi_prithiveen`, the development copy of `~/pi`, with the robot code in it;
+- `~/pi_prithiveen/edgewatch`, the edgewatch checkout on branch `iro-companion`, with this folder inside it at
+  `~/pi_prithiveen/edgewatch/iro-autonomy` (both emotion models);
+- only with `IRO_AGENT=1`: ZeroClaw (its `install.sh`, or `cargo build --release` from your clone at
+  `~/zeroclaw/zeroclaw`) and [Ollama](https://ollama.com/download/linux).
 
 8 GB of RAM is advisable: Laya int8 takes about 0.8 GB, and a 3B agent model about 2.5 GB, next to
-edgewatch and Vosk. With the decider choosing scenes, the agent is optional (`iro-agent`).
+edgewatch and Vosk. With the decider choosing scenes, the agent is optional.
 
 ```bash
-cd ~/edgewatch/iro-autonomy && ./scripts/install_pi.sh   # IRO_EMOTION=deepface for deepface; IRO_MODEL=qwen3:1.7b for a smaller agent model
+cd ~/pi_prithiveen/edgewatch/iro-autonomy && ./scripts/install_pi.sh
 ```
 
+**The defaults:**
+- `PI_DIR=~/pi_prithiveen`
+- `ROBOT_VENV=$PI_DIR/.venv`
+- `EDGEWATCH`: the checkout the script sits in, else `$PI_DIR/edgewatch`
+- `IRO_EMOTION=fer` (`deepface` for the other model) and `IRO_MODEL=qwen2.5:3b` (the agent's model)
+
+**Opt-ins**, all off unless set to `1`:
+- `IRO_MICS=1`: the body unit opens IRO's microphones (`--set speech.enabled=true`). Without it,
+  `iro.toml` has `speech.enabled = false`.
+- `IRO_AGENT=1`: sets up ZeroClaw and Ollama (steps 5 and 6), installs `iro-agent.service`, and leaves
+  `--no-agent` off the body unit. Without it each step prints one line saying it was skipped.
+- `IRO_LAYA_INSTALL=1`: runs `laya install` (about 2.4 GB of downloads and files, minutes of full load).
+
+**Rules it keeps:**
+- It never runs `sudo`. If `python3 -m venv` fails, it stops and prints `sudo apt install python3-venv` for
+  you to run.
+- It refuses `PI_DIR`, `ROBOT_VENV` or `EDGEWATCH` set to `~/pi`, `~/pi2`, `~/robot-venv` or `~/esptool-venv`,
+  or to anything inside them, before it changes anything. Paths are compared by folder, so `~/pi_prithiveen`
+  passes. There is no override.
+- It only reads `~/robot-venv` (`pip freeze`) and writes nothing there.
+
 **What it sets up** (it never overwrites an existing secret or config, and starts nothing):
-- installs `iro` into `~/robot-venv`;
+- creates `~/pi_prithiveen/.venv` with `--system-site-packages`, like `~/robot-venv`; installs the packages
+  `~/robot-venv` added itself, then `iro`;
 - refuses an `iro.env` that still names a laptop profile (`configs/emotion_fer.yaml`, `configs/emotion.yaml`)
   or anything but the two IRO profiles, and prints the line to use instead, before it changes anything;
-- sets up edgewatch's venv with the OpenCV (`opencv-python-headless==5.0.0.93`), ONNX Runtime (`1.31.1`) and
-  NumPy (`2.5.4`) versions measured on IRO, no MediaPipe and no apt OpenCV;
+- sets up edgewatch's venv, without system packages, with the OpenCV (`opencv-python-headless==5.0.0.93`),
+  ONNX Runtime (`1.31.1`) and NumPy (`2.5.4`) versions measured on IRO, no MediaPipe and no apt OpenCV;
 - stops when a face model (YuNet, and FER-Plus or deepface's) is missing or is a Git LFS pointer; copy
   `models/emotion/ferplus_pd.onnx` from the laptop, since converting it needs TensorFlow. A missing
   `models/yolo/yolov8n_320.onnx` only warns. Then `emotion verify` loads both face models once;
-- converts Laya to ONNX for the decider (`laya install`, about 2.4 GB of downloads and files);
+- checks Laya's four files in `models/laya/en` (`model_int8.onnx`, `tokenizer.json`, `tokenizer_config.json`,
+  `rl_agent_config.json`). Copy them from the laptop. If any is missing, empty or a Git LFS pointer, it warns
+  and the decider stays off, so the reflex table picks scenes
+  (`handoff/iro-bringup-runbook.md`);
 - writes a random webhook secret to `~/.config/iro/webhook_secret`;
 - picks the camera from `/dev/v4l/by-id` and records the emotion model, both in `~/.config/iro/iro.env`;
-- renders `configs/zeroclaw.toml` into `~/.config/iro/zeroclaw/config.toml`, a config dir of its own,
-  so an existing `~/.zeroclaw` is untouched;
-- links the persona files into the agent's workspace;
-- pulls the model;
-- installs three systemd user units.
+- with `IRO_AGENT=1`: renders `configs/zeroclaw.toml` into `~/.config/iro/zeroclaw/config.toml`, a config dir
+  of its own, so an existing `~/.zeroclaw` is untouched; links the persona files into the agent's workspace;
+  pulls the model;
+- installs two systemd user units (three with `IRO_AGENT=1`). The body unit passes `backend.pi_dir` and
+  `decider.edgewatch_dir`, so a unit never imports `~/pi`.
+
+**To uninstall** (the installer prints this too; nothing else was changed):
+1. `systemctl --user stop iro-perception iro-body iro-agent`
+2. `rm -f ~/.config/systemd/user/iro-*.service`
+3. `systemctl --user daemon-reload`
+4. `rm -rf ~/.config/iro ~/.local/share/iro`
+5. `rm -rf ~/pi_prithiveen/.venv ~/pi_prithiveen/edgewatch/.venv`
+6. the checkout, if you don't want it: `rm -rf ~/pi_prithiveen/edgewatch`
 
 **Then:**
 1. Stop `teleop.py`, `companion.py` and `camera/live_view.py`. Only one program may own the boards
    and the camera.
-2. Start: `systemctl --user start iro-perception iro-body iro-agent`
-3. Check: `~/robot-venv/bin/python -m iro doctor`. Read its `~/pi` section carefully on the first
+2. Start: `systemctl --user start iro-perception iro-body` (add `iro-agent` with `IRO_AGENT=1`)
+3. Check: `~/pi_prithiveen/.venv/bin/python -m iro doctor`. Read its `~/pi` section carefully on the first
    run (see "Verified, and not yet" below).
 4. Calibrate: stand off to one side and watch edgewatch's dashboard (`http://127.0.0.1:8765/` over
    an SSH tunnel).
@@ -222,17 +255,19 @@ cd ~/edgewatch/iro-autonomy && ./scripts/install_pi.sh   # IRO_EMOTION=deepface 
    - **Voice direction** (optional, `[sound_direction]`):
      1. Measure the distance between the two mic holes and set `mic_spacing_m`.
      2. Set up the shared mic device from `configs/asound.conf.example` as `~/.asoundrc`. Otherwise
-        set `speech.enabled = false`, since IRO doesn't converse.
+        keep `speech.enabled = false` (the default), since IRO doesn't converse.
      3. Run `python -m iro hear-where` and speak from IRO's left, then its right. Left should read
         negative; if it doesn't, set `swap_channels = true`.
      4. Time a head turn at the normal speed and set `head_deg_per_s`.
      5. Set `enabled = true` and restart `iro-body`.
-5. Drive by hand at any time: `~/robot-venv/bin/python -m iro teleop`.
+5. Drive by hand at any time: `~/pi_prithiveen/.venv/bin/python -m iro teleop`.
+   The dashboard, from the laptop: `ssh -N -L 8765:127.0.0.1:8765 iro`. A short run with a report:
+   `python -m iro acceptance --seconds 120`.
 6. Optional:
-   - no LLM agent, only the decider and reflexes: `systemctl --user stop iro-agent`;
+   - no LLM agent, only the decider and reflexes: leave out `IRO_AGENT=1` (or `systemctl --user stop iro-agent`);
    - switch the emotion model: edit `IRO_EMOTION_CONFIG` in `~/.config/iro/iro.env`, then
      `systemctl --user restart iro-perception`.
-7. At boot: `systemctl --user enable iro-perception iro-body iro-agent && sudo loginctl enable-linger $USER`
+7. At boot: `systemctl --user enable iro-perception iro-body && sudo loginctl enable-linger $USER` (you run the `sudo` yourself)
 
 **Logs:**
 - `journalctl --user -fu iro-body`: reflexes, the decider's choices, what was heard, the agent's replies

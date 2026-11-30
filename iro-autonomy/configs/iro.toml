@@ -3,8 +3,8 @@
 # agent what matters, and arbitrates: teleop > agent > decider > reflex, with stop always allowed.
 
 [backend]
-kind = "pi"                      # pi: Vaidehi's ~/pi drivers and Director; sim: print only (laptop)
-pi_dir = "~/pi"
+kind = "pi"                      # pi: the robot drivers and Director; sim: print only (laptop)
+pi_dir = "~/pi_prithiveen"       # the development copy of ~/pi; never ~/pi itself (importing from it writes __pycache__ there)
 head_speed = 55                  # scenes.py HEAD_SPEED (about PWM 199)
 
 [control]                        # used by the MCP server, the teleop client and ZeroClaw's replies
@@ -65,7 +65,7 @@ neutral = ""
 
 [decider]                        # Laya picks the scene from a short menu per situation (src/iro/decider.py)
 enabled = true                   # if Laya cannot start, the reflex table above picks scenes, as before
-edgewatch_dir = "~/edgewatch"    # its .venv runs Laya (laya_worker.py); its models/laya/en holds the model. Relative: from where iro starts
+edgewatch_dir = "~/pi_prithiveen/edgewatch"   # its .venv runs Laya (laya_worker.py); its models/laya/en holds the model. Relative: from where iro starts
 python = ""                      # default: <edgewatch_dir>/.venv/bin/python. Relative: under edgewatch_dir; a bare name (python3): on PATH
 model_dir = ""                   # default: <edgewatch_dir>/models/laya/en. Relative: under edgewatch_dir
 precision = "int8"               # int8 (0.78 GB) or fp32 (1.58 GB, slower)
@@ -129,7 +129,7 @@ only_without_face = true         # don't turn away from someone already in view
 turn_cooldown_s = 4
 
 [speech]                         # ~/pi's Listener (Vosk) and emotion_bank, as companion.py used them
-enabled = true
+enabled = false                  # opens IRO's mics through ~/pi's Listener: only with the user's OK (install with IRO_MICS=1)
 ack = true                       # react at once: the feeling's scene, else a blink and a boop
 wake_phrases = ["wake up", "hello iro", "hey iro", "hi iro", "good morning"]
 

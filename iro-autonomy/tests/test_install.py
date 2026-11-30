@@ -124,16 +124,22 @@ def stand_in(path: Path, script: str = 'echo "   stand-in: $*"') -> None:
     path.chmod(0o755)
 
 
-def run_installer(tmp_path, env_line, emotion=None, **stand_ins):
+def run_installer(tmp_path, env_line, emotion=None, allow=(), succeed=(), files=None, extra_env=None, **stand_ins):
     """install_pi.sh in a throwaway HOME. ROBOT_VENV, EDGEWATCH, PI_DIR, IRO_WORKSPACE and IRO_MODEL name folders under
     tmp_path that don't exist, whatever the caller exported, and the system commands it may call are trapped, so no
-    run can reach a real install. IRO_EMOTION is `emotion`, or unset. stand_ins: folders a test built under tmp_path."""
+    run can reach a real install. IRO_EMOTION is `emotion`, or unset.
+    allow: trapped commands this run may call (they fail); succeed: ones it may call and that succeed; files: paths
+    under the home to create, with their text. extra_env: more variables, such as IRO_AGENT=1.
+    stand_ins: folders a test built under tmp_path."""
     home = tmp_path / "home"
     (home / ".config" / "iro").mkdir(parents=True)
     (home / ".config" / "iro" / "iro.env").write_text(env_line, newline="\n")
     trapped = tmp_path / "trapped.log"
     for name in TRAPPED:
-        stand_in(tmp_path / "trap" / name, f'echo "{name} $*" >> "{trapped.as_posix()}"\nexit 1')
+        stand_in(tmp_path / "trap" / name, f'echo "{name} $*" >> "{trapped.as_posix()}"\nexit {0 if name in succeed else 1}')
+    for rel, text in (files or {}).items():
+        (home / rel).parent.mkdir(parents=True, exist_ok=True)
+        (home / rel).write_text(text, newline="\n")
     env = {k: v for k, v in os.environ.items() if k != "IRO_EMOTION"}
     env.update({k: (tmp_path / "absent" / name).as_posix() for k, name in INSTALL_PATHS.items()})
     for k, path in stand_ins.items():
@@ -141,12 +147,15 @@ def run_installer(tmp_path, env_line, emotion=None, **stand_ins):
         env[k] = Path(path).as_posix()
     if emotion is not None:
         env["IRO_EMOTION"] = emotion
+    env.update(extra_env or {})
     env["HOME"] = home.as_posix()                       # the installer only ever sees this throwaway home
     env["PATH"] = str(tmp_path / "trap") + os.pathsep + env["PATH"]
     env.setdefault("USER", "iro")                       # its group check names $USER, under set -u
     r = subprocess.run([BASH, INSTALL.as_posix()], capture_output=True, text=True, env=env)
     assert not (tmp_path / "absent").exists()
-    assert not trapped.exists(), f"the installer called {trapped.read_text()}"
+    if trapped.exists():
+        called = {line.split()[0] for line in trapped.read_text().splitlines()}
+        assert called <= set(allow) | set(succeed), f"the installer called {trapped.read_text()}"
     return r
 
 
@@ -179,19 +188,19 @@ def test_a_conflicting_iro_emotion_stops_the_installer_before_its_first_step(tmp
     assert r.returncode == 1 and "IRO_EMOTION=fer" in r.stdout and "== 1/7" not in r.stdout
 
 
-def test_a_valid_iro_env_lets_the_installer_reach_its_checks(tmp_path):
-    r = run_installer(tmp_path, "IRO_EMOTION_CONFIG=configs/iro_deepface.yaml\n")
-    assert "== 1/7" in r.stdout and "robot-venv" in r.stdout and r.returncode == 1   # ROBOT_VENV names no folder
-    assert "== 2/7" not in r.stdout
+def test_a_valid_iro_env_lets_the_installer_reach_its_steps(tmp_path):
+    r = run_installer(tmp_path, "IRO_EMOTION_CONFIG=configs/iro_deepface.yaml\n", allow=("python3",))
+    assert "== 1/7" in r.stdout and "== 2/7" in r.stdout and "== 3/7" not in r.stdout
+    assert r.returncode == 1 and "python3 -m venv failed: install python3-venv yourself" in r.stdout
 
 
 def test_the_installer_never_sees_the_callers_install_paths(tmp_path, monkeypatch):
     for k in INSTALL_PATHS:                             # as a shell on IRO might export them
         monkeypatch.setenv(k, (tmp_path / "exported" / k.lower()).as_posix())
     monkeypatch.setenv("IRO_EMOTION", "deepface")       # it would conflict with this iro.env
-    r = run_installer(tmp_path, "IRO_EMOTION_CONFIG=configs/iro_fer.yaml\n")
+    r = run_installer(tmp_path, "IRO_EMOTION_CONFIG=configs/iro_fer.yaml\n", allow=("python3",))
     assert "== 1/7" in r.stdout and "exported" not in r.stdout
-    assert f"no {(tmp_path / 'absent' / 'robot-venv').as_posix()}:" in r.stdout
+    assert f"2/7 iro into {(tmp_path / 'absent' / 'robot-venv').as_posix()}" in r.stdout
 
 
 def test_a_missing_profile_stops_the_installer_with_a_message(tmp_path):
@@ -208,7 +217,122 @@ def test_a_failed_emotion_verify_says_what_to_do(tmp_path):
 
 def test_the_closing_help_runs_the_doctor_on_the_edgewatch_it_installed():
     help_text = re.search(r"^cat <<EOF\n.*?^EOF$", INSTALL.read_text(encoding="utf-8"), re.S | re.M).group(0)
-    env = {**os.environ, "ROBOT_VENV": "/home/iro/robot-venv", "EDGEWATCH": "/home/iro/edgewatch", "USER": "iro"}
+    env = {**os.environ, "ROBOT_VENV": "/home/iro/robot-venv", "EDGEWATCH": "/home/iro/edgewatch", "USER": "iro",
+           "IRO_AGENT": "", "IRO_MICS": ""}
     r = subprocess.run([BASH, "-c", help_text], capture_output=True, text=True, env=env)
-    assert ("3. Check:   /home/iro/robot-venv/bin/python -m iro --set 'decider.edgewatch_dir=\"/home/iro/edgewatch\"' "
+    assert ("Check:   /home/iro/robot-venv/bin/python -m iro --set 'decider.edgewatch_dir=\"/home/iro/edgewatch\"' "
             "doctor") in r.stdout
+
+
+def home_check(home, fn, *args):
+    return subprocess.run([BASH, "-c", f'source "{CHECKS.as_posix()}"; {fn} "$@"', "check", *args],
+                          capture_output=True, text=True, env={**os.environ, "HOME": home})
+
+
+@pytest.mark.parametrize("path,code", [
+    ("/home/u/pi", 1), ("/home/u/pi/", 1), ("/home/u/pi/x", 1), ("/home/u/./pi", 1), ("/home/u/pi2/x", 1),
+    ("/home/u/robot-venv", 1), ("/home/u/esptool-venv/bin", 1), ("/home/u/x/../pi/y", 1),
+    ("/home/u/pi_prithiveen", 0), ("/home/u/pi_prithiveen/.venv", 0), ("/home/u/pi2x", 0),
+    ("/home/u/robot-venv2", 0), ("/home/u/pi_prithiveen/edgewatch", 0),
+])
+def test_protected_path_check(path, code):
+    r = home_check("/home/u", "protected_path_check", "PI_DIR", path)
+    assert r.returncode == code
+    if code:
+        assert r.stdout.strip() == (f"error: PI_DIR is {path}, which is inside the setup the user keeps untouched "
+                                    "(~/pi, ~/pi2, ~/robot-venv, ~/esptool-venv)")
+    else:
+        assert r.stdout == ""
+
+
+LAYA = ("model_int8.onnx", "tokenizer.json", "tokenizer_config.json", "rl_agent_config.json")
+
+
+def laya_tree(tmp_path, bad=None):
+    """An edgewatch folder with Laya's four files; `bad` is (file name, "missing" | "empty" | "pointer")."""
+    ew = tmp_path / "ew"
+    d = ew / "models" / "laya" / "en"
+    d.mkdir(parents=True)
+    for name in LAYA:
+        kind = bad[1] if bad and bad[0] == name else "real"
+        if kind != "missing":
+            (d / name).write_bytes(b"" if kind == "empty" else LFS_POINTER.encode() if kind == "pointer" else os.urandom(4096))
+    return ew
+
+
+@pytest.mark.parametrize("bad,label", [
+    (None, ""),
+    (("model_int8.onnx", "missing"), "missing:"),
+    (("tokenizer.json", "empty"), "empty:"),
+    (("model_int8.onnx", "pointer"), "Git LFS pointer, not the file:"),
+])
+def test_laya_check(tmp_path, bad, label):
+    ew = laya_tree(tmp_path, bad)
+    r = run_check("laya_check", ew.as_posix())
+    if bad:
+        assert r.returncode == 1
+        assert r.stdout.strip() == f"{label} {ew.as_posix()}/models/laya/en/{bad[0]}"
+    else:
+        assert r.returncode == 0 and r.stdout == ""
+
+
+def test_make_venv_no_sudo(tmp_path):
+    trapped = tmp_path / "trapped.log"
+    for name in TRAPPED:
+        stand_in(tmp_path / "trap" / name, f'echo "{name} $*" >> "{trapped.as_posix()}"\nexit 1')
+    env = {**os.environ, "PATH": str(tmp_path / "trap") + os.pathsep + os.environ["PATH"]}
+    venv = (tmp_path / "v").as_posix()
+    r = subprocess.run([BASH, "-c", f'source "{CHECKS.as_posix()}"; make_venv "$1" --system-site-packages', "x", venv],
+                       capture_output=True, text=True, env=env)
+    assert r.returncode == 1
+    assert r.stdout.strip() == ("python3 -m venv failed: install python3-venv yourself (sudo apt install python3-venv), "
+                                "then run this again")
+    assert trapped.read_text().strip() == f"python3 -m venv --system-site-packages {venv}"   # nothing else ran
+
+
+def test_installer_runs_no_sudo():
+    """`sudo` may only appear in text that is printed: inside quotes, a comment or a heredoc, never as a command."""
+    for f in (INSTALL, CHECKS):
+        end = None
+        for n, line in enumerate(f.read_text(encoding="utf-8").splitlines(), 1):
+            if end:
+                end = None if line.strip() == end else end
+                continue
+            m = re.search(r"<<-?\s*['\"]?(\w+)", line)
+            end = m.group(1) if m else None
+            code = re.sub(r"\"[^\"]*\"|'[^']*'", "", line).split("#", 1)[0]
+            assert not re.search(r"\bsudo\b", code), f"{f.name}:{n} runs sudo: {line.strip()}"
+
+
+def test_installer_refuses_pi(tmp_path):
+    r = run_installer(tmp_path, "IRO_CAMERA=0\n", PI_DIR=tmp_path / "home" / "pi")
+    assert r.returncode != 0 and "== 1/7" not in r.stdout
+    assert "PI_DIR is " in r.stdout and "inside the setup the user keeps untouched" in r.stdout
+    home = tmp_path / "home"
+    assert {p.relative_to(home).as_posix() for p in home.rglob("*")} == {".config", ".config/iro", ".config/iro/iro.env"}
+
+
+@pytest.mark.parametrize("var", ["ROBOT_VENV", "EDGEWATCH"])
+def test_installer_refuses_the_other_paths_inside_the_protected_setup(tmp_path, var):
+    r = run_installer(tmp_path, "IRO_CAMERA=0\n", **{var: tmp_path / "home" / "robot-venv" / "x"})
+    assert r.returncode != 0 and "== 1/7" not in r.stdout and f"{var} is " in r.stdout
+
+
+def test_agent_steps_are_skipped_without_iro_agent(tmp_path):
+    r = run_installer(tmp_path, "IRO_CAMERA=0\n", succeed=("systemctl",), files={".config/iro/webhook_secret": "s\n"},
+                      **stand_in_robot(tmp_path))
+    assert "5/7 ZeroClaw: skipped" in r.stdout and "6/7 Ollama: skipped" in r.stdout
+    home = tmp_path / "home"
+    assert not (home / ".config" / "iro" / "zeroclaw").exists()
+    units = home / ".config" / "systemd" / "user"
+    assert (units / "iro-body.service").is_file() and not (units / "iro-agent.service").exists()
+    exec_line = next(x for x in (units / "iro-body.service").read_text().splitlines() if x.startswith("ExecStart="))
+    assert exec_line.endswith(" body --no-agent") and "speech.enabled" not in exec_line and "@" not in exec_line
+
+
+def test_iro_mics_renders_speech_on_into_the_body_unit(tmp_path):
+    run_installer(tmp_path, "IRO_CAMERA=0\n", succeed=("systemctl",), files={".config/iro/webhook_secret": "s\n"},
+                  extra_env={"IRO_MICS": "1"}, **stand_in_robot(tmp_path))
+    unit = tmp_path / "home" / ".config" / "systemd" / "user" / "iro-body.service"
+    exec_line = next(x for x in unit.read_text().splitlines() if x.startswith("ExecStart="))
+    assert " --set speech.enabled=true body --no-agent" in exec_line

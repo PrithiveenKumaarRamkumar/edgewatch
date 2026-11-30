@@ -10,8 +10,10 @@ Wants=iro-perception.service
 Type=simple
 EnvironmentFile=-%h/.config/iro/iro.env
 Environment=PYTHONUNBUFFERED=1
-# decider.edgewatch_dir: the edgewatch checkout install_pi.sh found (known issue 1)
-ExecStart=@ROBOT_PYTHON@ -m iro --config @IRO_HOME@/configs/iro.toml --set 'decider.edgewatch_dir="@EDGEWATCH@"' body
+# decider.edgewatch_dir: the edgewatch checkout install_pi.sh found (known issue 1); backend.pi_dir: the robot code
+# it was given (never ~/pi). The installer adds --set speech.enabled=true only with IRO_MICS=1,
+# and --no-agent after body unless IRO_AGENT=1.
+ExecStart=@ROBOT_PYTHON@ -m iro --config @IRO_HOME@/configs/iro.toml --set 'decider.edgewatch_dir="@EDGEWATCH@"' --set 'backend.pi_dir="@PI_DIR@"' @IRO_SET@ body @BODY_FLAGS@
 # SIGINT/SIGTERM: stop every motor and turn the head back before exiting
 KillSignal=SIGINT
 TimeoutStopSec=10
