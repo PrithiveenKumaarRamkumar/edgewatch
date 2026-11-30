@@ -8,6 +8,7 @@
   cmd ACTION [key=value ...]   one command, as the agent by default (--source teleop|reflex)
   doctor      check ~/pi, the camera, edgewatch, the body service, ZeroClaw and Ollama
   hear-where  print where voices come from (head mics), to check the sign and mic spacing
+  acceptance  a short timed run on the robot with a temperature guard (starts and stops the systemd units)
   laya-bench  compare the emotion models (--emotion deepface|fer|both) as inputs to Laya's scene choices
 """
 from __future__ import annotations
@@ -76,6 +77,14 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--latency-scale", type=float, default=1.0,
                    help="multiply Laya's measured time, e.g. 2.5 to imitate a slower CPU")
     p.add_argument("--out", help="report folder (default runs/<time>-laya-bench)")
+    p = sub.add_parser("acceptance", help="short timed run with a temperature guard")
+    p.add_argument("--seconds", type=float, default=120.0, help="scored time after the warm-up (default 120)")
+    p.add_argument("--warmup", type=float, default=20.0, help="seconds not scored (default 20)")
+    p.add_argument("--max-temp", type=float, default=85.0, help="stop the units at this temperature, C (default 85)")
+    p.add_argument("--poll-hz", type=float, default=2.0, help="/state polls per second (default 2)")
+    p.add_argument("--units", nargs="+", default=["iro-perception", "iro-body"], help="systemd user units to run")
+    p.add_argument("--no-start", action="store_true", help="measure units already running; start and stop nothing")
+    p.add_argument("--out", help="report folder (default runs/<time>-acceptance)")
     p = sub.add_parser("doctor", help="check the setup")
     p.add_argument("--zeroclaw-dir", default="~/.config/iro/zeroclaw")
     a = ap.parse_args(argv)
@@ -150,6 +159,10 @@ def main(argv: list[str] | None = None) -> int:
         from . import laya_bench
 
         laya_bench.run(cfg, a.video, a.emotion, a.states, a.every, a.latency_scale, a.out, config_path=a.config)
+    elif a.command == "acceptance":
+        from . import acceptance
+
+        return acceptance.run(cfg, a, acceptance.RealIO(cfg["perception"]["url"]))
     elif a.command == "doctor":
         from . import doctor
 

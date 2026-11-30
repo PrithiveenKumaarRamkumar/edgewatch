@@ -278,6 +278,30 @@ cd ~/pi_prithiveen/edgewatch/iro-autonomy && ./scripts/install_pi.sh
 - `journalctl --user -fu iro-agent`
 - `iro state --json`: everything at once
 
+### Short timed runs: `python -m iro acceptance`
+
+Run it on the robot after the install. IRO's Pi 5 has no cooler, so the runs are short.
+
+- It starts `iro-perception` and `iro-body` (`systemctl --user start`), waits up to 90 s for edgewatch's
+  `/state`, polls it twice a second and reads the sensors every second.
+- Defaults: a 20 s warm-up that is not scored, then 120 s scored. `--seconds`, `--warmup`, `--poll-hz`,
+  `--units`, `--max-temp` and `--out` change them.
+- **Measures:** delivered fps, frame age (p50, p95, max), person-result age, dropped and capped frames,
+  person calls and errors, each unit's peak memory and CPU share, temperature, ARM clock and the throttle
+  flags (`vcgencmd`).
+- **Passes when:**
+  - fps is within 10% of `settings.camera_fps` (15);
+  - frame age p95 is under 0.2 s;
+  - the person result is at most 1.0 s old;
+  - no frames were dropped.
+- **The guard:** at 85 C or above (checked every second) it stops the units and ends the run.
+- **It stops the units it started on every exit:** the normal end, the guard, an error, Ctrl+C, or `/state`
+  going away. `--no-start` measures units that are already running and leaves them alone (only the guard
+  stops them).
+- **Return codes:** 0 pass, 1 a criterion failed, 2 the guard stopped the run, 3 an error.
+- **Report:** `runs/<time>-acceptance/` holds `README.md` (conditions first), `report.json`,
+  `samples.jsonl` and `sensors.jsonl`. A partial report is written even when the run ends early.
+
 ## Verified, and not yet
 
 **Verified on this laptop** (Windows 11, Python 3.14 and 3.12, sim backend):
