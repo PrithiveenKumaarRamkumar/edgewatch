@@ -21,6 +21,7 @@ import urllib.request
 from pathlib import Path
 
 from . import config as config_mod
+from .acceptance import DEFAULT_UNITS
 
 DEFAULT_CONFIG = Path(__file__).resolve().parents[2] / "configs" / "iro.toml"
 
@@ -82,9 +83,10 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--warmup", type=float, default=20.0, help="seconds not scored (default 20)")
     p.add_argument("--max-temp", type=float, default=85.0, help="stop the units at this temperature, C (default 85)")
     p.add_argument("--poll-hz", type=float, default=2.0, help="/state polls per second (default 2)")
-    p.add_argument("--units", nargs="+", default=["iro-perception", "iro-body"], help="systemd user units to run")
-    p.add_argument("--no-start", action="store_true", help="measure units already running; start and stop nothing")
+    p.add_argument("--units", nargs="+", default=DEFAULT_UNITS, help="systemd user units to run (default: iro-perception iro-body)")
+    p.add_argument("--no-start", action="store_true", help="start nothing and stop nothing, except that the temperature guard still stops the units")
     p.add_argument("--out", help="report folder (default runs/<time>-acceptance)")
+    p.add_argument("--note", help="text for the report about what the tool cannot see, e.g. 'no cooler, phone charger'")
     p = sub.add_parser("doctor", help="check the setup")
     p.add_argument("--zeroclaw-dir", default="~/.config/iro/zeroclaw")
     a = ap.parse_args(argv)
@@ -162,7 +164,7 @@ def main(argv: list[str] | None = None) -> int:
     elif a.command == "acceptance":
         from . import acceptance
 
-        return acceptance.run(cfg, a, acceptance.RealIO(cfg["perception"]["url"]))
+        return acceptance.run(cfg, a, acceptance.RealIO(cfg["perception"]["url"], _control_url(cfg)))
     elif a.command == "doctor":
         from . import doctor
 

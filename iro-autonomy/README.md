@@ -282,25 +282,46 @@ cd ~/pi_prithiveen/edgewatch/iro-autonomy && ./scripts/install_pi.sh
 
 Run it on the robot after the install. IRO's Pi 5 has no cooler, so the runs are short.
 
-- It starts `iro-perception` and `iro-body` (`systemctl --user start`), waits up to 90 s for edgewatch's
-  `/state`, polls it twice a second and reads the sensors every second.
-- Defaults: a 20 s warm-up that is not scored, then 120 s scored. `--seconds`, `--warmup`, `--poll-hz`,
-  `--units`, `--max-temp` and `--out` change them.
-- **Measures:** delivered fps, frame age (p50, p95, max), person-result age, dropped and capped frames,
-  person calls and errors, each unit's peak memory and CPU share, temperature, ARM clock and the throttle
-  flags (`vcgencmd`).
+- **Before it starts anything** it reads the temperature. If that can't be read, or is already at the
+  limit, it starts nothing and returns 3. It also records the units' state, the clock, the throttle flags
+  and `EXT5V_V` (when `vcgencmd` can read it).
+- **The run:** it starts `iro-perception` and `iro-body` (`systemctl --user start`, only those not already
+  running), waits up to 90 s for edgewatch's `/state`, polls it twice a second and reads the sensors every
+  second.
+- **Defaults:** a 20 s warm-up that is not scored, then 120 s scored (so 140 s in all). `--seconds`,
+  `--warmup`, `--poll-hz`, `--units`, `--max-temp`, `--out` and `--note TEXT` (what the tool can't see, such
+  as "no cooler, phone charger") change them.
+- **Measures:**
+  - delivered fps, frame age (p50, p95, max), person-result age;
+  - frames lost: `dropped` for a video file, `late` for a live camera (edgewatch counts a frame late when
+    it arrives more than 1.5 frame periods after the one before);
+  - capped frames, person calls, polls that saw a person error;
+  - each unit's peak memory and CPU share, for the whole unit (its cgroup, so Laya's worker counts), or
+    the main process only when the cgroup can't be read, as the report says;
+  - temperature, ARM clock, the throttle flags new since the start, and when Laya became ready;
+  - restarts: a changed pid, a rising restart count or counters going backwards.
 - **Passes when:**
   - fps is within 10% of `settings.camera_fps` (15);
   - frame age p95 is under 0.2 s;
   - the person result is at most 1.0 s old;
-  - no frames were dropped.
-- **The guard:** at 85 C or above (checked every second) it stops the units and ends the run.
-- **It stops the units it started on every exit:** the normal end, the guard, an error, Ctrl+C, or `/state`
-  going away. `--no-start` measures units that are already running and leaves them alone (only the guard
-  stops them).
-- **Return codes:** 0 pass, 1 a criterion failed, 2 the guard stopped the run, 3 an error.
-- **Report:** `runs/<time>-acceptance/` holds `README.md` (conditions first), `report.json`,
+  - no frames were lost;
+  - nothing restarted.
+  A criterion with no data is "not measured" and counts as not passed.
+- **The guard:** at 85 C (checked every second), or when the temperature can't be read three times in a
+  row, it stops the units and ends the run. It stops them even with `--no-start`.
+- **Every exit stops what the run started:** the normal end, the guard, an error, Ctrl+C, SIGTERM, SIGHUP
+  (a dropped SSH shell) and `/state` going away.
+  - It also stops units that `iro-body` pulled in (`Wants=`), but leaves units that were already running.
+  - Each stop is checked with `is-active` and retried once. If a unit is still running, the report and
+    stderr say so and the return code is 3.
+  - Signals are ignored while the stops run, and `systemctl stop` runs in its own session.
+  - Before the start it arms a systemd timer (`iro-acceptance-backstop-<pid>`) that stops the units
+    about two minutes after the planned end. It covers a process killed outright. The run cancels it at the end.
+- **`--no-start`** starts nothing and stops nothing, apart from the guard.
+- **Return codes:** 0 pass, 1 a criterion failed, 2 the guard stopped the run, 3 an error or a refusal.
+- **Report:** `runs/<time>-acceptance/` holds `README.md` (the result, then the conditions), `report.json`,
   `samples.jsonl` and `sensors.jsonl`. A partial report is written even when the run ends early.
+  `passed` is true only for return code 0.
 
 ## Verified, and not yet
 

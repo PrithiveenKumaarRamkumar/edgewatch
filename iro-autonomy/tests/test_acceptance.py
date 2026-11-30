@@ -1,5 +1,8 @@
 """iro acceptance: scoring, the temperature guard, and that no exit path leaves a started unit running."""
+import importlib
 import json
+import os
+import signal
 from types import SimpleNamespace
 
 import pytest
@@ -9,32 +12,49 @@ from iro import acceptance
 UNITS = ["iro-perception", "iro-body"]
 
 
-def state_at(t, fps=15.0, age=0.08, person_age=0.6, dropped=0, frames0=0, camera_fps=15):
-    return {"now_wall": 1000.0 + t, "frame_wall": 1000.0 + t - age, "frames": frames0 + int(round(fps * t)),
-            "dropped": dropped, "capped": 0, "fps": fps,
-            "person": {"age_s": min(person_age, 0.1 + t), "calls": int(t), "error": None, "skipped": 0},
-            "settings": {"camera_fps": camera_fps}}
+def state_at(t, fps=15.0, age=0.08, person_age=0.6, dropped=0, frames0=0, camera_fps=15, **extra):
+    s = {"now_wall": 1000.0 + t, "frame_wall": 1000.0 + t - age, "frames": frames0 + int(round(fps * t)),
+         "dropped": dropped, "capped": 0, "fps": fps, "source": "file:demo.mp4",
+         "person": {"age_s": min(person_age, 0.1 + t), "calls": int(t), "error": None, "skipped": 0},
+         "settings": {"camera_fps": camera_fps}}
+    s.update(extra)
+    return s
 
 
-def samples(fps=15.0, age=0.08, person_age=0.6, dropped_at_end=0, seconds=120, **kw):
+def samples(fps=15.0, age=0.08, person_age=0.6, lost_at_end=0, seconds=120, key="dropped", **kw):
     out = []
     for i in range(seconds * 2 + 1):
         t = i / 2
         s = state_at(t, fps=fps, age=age, person_age=person_age, **kw)
-        s["dropped"] = dropped_at_end if i == seconds * 2 else 0
+        s[key] = lost_at_end if i == seconds * 2 else 0
+        if key == "late":
+            s["source"] = "opencv:0"
         out.append(s)
     return out
 
 
 class FakeIO:
-    def __init__(self, state_fn=None, temp_fn=lambda t: 55.0, fail_on_poll=None, state_none_from=None):
+    def __init__(self, state_fn=None, temp_fn=lambda t: 55.0, fail_on_poll=None, state_none_from=None,
+                 state_none_until=None, active=None, stop_fail=(), run_fail=False):
         self.t = 0.0
-        self.calls = []
+        self.calls = []  # systemctl calls
+        self.runs = []  # systemd-run calls
         self.state_fn = state_fn or (lambda t: state_at(t))
         self.temp_fn = temp_fn
         self.polls = 0
         self.fail_on_poll = fail_on_poll
         self.state_none_from = state_none_from
+        self.state_none_until = state_none_until
+        self.active = {"iro-perception": False, "iro-body": False, "iro-agent": False} | (active or {})
+        self.stop_fail = set(stop_fail)
+        self.run_fail = run_fail
+        self.pids = {"iro-perception": 100, "iro-body": 101}
+        self.nrestarts = {"iro-perception": 0, "iro-body": 0}
+        self.cgroup_ok = True
+        self.proc_raises = False
+        self.sensor_raises = lambda t: False
+        self.control = lambda t: None
+        self.on_stop = None
 
     def now(self):
         return self.t
@@ -48,27 +68,66 @@ class FakeIO:
             raise OSError("boom")
         if self.state_none_from is not None and self.polls >= self.state_none_from:
             return None
+        if self.state_none_until is not None and self.t < self.state_none_until:
+            return None
         return self.state_fn(self.t)
 
     def read_sensors(self):
+        if self.sensor_raises(self.t):
+            raise OSError("no sysfs")
         return {"temp_c": self.temp_fn(self.t), "clock_khz": 2400000.0, "throttled": 0x50000}
+
+    def ext5v(self):
+        return "EXT5V_V volt(24)=5.10V"
+
+    def control_state(self):
+        return self.control(self.t)
 
     def systemctl(self, *args):
         self.calls.append(args)
-        if args[:3] == ("show", "-p", "MainPID"):
-            return 0, str(100 + UNITS.index(args[-1]))
+        verb = args[0]
+        if verb == "is-active":
+            on = self.active.get(args[1], False)
+            return (0, "active") if on else (3, "inactive")
+        if verb == "show":
+            u = args[-1]
+            return 0, (f"MainPID={self.pids.get(u, 0)}\nNRestarts={self.nrestarts.get(u, 0)}\n"
+                       f"ControlGroup=/user.slice/app.slice/{u}.service")
+        if verb == "start":
+            self.active[args[1]] = True
+            if args[1] == "iro-body":
+                self.active["iro-perception"] = True  # Wants=
+            return 0, ""
+        if verb == "stop":
+            if self.on_stop:
+                self.on_stop(args[1])
+            if args[1] in self.stop_fail:
+                return 1, "Failed to stop unit: timed out"
+            self.active[args[1]] = False
+            return 0, ""
         return 0, ""
 
+    def systemd_run(self, *args):
+        self.runs.append(args)
+        return (1, "no dbus") if self.run_fail else (0, "Running timer")
+
     def proc(self, pid):
-        return {"hwm_kb": 200 * 1024, "rss_kb": 150 * 1024, "cpu_s": self.t * 0.5}
+        if self.proc_raises:
+            raise OSError("gone")
+        return {"hwm_kb": 100 * 1024, "rss_kb": 90 * 1024, "cpu_s": self.t * 0.25}
+
+    def cgroup(self, path):
+        if not self.cgroup_ok:
+            return None
+        return {"cpu_s": self.t * 0.5, "peak_kb": 200 * 1024, "rss_kb": 150 * 1024}
 
     def of(self, verb):
-        return [c[1] for c in self.calls if c[0] == verb]
+        return [c[1] for c in self.calls if c[0] == verb and not c[1].endswith(".timer")]
 
 
 def make_args(tmp_path, **kw):
     d = dict(seconds=20.0, warmup=5.0, max_temp=85.0, poll_hz=2.0, units=list(UNITS), no_start=False,
-             out=str(tmp_path / "out"))
+             out=str(tmp_path / "out"), note=None)
     d.update(kw)
     return SimpleNamespace(**d)
 
@@ -80,41 +139,108 @@ def report(tmp_path):
     return json.loads((tmp_path / "out" / "report.json").read_text())
 
 
+def readme(tmp_path):
+    return (tmp_path / "out" / "README.md").read_text()
+
+
+# ------------------------------------------------------------------ parsers
+
+def test_parse_proc_stat_with_awkward_names():
+    # utime 7, stime 3 are fields 14 and 15; the name holds a space and ')'
+    tail = "S 1 2 3 4 5 6 7 8 9 10 7 3 0 0 20 0 1"
+    assert acceptance.parse_proc_stat(f"123 (a) b) {tail}") == 10
+    assert acceptance.parse_proc_stat(f"123 (python3) {tail}") == 10
+    assert acceptance.parse_proc_stat("garbage") is None
+
+
+def test_parse_cgroup_and_status_text():
+    assert acceptance.parse_cpu_stat("usage_usec 2500000\nuser_usec 1\n") == 2.5
+    assert acceptance.parse_cpu_stat("nothing") is None
+    assert acceptance.parse_memory_peak("123456789\n") == 123456789
+    assert acceptance.parse_memory_peak("max") is None
+    assert acceptance.parse_status("Name:\tx\nVmHWM:\t  2048 kB\nVmRSS:\t1024 kB\n") == {"VmHWM": 2048, "VmRSS": 1024}
+    assert acceptance.parse_show("MainPID=42\nNRestarts=1\nControlGroup=/a/b.service") == {
+        "MainPID": "42", "NRestarts": "1", "ControlGroup": "/a/b.service"}
+    assert acceptance.parse_throttled("throttled=0x50005\n") == 0x50005
+    assert acceptance.parse_throttled("") is None
+    assert acceptance.decode_throttle(0x50005) == [
+        "under-voltage", "throttled", "under-voltage has occurred", "throttling has occurred"]
+
+
+# ------------------------------------------------------------------ evaluate
+
 def test_evaluate_pass():
     r = acceptance.evaluate(samples(), [], 15.0)
     m = r["metrics"]
     assert m["fps"] == pytest.approx(15.0, abs=0.1)
     assert m["frame_age_p95"] == pytest.approx(0.08, abs=1e-6)
     assert m["person_age_max"] == 0.6
-    assert m["dropped"] == 0
-    assert all(r["criteria"].values()) and r["passed"]
+    assert m["dropped"] == 0 and m["frames_lost"] == 0 and m["frames_lost_counter"] == "dropped"
+    assert all(r["criteria"].values()) and r["criteria_passed"]
 
 
 @pytest.mark.parametrize("kw,failing", [
     ({"fps": 12.0}, "fps"),
     ({"age": 0.25}, "frame_age_p95"),
     ({"person_age": 1.4}, "person_age"),
-    ({"dropped_at_end": 3}, "dropped"),
+    ({"lost_at_end": 3}, "frames_lost"),
 ])
 def test_evaluate_fails_each_criterion(kw, failing):
     r = acceptance.evaluate(samples(**kw), [], 15.0)
-    assert not r["passed"]
+    assert not r["criteria_passed"]
     assert [k for k, ok in r["criteria"].items() if not ok] == [failing]
 
 
+def test_evaluate_live_camera_scores_late_frames():
+    ok = acceptance.evaluate(samples(key="late"), [], 15.0)
+    assert ok["criteria_passed"] and ok["metrics"]["frames_lost_counter"] == "late"
+    bad = acceptance.evaluate(samples(key="late", lost_at_end=2), [], 15.0)
+    assert bad["criteria"]["frames_lost"] is False and bad["metrics"]["frames_lost"] == 2
+
+
+def test_evaluate_live_camera_without_late_counter_is_not_measured():
+    live = samples()
+    for s in live:
+        s["source"] = "opencv:0"
+    r = acceptance.evaluate(live, [], 15.0)
+    assert r["metrics"]["frames_lost"] is None and r["criteria"]["frames_lost"] is False
+
+
 def test_evaluate_no_samples_fails():
-    assert not acceptance.evaluate([], [], 15.0)["passed"]
+    assert not acceptance.evaluate([], [], 15.0)["criteria_passed"]
+
+
+def row(t, pid=7, cpu=None, peak=100, nr=0):
+    return {"t": t, "temp_c": 60.0 + t, "clock_khz": 2400000.0 - t * 1000, "throttled": 0x1 if t == 1 else 0x50000,
+            "procs": {"iro-body": {"cpu_s": 0.25 * t if cpu is None else cpu, "peak_kb": 1024 * (peak + t), "pid": pid,
+                                   "nrestarts": nr, "scope": "whole unit (cgroup)", "mem_basis": "memory.peak"}}}
 
 
 def test_evaluate_units_and_sensors():
-    sensors = [{"t": t, "temp_c": 60.0 + t, "clock_khz": 2400000.0 - t * 1000, "throttled": 0x1 if t == 1 else 0x50000,
-                "procs": {"iro-body": {"hwm_kb": 1024 * (100 + t), "rss_kb": 1, "cpu_s": 0.25 * t}}}
-               for t in range(0, 11)]
-    m = acceptance.evaluate(samples(), sensors, 15.0)["metrics"]
+    m = acceptance.evaluate(samples(), [row(t) for t in range(11)], 15.0)["metrics"]
     assert m["temp_max_c"] == 70.0 and m["throttled_union"] == "0x50001"
     assert m["units"]["iro-body"]["peak_mb"] == 110.0
     assert m["units"]["iro-body"]["cpu_share"] == pytest.approx(0.25)
+    assert m["restarts"]["iro-body"] == 0
 
+
+def test_evaluate_a_restarted_unit_is_not_a_pass():
+    rows = [row(t) for t in range(5)] + [row(t, pid=8) for t in range(5, 8)]
+    r = acceptance.evaluate(samples(), rows, 15.0)
+    assert r["metrics"]["restarts"]["iro-body"] == 1 and r["criteria"]["no_restarts"] is False
+    r = acceptance.evaluate(samples(), [row(0), row(1, nr=0), row(2, nr=1)], 15.0)
+    assert r["metrics"]["restarts"]["iro-body"] == 1
+
+
+def test_evaluate_edgewatch_counters_going_backwards_is_a_restart():
+    s = samples()
+    for i, x in enumerate(s[100:], 100):
+        x["frames"] = x["frames"] - 1000  # edgewatch restarted at sample 100
+    r = acceptance.evaluate(s, [], 15.0)
+    assert r["metrics"]["restarts"]["edgewatch"] == 1 and not r["criteria_passed"]
+
+
+# ------------------------------------------------------------------ run: the ordinary ends
 
 def test_run_pass(tmp_path):
     io = FakeIO()
@@ -124,35 +250,205 @@ def test_run_pass(tmp_path):
     out = tmp_path / "out"
     for name in ("report.json", "README.md", "samples.jsonl", "sensors.jsonl"):
         assert (out / name).exists()
-    assert report(tmp_path)["passed"] is True
-    assert (out / "README.md").read_text().startswith("# IRO acceptance run")
+    r = report(tmp_path)
+    assert r["passed"] is True and r["criteria_passed"] is True and r["rc"] == 0
+    assert r["scored_s"] == pytest.approx(20.0, abs=1.0)
+    assert readme(tmp_path).startswith("# IRO acceptance run")
+    assert "Result: PASS" in readme(tmp_path)
+    # the whole unit's numbers (the cgroup), not only the main process
+    assert r["metrics"]["units"]["iro-body"]["scope"] == "whole unit (cgroup)"
+    assert r["metrics"]["units"]["iro-body"]["peak_mb"] == 200.0
+    assert r["metrics"]["units"]["iro-body"]["cpu_share"] == pytest.approx(0.5, abs=0.02)
+
+
+def test_run_falls_back_to_the_main_process(tmp_path):
+    io = FakeIO()
+    io.cgroup_ok = False
+    assert acceptance.run(CFG, make_args(tmp_path), io) == 0
+    u = report(tmp_path)["metrics"]["units"]["iro-body"]
+    assert u["scope"] == "main process only" and u["mem_basis"] == "VmHWM" and u["peak_mb"] == 100.0
+    assert "main process only" in readme(tmp_path)
 
 
 def test_run_fail_returns_1(tmp_path):
     io = FakeIO(state_fn=lambda t: state_at(t, fps=10.0))
     assert acceptance.run(CFG, make_args(tmp_path), io) == 1
     assert sorted(io.of("stop")) == sorted(UNITS)
+    assert "Result: FAIL" in readme(tmp_path) and report(tmp_path)["passed"] is False
 
+
+def test_sample_time_is_the_run_time_not_edgewatchs(tmp_path):
+    io = FakeIO(state_fn=lambda t: {**state_at(t), "t": 99999.0})
+    acceptance.run(CFG, make_args(tmp_path), io)
+    rows = [json.loads(x) for x in (tmp_path / "out" / "samples.jsonl").read_text().splitlines()]
+    assert max(x["t"] for x in rows) < 30
+
+
+def test_sensor_times_are_on_the_run_clock(tmp_path):
+    io = FakeIO(state_none_until=3.0)  # /state comes up after 3 s
+    acceptance.run(CFG, make_args(tmp_path), io)
+    ts = [json.loads(x)["t"] for x in (tmp_path / "out" / "sensors.jsonl").read_text().splitlines()]
+    assert min(ts) < 0 and ts == sorted(ts)
+
+
+def test_poll_rate_and_missed_polls_are_reported(tmp_path):
+    io = FakeIO()
+    acceptance.run(CFG, make_args(tmp_path), io)
+    p = report(tmp_path)["polling"]
+    assert p["achieved_hz"] == pytest.approx(2.0, abs=0.05) and p["missed"] == 0
+
+
+def test_warmup_not_scored(tmp_path):
+    def state(t):  # 40 frames dropped in the warm-up only; the scored part is clean
+        s = state_at(t)
+        s["dropped"] = 40 if t >= 2 else 0
+        return s
+
+    io = FakeIO(state_fn=state)
+    assert acceptance.run(CFG, make_args(tmp_path, seconds=20.0, warmup=10.0), io) == 0
+    assert report(tmp_path)["metrics"]["dropped"] == 0
+    rows = [json.loads(x) for x in (tmp_path / "out" / "samples.jsonl").read_text().splitlines()]
+    assert any(x["warmup"] for x in rows) and any(not x["warmup"] for x in rows)
+
+
+def test_a_restart_during_the_run_is_not_a_pass(tmp_path):
+    io = FakeIO()
+    seen = {"n": 0}
+    real = io.systemctl
+
+    def systemctl(*args):
+        if args[0] == "show" and args[-1] == "iro-body" and io.t > 12:
+            io.pids["iro-body"] = 555  # Restart=always brought it back with a new pid
+        return real(*args)
+
+    io.systemctl = systemctl
+    rc = acceptance.run(CFG, make_args(tmp_path, seconds=30.0), io)
+    assert rc == 1 and report(tmp_path)["metrics"]["restarts"]["iro-body"] >= 1
+
+
+def test_note_and_conditions_before_start(tmp_path):
+    io = FakeIO(state_fn=lambda t: state_at(t, detector="yunet", classifier="ferplus"))
+    acceptance.run(CFG, make_args(tmp_path, note="no cooler, phone charger"), io)
+    r = report(tmp_path)
+    assert r["conditions"]["note"] == "no cooler, phone charger"
+    assert r["before_start"]["temp_c"] == 55.0 and r["before_start"]["throttled_decoded"]
+    assert r["before_start"]["ext5v"].startswith("EXT5V_V")
+    assert r["units_before"]["iro-body"] == "inactive"
+    assert r["edgewatch"]["detector"] == "yunet" and r["edgewatch"]["source"] == "file:demo.mp4"
+    assert "not in /state" in r["edgewatch"]["profile"]
+    assert r["throttled_new_hex"] == "0x0"  # the flags at the start are not new
+    text = readme(tmp_path)
+    assert text.index("Before the start") < text.index("Criteria") and "phone charger" in text
+
+
+def test_new_throttle_flags_are_listed(tmp_path):
+    class Hot(FakeIO):
+        def read_sensors(self):
+            r = super().read_sensors()
+            r["throttled"] = 0x0 if self.t < 10 else 0x5
+            return r
+
+    acceptance.run(CFG, make_args(tmp_path), Hot())
+    r = report(tmp_path)
+    assert r["throttled_new_hex"] == "0x5" and "under-voltage" in r["throttled_new_decoded"]
+
+
+def test_laya_ready_is_recorded_without_blocking(tmp_path):
+    io = FakeIO()
+    io.control = lambda t: {"decider": {"enabled": True, "running": t >= 8}}
+    acceptance.run(CFG, make_args(tmp_path), io)
+    assert 7 <= report(tmp_path)["laya_ready_s"] <= 10
+    io = FakeIO()
+    acceptance.run(CFG, make_args(tmp_path), io)
+    assert report(tmp_path)["laya_ready"] == "not ready"
+
+
+# ------------------------------------------------------------------ the guard
 
 def test_guard_stops_units(tmp_path):
-    io = FakeIO(temp_fn=lambda t: 85.0 if t >= 30 else 60.0)
+    io = FakeIO(temp_fn=lambda t: 85.1 if t >= 30 else 60.0)
     rc = acceptance.run(CFG, make_args(tmp_path, seconds=120.0, warmup=20.0), io)
     assert rc == 2
     assert sorted(io.of("stop")) == sorted(UNITS)
     assert io.t < 40  # ended early
+    r = report(tmp_path)
+    assert r["stopped"] == "temperature"
+    assert r["passed"] is False and r["rc"] == 2
+    assert r["guard"]["temp_c"] == 85.1 and r["guard"]["at_s"] == pytest.approx(30, abs=1)
+    assert r["scored_s"] == pytest.approx(10, abs=1.5)
+    text = readme(tmp_path)
+    assert "Result: NOT PASSED (return code 2)" in text and "85.1 C" in text
+    assert "Result: PASS" not in text
+    assert "10 s of 120 s scored" in text or "9 s of 120 s scored" in text or "11 s of 120 s scored" in text
+
+
+def test_guard_during_the_wait_for_state(tmp_path):
+    io = FakeIO(temp_fn=lambda t: 90.0 if t >= 3 else 60.0, state_none_until=1000)
+    assert acceptance.run(CFG, make_args(tmp_path), io) == 2
+    assert sorted(io.of("stop")) == sorted(UNITS) and report(tmp_path)["stopped"] == "temperature"
+    assert io.t < 10
+
+
+def test_guard_when_state_is_lost_is_still_checked(tmp_path):
+    io = FakeIO(state_none_from=6, temp_fn=lambda t: 86.0 if t >= 3 else 60.0)
+    assert acceptance.run(CFG, make_args(tmp_path), io) == 2  # not 3: the guard is checked before the misses
     assert report(tmp_path)["stopped"] == "temperature"
 
+
+def test_unreadable_temperature_before_the_start_refuses(tmp_path):
+    io = FakeIO(temp_fn=lambda t: None)
+    assert acceptance.run(CFG, make_args(tmp_path), io) == 3
+    assert io.of("start") == [] and io.runs == []
+    assert report(tmp_path)["stopped"] == "refused" and "cannot be read" in report(tmp_path)["error"]
+
+
+def test_too_hot_before_the_start_refuses(tmp_path):
+    io = FakeIO(temp_fn=lambda t: 85.0)
+    assert acceptance.run(CFG, make_args(tmp_path), io) == 3
+    assert io.of("start") == [] and io.of("stop") == []
+    assert "already at 85.0 C" in report(tmp_path)["error"]
+
+
+def test_three_unreadable_readings_in_a_row_are_a_guard_stop(tmp_path):
+    io = FakeIO()
+    io.sensor_raises = lambda t: t >= 10  # from t=10 the sensors raise
+    assert acceptance.run(CFG, make_args(tmp_path), io) == 2
+    assert report(tmp_path)["stopped"] == "temperature-unreadable"
+    assert sorted(io.of("stop")) == sorted(UNITS)
+
+
+def test_one_unreadable_reading_is_tolerated(tmp_path):
+    io = FakeIO()
+    io.sensor_raises = lambda t: 10 <= t < 11
+    assert acceptance.run(CFG, make_args(tmp_path), io) == 0
+
+
+def test_proc_and_cgroup_raising_does_not_end_the_run(tmp_path):
+    io = FakeIO()
+    io.cgroup_ok = False
+    io.proc_raises = True
+    assert acceptance.run(CFG, make_args(tmp_path), io) == 0
+    assert sorted(io.of("stop")) == sorted(UNITS)
+
+
+def test_no_start_guard_still_stops(tmp_path):
+    io = FakeIO(temp_fn=lambda t: 90.0 if t > 2 else 60.0, active={"iro-perception": True, "iro-body": True})
+    assert acceptance.run(CFG, make_args(tmp_path, no_start=True), io) == 2
+    assert sorted(io.of("stop")) == sorted(UNITS)
+
+
+# ------------------------------------------------------------------ every exit stops what was started
 
 def test_units_stopped_on_error(tmp_path):
     io = FakeIO(fail_on_poll=5)
     rc = acceptance.run(CFG, make_args(tmp_path), io)
-    assert rc != 0
+    assert rc == 3
     assert sorted(io.of("stop")) == sorted(UNITS)
-    assert report(tmp_path)["stopped"] == "error"
+    assert report(tmp_path)["stopped"] == "error" and io.polls >= 5
 
 
 def test_units_stopped_on_keyboard_interrupt(tmp_path):
-    io = FakeIO(fail_on_poll=5)
+    io = FakeIO()
 
     def interrupt():
         raise KeyboardInterrupt
@@ -167,7 +463,8 @@ def test_units_stopped_when_state_vanishes(tmp_path):
     io = FakeIO(state_none_from=6)
     assert acceptance.run(CFG, make_args(tmp_path), io) == 3
     assert sorted(io.of("stop")) == sorted(UNITS)
-    assert report(tmp_path)["stopped"] == "state-lost"
+    r = report(tmp_path)
+    assert r["stopped"] == "state-lost" and r["polling"]["missed"] == 5
 
 
 def test_state_never_up_stops_units(tmp_path):
@@ -193,39 +490,189 @@ def test_failed_start_stops_what_was_started(tmp_path):
 
 
 def test_no_start_leaves_units(tmp_path):
-    io = FakeIO()
+    io = FakeIO(active={"iro-perception": True, "iro-body": True})
     assert acceptance.run(CFG, make_args(tmp_path, no_start=True), io) == 0
-    assert io.of("start") == [] and io.of("stop") == []
+    assert io.of("start") == [] and io.of("stop") == [] and io.runs == []
 
 
 def test_no_start_error_leaves_units(tmp_path):
-    io = FakeIO(fail_on_poll=3)
+    io = FakeIO(fail_on_poll=3, active={"iro-perception": True, "iro-body": True})
     assert acceptance.run(CFG, make_args(tmp_path, no_start=True), io) == 3
     assert io.of("stop") == []
 
 
-def test_no_start_guard_still_stops(tmp_path):
-    io = FakeIO(temp_fn=lambda t: 90.0)
-    assert acceptance.run(CFG, make_args(tmp_path, no_start=True), io) == 2
-    assert sorted(io.of("stop")) == sorted(UNITS)
+def test_a_unit_pulled_in_by_wants_is_stopped_too(tmp_path):
+    io = FakeIO()
+    assert acceptance.run(CFG, make_args(tmp_path, units=["iro-body"]), io) == 0
+    assert io.of("start") == ["iro-body"]
+    assert sorted(io.of("stop")) == ["iro-body", "iro-perception"]
+    assert io.active["iro-perception"] is False
 
 
-def test_warmup_not_scored(tmp_path):
-    # 40 frames are dropped in the warm-up only; the scored part is clean
-    def state(t):
-        s = state_at(t)
-        s["dropped"] = 40 if t >= 2 else 0
-        return s
+def test_a_unit_that_was_already_running_is_left_running(tmp_path):
+    io = FakeIO(active={"iro-body": True})
+    assert acceptance.run(CFG, make_args(tmp_path), io) == 0
+    assert io.of("start") == ["iro-perception"] and io.of("stop") == ["iro-perception"]
+    assert io.active["iro-body"] is True
+    assert report(tmp_path)["started"] == ["iro-perception"]
 
-    io = FakeIO(state_fn=state)
-    assert acceptance.run(CFG, make_args(tmp_path, seconds=20.0, warmup=10.0), io) == 0
+
+def test_a_failing_stop_is_retried_confirmed_and_reported(tmp_path, capsys):
+    io = FakeIO(stop_fail={"iro-body"})
+    assert acceptance.run(CFG, make_args(tmp_path), io) == 3
+    assert io.of("stop").count("iro-body") == 2  # tried twice
+    assert "iro-perception" in io.of("stop") and io.active["iro-perception"] is False
     r = report(tmp_path)
-    assert r["metrics"]["dropped"] == 0
-    rows = [json.loads(x) for x in (tmp_path / "out" / "samples.jsonl").read_text().splitlines()]
-    assert any(x["warmup"] for x in rows) and any(not x["warmup"] for x in rows)
+    assert r["stops"]["iro-body"]["confirmed"] is False and r["stops"]["iro-perception"]["confirmed"] is True
+    text = readme(tmp_path)
+    assert text.splitlines()[2] == "WARNING" and "iro-body could not be confirmed stopped" in text
+    assert "iro-body could not be confirmed stopped" in capsys.readouterr().err
 
 
-def test_import_touches_no_linux_files():
-    import importlib
+def test_a_stop_that_works_on_the_retry_is_fine(tmp_path):
+    io = FakeIO()
+    real = io.systemctl
+    fails = {"n": 0}
 
-    importlib.reload(acceptance)  # must not raise on Windows
+    def systemctl(*args):
+        if args == ("stop", "iro-body") and fails["n"] == 0:
+            fails["n"] += 1
+            io.calls.append(args)
+            return 1, "busy"
+        return real(*args)
+
+    io.systemctl = systemctl
+    assert acceptance.run(CFG, make_args(tmp_path), io) == 0
+    assert report(tmp_path)["stops"]["iro-body"]["confirmed"] is True
+
+
+# ------------------------------------------------------------------ signals
+
+@pytest.mark.parametrize("name", ["SIGTERM", "SIGHUP"])
+def test_sigterm_and_sighup_run_the_cleanup(tmp_path, name):
+    sig = getattr(signal, name, None)
+    if sig is None:
+        pytest.skip(f"no {name} on this platform")
+    io = FakeIO()
+    before = signal.getsignal(sig)
+    real = io.get_state
+
+    def get_state():
+        if io.polls == 4:
+            signal.raise_signal(sig)
+        return real()
+
+    io.get_state = get_state
+    assert acceptance.run(CFG, make_args(tmp_path), io) == 3
+    assert sorted(io.of("stop")) == sorted(UNITS)
+    r = report(tmp_path)
+    assert r["stopped"] == "signal" and name in r["error"]
+    assert signal.getsignal(sig) == before  # handlers restored
+
+
+def test_signals_are_ignored_while_the_units_stop(tmp_path):
+    io = FakeIO()
+    seen = {}
+
+    def on_stop(unit):
+        seen[unit] = {s: signal.getsignal(s) for s in (signal.SIGINT, signal.SIGTERM)}
+
+    io.on_stop = on_stop
+    before = signal.getsignal(signal.SIGINT)
+    acceptance.run(CFG, make_args(tmp_path), io)
+    assert seen and all(h == signal.SIG_IGN for d in seen.values() for h in d.values())
+    assert signal.getsignal(signal.SIGINT) == before
+
+
+def test_systemctl_runs_in_its_own_session(monkeypatch):
+    got = []
+
+    def fake_run(argv, **kw):
+        got.append((argv, kw))
+        return SimpleNamespace(returncode=0, stdout="ok", stderr="")
+
+    monkeypatch.setattr(acceptance.subprocess, "run", fake_run)
+    monkeypatch.setattr(acceptance, "_POSIX", True)
+    io = acceptance.RealIO("http://127.0.0.1:8765")
+    assert io.systemctl("stop", "iro-body") == (0, "ok")
+    assert got[0][0] == ["systemctl", "--user", "stop", "iro-body"]
+    assert got[0][1]["start_new_session"] is True and got[0][1]["timeout"] == 60
+    io.systemctl("show", "-p", "MainPID", "iro-body")
+    assert got[1][1]["timeout"] == 5 and got[1][1]["errors"] == "replace"
+
+
+# ------------------------------------------------------------------ the backstop timer
+
+def test_backstop_is_armed_before_the_start_and_cancelled(tmp_path):
+    io = FakeIO()
+    assert acceptance.run(CFG, make_args(tmp_path), io) == 0
+    (args,) = io.runs
+    name = f"iro-acceptance-backstop-{os.getpid()}"
+    assert f"--unit={name}" in args and f"--on-active={int(90 + 5 + 20 + 120)}s" in args
+    assert args[args.index("systemctl"):] == ("systemctl", "--user", "stop", "iro-perception", "iro-body", "iro-agent")
+    assert ("stop", name + ".timer") in io.calls
+    b = report(tmp_path)["backstop"]
+    assert b["armed"] and b["cancelled"] and "cancelled" in readme(tmp_path)
+
+
+def test_backstop_is_cancelled_after_an_error_too(tmp_path):
+    io = FakeIO(fail_on_poll=5)
+    acceptance.run(CFG, make_args(tmp_path), io)
+    assert ("stop", f"iro-acceptance-backstop-{os.getpid()}.timer") in io.calls
+
+
+def test_backstop_that_cannot_be_armed_is_a_warning_not_a_stop(tmp_path):
+    io = FakeIO(run_fail=True)
+    assert acceptance.run(CFG, make_args(tmp_path), io) == 0
+    r = report(tmp_path)
+    assert r["backstop"]["armed"] is False and any("backstop" in w for w in r["warnings"])
+    assert not any(c[0] == "stop" and c[1].endswith(".timer") for c in io.calls)
+
+
+def test_backstop_only_lists_units_that_were_not_running(tmp_path):
+    io = FakeIO(active={"iro-body": True})
+    acceptance.run(CFG, make_args(tmp_path), io)
+    assert io.runs[0][io.runs[0].index("systemctl"):] == ("systemctl", "--user", "stop", "iro-perception", "iro-agent")
+
+
+# ------------------------------------------------------------------ arguments, reports that must survive
+
+@pytest.mark.parametrize("kw", [{"poll_hz": 0}, {"seconds": 0}, {"warmup": -1}, {"max_temp": 120}, {"max_temp": 10},
+                                {"units": []}, {"units": ["a b; rm"]}])
+def test_bad_arguments_start_nothing(tmp_path, kw, capsys):
+    io = FakeIO()
+    assert acceptance.run(CFG, make_args(tmp_path, **kw), io) == 3
+    assert io.calls == [] and io.runs == [] and io.polls == 0
+    assert "acceptance:" in capsys.readouterr().err
+
+
+def test_a_failure_in_evaluate_still_leaves_a_report(tmp_path, monkeypatch):
+    def boom(*a, **k):
+        raise ValueError("bad numbers")
+
+    monkeypatch.setattr(acceptance, "evaluate", boom)
+    io = FakeIO()
+    assert acceptance.run(CFG, make_args(tmp_path), io) == 1  # no criteria passed
+    assert sorted(io.of("stop")) == sorted(UNITS)
+    r = report(tmp_path)
+    assert "bad numbers" in r["evaluate_error"] and (tmp_path / "out" / "samples.jsonl").stat().st_size > 0
+    assert "scoring failed" in readme(tmp_path)
+
+
+def test_a_failure_in_the_readme_still_leaves_one(tmp_path, monkeypatch):
+    def boom(report):
+        raise KeyError("x")
+
+    monkeypatch.setattr(acceptance, "_readme", boom)
+    io = FakeIO()
+    acceptance.run(CFG, make_args(tmp_path), io)
+    assert "could not be built" in readme(tmp_path) and report(tmp_path)["rc"] == 0
+
+
+def test_import_and_real_io_need_no_linux_files(monkeypatch):
+    monkeypatch.delattr(os, "sysconf", raising=False)
+    importlib.reload(acceptance)  # no /proc, /sys or sysconf at import
+    io = acceptance.RealIO("http://127.0.0.1:1")
+    if os.name == "nt":  # no /proc here: the methods answer None, they do not raise
+        assert io.proc(1) is None and io.cgroup("/x") is None
+    assert io.get_state() is None
