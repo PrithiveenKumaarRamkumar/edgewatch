@@ -93,7 +93,9 @@ class EmotionPipeline:
         self._frame_jpeg: bytes | None = None
         self._frame_seq = 0
         self._latest_img = None
-        self._frame_wall: float | None = None  # wall-clock capture time of the frame step() last got
+        # The wall time the camera's read() returned the frame step() last got (camera.Frame.wall), not when the
+        # camera captured it: a frame that waited in the V4L2 buffer is older than now_wall - frame_wall says
+        self._frame_wall: float | None = None
         # Live cameras only: frames that arrived more than 1.5 frame periods after the one before (by frame.t),
         # i.e. frames lost between the camera and us. None when camera.fps is unset or the source is a video file,
         # where `dropped` counts them instead.

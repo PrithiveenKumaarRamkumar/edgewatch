@@ -85,7 +85,7 @@ def check_pi(cfg: dict, r: Report) -> None:
     if not (pi_dir / "scenes.py").is_file():
         r.fail(f"{pi_dir}/scenes.py not found (backend.pi_dir); the pi backend cannot start")
         return
-    r.ok(f"~/pi code at {pi_dir}")
+    r.ok(f"the robot code in backend.pi_dir: {pi_dir}")
     sys.path.insert(0, str(pi_dir))
     cwd = os.getcwd()
     os.chdir(pi_dir)
@@ -220,7 +220,12 @@ def check_decider(cfg: dict, r: Report) -> None:
         return
     laya = LayaProcess(cfg)
     if not Path(laya.model_dir).is_dir():
-        r.fail(f"no Laya model at {laya.model_dir}: python -m edgewatch --config configs/local.yaml laya install")
+        if cfg["backend"]["kind"] == "pi":  # on the robot: converting Laya there means minutes of full load
+            how = ("copy Laya's files from the laptop (iro-autonomy/scripts/iro_send.py --models, "
+                   "handoff/iro-bringup-runbook.md step 5)")
+        else:
+            how = "python -m edgewatch --config configs/local.yaml laya install"
+        r.fail(f"no Laya model at {laya.model_dir}: {how}")
         return
     if not laya.start():
         r.fail(f"Laya did not start: {laya.error}")

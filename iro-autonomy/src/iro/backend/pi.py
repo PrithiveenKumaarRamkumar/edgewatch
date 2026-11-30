@@ -71,7 +71,8 @@ class PiBackend:
         self.pi_dir = Path(b.get("pi_dir", "~/pi_prithiveen")).expanduser().resolve()
         self.head_speed = int(b.get("head_speed", 55))
         if not (self.pi_dir / "scenes.py").is_file():
-            raise BackendError(f"{self.pi_dir / 'scenes.py'} not found: set backend.pi_dir to the ~/pi folder")
+            raise BackendError(f"{self.pi_dir / 'scenes.py'} not found: set backend.pi_dir to the folder with the "
+                               f"robot code, ~/pi_prithiveen on IRO")
         if str(self.pi_dir) not in sys.path:
             sys.path.insert(0, str(self.pi_dir))
         # teleop.py and companion.py run from ~/pi ("cd ~/pi && python teleop.py"); sounds and the Vosk

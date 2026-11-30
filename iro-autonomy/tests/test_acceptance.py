@@ -56,10 +56,16 @@ class FakeIO:
         self.sensor_raises = lambda t: False
         self.control = lambda t: None
         self.on_stop = None
-        self.leftovers = []
+        self.leftovers = []  # backstop timers left by earlier runs, by name
+        self.leftover_state = {}  # their SUB column (default "waiting")
+        self.leftover_cmds = {}  # their service's command; default: stop the three units; None: unreadable
+        self.others = {}  # other live `iro acceptance` processes, {pid: command line}; None: can't tell
         self.log = []  # systemctl and systemd-run together, in order
         self.cgroup_fails = lambda t: False
         self.throttled = 0x50000
+
+    def acceptance_runs(self):
+        return None if self.others is None else dict(self.others)
 
     def now(self):
         return self.t
@@ -93,10 +99,17 @@ class FakeIO:
         self.log.append(("systemctl",) + args)
         verb = args[0]
         if verb == "list-units":
-            return 0, "\n".join(f"{n} loaded active waiting x" for n in self.leftovers)
+            return 0, "\n".join(f"{n} loaded active {self.leftover_state.get(n, 'waiting')} x" for n in self.leftovers)
         if verb == "is-active":
             on = self.active.get(args[1], False)
             return (0, "active") if on else (3, "inactive")
+        if verb == "show" and args[-1].startswith(acceptance.BACKSTOP_PREFIX):
+            cmd = self.leftover_cmds.get(args[-1][:-len(".service")] + ".timer",
+                                         "/usr/bin/systemctl --user stop iro-perception iro-body iro-agent")
+            if cmd is None:
+                return 0, "ExecStart=\nDescription=something else"
+            return 0, (f"ExecStart={{ path=/usr/bin/systemctl ; argv[]={cmd} ; ignore_errors=no ; "
+                       f"start_time=[n/a] ; stop_time=[n/a] ; pid=0 ; code=(null) ; status=0/0 }}\nDescription={cmd}")
         if verb == "show":
             u = args[-1]
             return 0, (f"MainPID={self.pids.get(u, 0)}\nNRestarts={self.nrestarts.get(u, 0)}\n"
@@ -703,7 +716,7 @@ def test_import_and_real_io_need_no_linux_files(monkeypatch):
     importlib.reload(acceptance)  # no /proc, /sys or sysconf at import
     io = acceptance.RealIO("http://127.0.0.1:1")
     if os.name == "nt":  # no /proc here: the methods answer None, they do not raise
-        assert io.proc(1) is None and io.cgroup("/x") is None
+        assert io.proc(1) is None and io.cgroup("/x") is None and io.acceptance_runs() is None
     assert io.get_state() is None
 
 
@@ -834,7 +847,8 @@ def test_leftover_backstops_are_stopped_before_the_new_one_is_armed(tmp_path):
     stop_left = [i for i, c in enumerate(io.log) if c[:2] == ("systemctl", "stop") and c[2].endswith("111.timer")]
     arm = [i for i, c in enumerate(io.log) if c[0] == "systemd-run"]
     assert stop_left and stop_left[0] < arm[0]
-    assert report(tmp_path)["leftover_backstops_stopped"] == io.leftovers
+    left = report(tmp_path)["leftover_backstops"]
+    assert [x["timer"] for x in left] == io.leftovers and all(x["cancelled"] for x in left)
     assert "111.timer" in readme(tmp_path)
 
 
@@ -858,6 +872,137 @@ def test_laya_is_not_measured_without_iro_body(tmp_path):
 def test_poll_rate_below_one_is_refused(tmp_path):
     io = FakeIO()
     assert acceptance.run(CFG, make_args(tmp_path, poll_hz=0.5), io) == 3 and io.calls == []
+
+
+def test_the_report_says_what_frame_age_leaves_out(tmp_path):
+    acceptance.run(CFG, make_args(tmp_path), FakeIO())
+    assert "V4L2 buffer" in report(tmp_path)["frame_age_means"]
+    assert "Frame age means: frame age is now_wall - frame_wall" in readme(tmp_path)
+    assert "so the real age is larger" in readme(tmp_path)
+
+
+# ------------------------------------------------------------------ one run at a time, and what earlier runs left
+
+def test_is_acceptance_reads_the_command_line():
+    yes = [
+        ["/home/irorobo/pi_prithiveen/.venv/bin/python", "-m", "iro", "acceptance", "--units", "iro-perception"],
+        ["python3", "-I", "-m", "iro", "--set", "a=b", "--config", "x.toml", "acceptance"],
+        ["python3", "-m", "iro", "--set=a=b", "--backend", "pi", "acceptance", "--seconds", "5"],
+        ["python3", "-m", "iro", "--se", "a=b", "acceptance"],  # argparse takes a prefix of --set
+        ["python3", "-miro", "acceptance"],
+        ["python3", "-m", "iro.__main__", "acceptance"],
+    ]
+    no = [
+        ["bash", "-c", "cd ~/pi_prithiveen && .venv/bin/python -m iro acceptance --units iro-perception"],
+        ["pgrep", "-af", "iro acceptance"],
+        ["python3", "-m", "iro", "doctor"],
+        ["python3", "-m", "iro", "say", "acceptance"],
+        ["python3", "-m", "iro", "--set", "acceptance"],  # a value, not the command
+        ["python3", "-m", "pytest", "tests/test_acceptance.py", "-k", "acceptance"],
+        ["python3", "-m", "iro"],
+        [],
+    ]
+    assert [a for a in yes if not acceptance.is_acceptance(a)] == []
+    assert [a for a in no if acceptance.is_acceptance(a)] == []
+
+
+def test_stop_targets_reads_a_backstops_units():
+    exec_start = ("{ path=/usr/bin/systemctl ; argv[]=/usr/bin/systemctl --user stop iro-perception iro-body ; "
+                  "ignore_errors=no ; start_time=[n/a] ; stop_time=[n/a] ; pid=0 ; code=(null) ; status=0/0 }")
+    assert acceptance.stop_targets(exec_start) == ["iro-perception", "iro-body"]
+    assert acceptance.stop_targets("iro acceptance backstop, pid 7: systemctl --user stop iro-body") == ["iro-body"]
+    assert acceptance.stop_targets("systemctl --user stop") == []
+    assert acceptance.stop_targets("") is None and acceptance.stop_targets(None) is None
+    assert acceptance.stop_targets("/usr/bin/systemctl --user start iro-body") is None
+
+
+def test_another_live_run_is_refused_and_nothing_is_touched(tmp_path):
+    io = FakeIO(active={"iro-perception": True, "iro-body": True})
+    io.others = {4242: "/home/irorobo/pi_prithiveen/.venv/bin/python -m iro acceptance --seconds 120"}
+    io.leftovers = [f"{acceptance.BACKSTOP_PREFIX}4242.timer"]  # the live run's own backstop
+    assert acceptance.run(CFG, make_args(tmp_path), io) == 3
+    assert io.runs == [] and not any(c[0] in ("start", "stop", "list-units") for c in io.calls)
+    assert io.active == {"iro-perception": True, "iro-body": True, "iro-agent": False}
+    r = report(tmp_path)
+    assert r["stopped"] == "refused" and "another `iro acceptance` is running (pid 4242: " in r["error"]
+    assert readme(tmp_path).splitlines()[2].endswith("nothing was started or stopped")
+
+
+def test_it_refuses_when_it_cannot_tell_whether_another_run_is_alive(tmp_path):
+    io = FakeIO()
+    io.others = None
+    assert acceptance.run(CFG, make_args(tmp_path), io) == 3
+    assert io.runs == [] and io.of("start") == [] and io.of("stop") == []
+    assert "cannot tell whether another `iro acceptance` is running" in report(tmp_path)["error"]
+
+
+def test_a_dead_runs_backstop_is_done_now_then_cancelled(tmp_path):
+    # the earlier run was killed: its units still run, and its timer would fire in the middle of this run
+    io = FakeIO(active={"iro-perception": True, "iro-body": True})
+    timer = f"{acceptance.BACKSTOP_PREFIX}777.timer"
+    io.leftovers = [timer]
+    assert acceptance.run(CFG, make_args(tmp_path), io) == 0
+    arm = next(i for i, c in enumerate(io.log) if c[0] == "systemd-run")
+    early = [c[1:] for c in io.log[:arm]]
+    assert {("stop", "iro-body"), ("stop", "iro-perception"), ("stop", timer)} <= set(early)
+    assert early.index(("stop", "iro-perception")) < early.index(("stop", timer))  # the units first, then the timer
+    assert io.of("start") == UNITS  # this run then starts them itself, and stops them at the end
+    assert not io.active["iro-perception"] and not io.active["iro-body"]
+    r = report(tmp_path)
+    (left,) = r["leftover_backstops"]
+    assert left["timer"] == timer and left["units"] == ["iro-perception", "iro-body", "iro-agent"]
+    assert left["cancelled"] and all(s["confirmed"] for s in left["stops"].values())
+    assert r["units_before_leftovers"]["iro-body"] == "active" and r["units_before"]["iro-body"] == "inactive"
+    assert r["started"] == UNITS and r["backstop"]["units"] == ["iro-perception", "iro-body", "iro-agent"]
+    text = readme(tmp_path)
+    assert "777.timer (waiting): its run had ended" in text and "iro-body (confirmed)" in text
+    assert "Units before an earlier run's leftovers were stopped: iro-perception active" in text
+
+
+def test_a_dead_runs_unit_that_wont_stop_keeps_its_backstop_and_nothing_starts(tmp_path, capsys):
+    io = FakeIO(active={"iro-body": True}, stop_fail={"iro-body"})
+    timer = f"{acceptance.BACKSTOP_PREFIX}777.timer"
+    io.leftovers = [timer]
+    assert acceptance.run(CFG, make_args(tmp_path), io) == 3
+    assert ("stop", timer) not in io.calls and io.runs == [] and io.of("start") == []
+    r = report(tmp_path)
+    assert r["stopped"] == "refused" and r["leftover_backstops"][0]["cancelled"] is False and r["stops"] == {}
+    err = capsys.readouterr().err
+    assert "iro-body, left by an earlier run, could not be confirmed stopped" in err and "stays armed" in err
+    text = readme(tmp_path)
+    assert text.splitlines()[4].startswith("- iro-body, left by an earlier run")  # the WARNING block comes first
+    assert "refused to start" in text and "an earlier run's leftover backstop was dealt with" in text
+
+
+def test_a_backstop_whose_units_cannot_be_read_is_left_armed(tmp_path):
+    io = FakeIO()
+    timer = f"{acceptance.BACKSTOP_PREFIX}777.timer"
+    io.leftovers, io.leftover_cmds = [timer], {timer: None}
+    assert acceptance.run(CFG, make_args(tmp_path), io) == 3
+    assert ("stop", timer) not in io.calls and io.runs == [] and io.of("stop") == [] and io.of("start") == []
+    assert "could not be read" in report(tmp_path)["leftover_backstops"][0]["note"]
+
+
+def test_a_backstop_that_fired_already_is_only_cleared(tmp_path):
+    # it stopped its units at its time; iro-body was started again by hand since, and isn't this run's to stop
+    io = FakeIO(active={"iro-body": True})
+    timer = f"{acceptance.BACKSTOP_PREFIX}777.timer"
+    io.leftovers, io.leftover_state = [timer], {timer: "elapsed"}
+    assert acceptance.run(CFG, make_args(tmp_path), io) == 0
+    assert ("stop", timer) in io.calls and io.active["iro-body"] is True
+    assert io.of("start") == ["iro-perception"] and io.of("stop") == ["iro-perception"]
+    r = report(tmp_path)
+    left = r["leftover_backstops"][0]
+    assert left["units"] is None and left["stops"] == {} and "fired already" in left["note"]
+    assert r["units_before_leftovers"] is None
+
+
+def test_the_backstop_names_its_units_in_its_description(tmp_path):
+    io = FakeIO(active={"iro-body": True})
+    acceptance.run(CFG, make_args(tmp_path), io)
+    (args,) = io.runs
+    desc = next(a for a in args if a.startswith("--description="))
+    assert acceptance.stop_targets(desc) == ["iro-perception", "iro-agent"] == list(args[args.index("stop") + 1:])
 
 
 # ---- RealIO on a fake /sys and /proc tree
@@ -901,3 +1046,25 @@ def test_real_io_cgroup_without_memory_peak_and_without_vcgencmd(tmp_path, monke
     assert io.cgroup("/app.slice/x.service")["peak_kb"] is None
     monkeypatch.setattr(acceptance.RealIO, "_vcgencmd", staticmethod(lambda *a: None))
     assert io.ext5v() is None and io.read_sensors()["throttled"] is None
+
+
+def test_real_io_finds_other_acceptance_runs_in_proc(tmp_path):
+    root, me = tmp_path / "root", os.getpid()
+    argv = lambda *words: "".join(w + "\x00" for w in words).encode()  # /proc/<pid>/cmdline: NUL after each word
+    py = "/home/irorobo/pi_prithiveen/.venv/bin/python"
+    run = argv(py, "-m", "iro", "acceptance", "--seconds", "120")
+    cmdlines = {
+        me + 1: run,
+        me + 2: argv("bash", "-c", "cd ~/pi_prithiveen && .venv/bin/python -m iro acceptance --seconds 120"),  # a shell
+        me + 3: argv(py, "-m", "iro", "body", "--no-agent"),
+        me + 4: b"",  # a zombie
+        me: run,  # this process
+    }
+    for pid, raw in cmdlines.items():
+        (root / f"proc/{pid}").mkdir(parents=True)
+        (root / f"proc/{pid}/cmdline").write_bytes(raw)
+    (root / f"proc/{me + 5}").mkdir()  # it ended meanwhile: no cmdline left
+    (root / "proc/self").mkdir()
+    io = acceptance.RealIO("http://127.0.0.1:1", root=str(root))
+    assert io.acceptance_runs() == {me + 1: f"{py} -m iro acceptance --seconds 120"}
+    assert acceptance.RealIO("http://127.0.0.1:1", root=str(tmp_path / "nothing")).acceptance_runs() is None

@@ -7,10 +7,15 @@ The Pi 5 has no cooler yet, so the runs are short (spec D16, D17).
 How it avoids leaving units running:
 - a try/finally stops what the run started, on a normal end, the guard, an error, Ctrl+C, SIGTERM, SIGHUP
   and /state going away; the stops are checked with `is-active`, retried once, and a failure is reported;
+- a dropped `ssh` session sends no signal unless it had a terminal (`ssh -t`): sshd hangs up only sessions
+  that have one. The run then goes on to its planned end, with the guard on, and stops the units as usual;
 - SIGINT, SIGTERM and SIGHUP are ignored while the stops run, and `systemctl stop` runs in its own session,
   so a second Ctrl+C cannot cut a stop short;
-- a systemd timer (the backstop) stops the units anyway if this process is killed outright (SIGKILL, power
-  loss of the shell): it is armed before the start and cancelled at the end.
+- a systemd timer (the backstop) stops the units anyway if this process is killed outright (SIGKILL, out of
+  memory): it is armed before the start and cancelled at the end;
+- one run at a time: it refuses to start while another `iro acceptance` process is alive. A backstop left
+  armed by a run that has ended would fire during this one, so its job is done first: the units it lists are
+  stopped, then it is cancelled.
 
 Nothing here touches /proc, /sys or the network at import time: only the real IO object's methods do, so
 the module imports and its tests run on Windows.
@@ -44,6 +49,11 @@ MEM_RSS = "summed VmRSS (sampled peak)"
 MEM_HWM = "VmHWM (main process only)"
 LATE_MEANS = ("a late frame arrived more than 1.5 frame periods after the previous one, whether the camera or the "
               "processing was slow: read it beside fps and capped")
+FRAME_AGE_MEANS = ("frame age is now_wall - frame_wall: from when edgewatch read the frame from the camera to the "
+                   "/state answer, so it includes the processing. Time the frame waited in the camera's V4L2 buffer "
+                   "before that read is not counted, so the real age is larger")
+_UNIT_NAME = re.compile(r"[A-Za-z0-9_.@:-]+")
+_IRO_VALUE_OPTIONS = ("--config", "--set", "--backend")  # python -m iro's options that take a value
 
 # Criteria (spec D16)
 FPS_TOLERANCE = 0.10
@@ -139,6 +149,50 @@ def decode_throttle(value: int | None) -> list[str]:
     return [name for bit, name in THROTTLE_BITS.items() if value & (1 << bit)]
 
 
+def is_acceptance(argv: list[str]) -> bool:
+    """True for the argv of `python [options] -m iro [--config X --set Y ...] acceptance ...`. A shell running
+    such a line (`bash -c "... -m iro acceptance ..."`) holds it as one argument, so it does not count."""
+    rest = None
+    for i, word in enumerate(argv):
+        if word == "-m" and i + 1 < len(argv) and argv[i + 1] in ("iro", "iro.__main__"):
+            rest = argv[i + 2:]
+            break
+        if word in ("-miro", "-miro.__main__"):
+            rest = argv[i + 1:]
+            break
+    if rest is None:
+        return False
+    skip = False
+    for word in rest:  # the first word that is not an option, or an option's value, is the command
+        if skip:
+            skip = False
+        elif word.startswith("-"):
+            skip = len(word) > 2 and "=" not in word and any(o.startswith(word) for o in _IRO_VALUE_OPTIONS)
+        else:
+            return word == "acceptance"
+    return False
+
+
+def stop_targets(text: str | None) -> list[str] | None:
+    """The units after `stop` in a backstop's command (`systemctl show`'s ExecStart, or its description);
+    None when the text has no `stop`."""
+    words = (text or "").replace(";", " ; ").split()
+    if "stop" not in words:
+        return None
+    out = []
+    for word in words[words.index("stop") + 1:]:
+        if not _UNIT_NAME.fullmatch(word):
+            break
+        out.append(word)
+    return out
+
+
+def _stop_order(units: list[str]) -> list[str]:
+    """The agent first, then the body, then the eyes, then anything else."""
+    first = [u for u in ("iro-agent", "iro-body", "iro-perception") if u in units]
+    return first + [u for u in units if u not in first]
+
+
 # ---------------------------------------------------------------- the robot's side
 
 class RealIO:
@@ -229,6 +283,27 @@ class RealIO:
             return {"hwm_kb": status["VmHWM"], "rss_kb": status["VmRSS"], "cpu_s": ticks / (self.clk_tck or os.sysconf("SC_CLK_TCK"))}
         except (OSError, ValueError):
             return None
+
+    def acceptance_runs(self) -> dict[int, str] | None:
+        """Other live `iro acceptance` processes, {pid: command line}, read from /proc. None when /proc can't be
+        listed. A process that ends meanwhile is skipped, and so is a zombie (its command line is empty)."""
+        me = os.getpid()
+        try:
+            pids = [int(d.name) for d in (self.root / "proc").iterdir() if d.name.isdigit()]
+        except OSError:
+            return None
+        out = {}
+        for pid in pids:
+            if pid == me:
+                continue
+            try:
+                raw = (self.root / f"proc/{pid}/cmdline").read_bytes()
+            except OSError:
+                continue
+            argv = [a.decode(errors="replace") for a in raw.split(b"\0") if a]
+            if is_acceptance(argv):
+                out[pid] = " ".join(argv)
+        return out
 
     def cgroup(self, path: str) -> dict | None:
         """CPU and memory of a whole unit (its main process and the children, e.g. Laya's worker)."""
@@ -375,7 +450,9 @@ def _headline(report: dict) -> str:
     if rc == RC_FAIL:
         return f"Result: FAIL (return code 1): a criterion was not met, {scored:.0f} s scored"
     if report.get("stopped") == "refused":
-        return f"Result: NOT PASSED (return code {rc}), refused to start: {report.get('error')}; nothing was started or stopped"
+        done = ("nothing was started, and an earlier run's leftover backstop was dealt with first (see below)"
+                if report.get("leftover_backstops") else "nothing was started or stopped")
+        return f"Result: NOT PASSED (return code {rc}), refused to start: {report.get('error')}; {done}"
     what = {RC_GUARD: "stopped by the guard", RC_ERROR: "ended by an error"}.get(rc, "not passed")
     detail = ""
     if g:
@@ -416,6 +493,9 @@ def _readme(report: dict) -> str:
         f"- EXT5V_V: {'not available' if b.get('ext5v') is None else format(b['ext5v'], '.2f') + ' V'}",
         f"- Units before: " + ", ".join(f"{u} {s}" for u, s in (report.get("units_before") or {}).items()),
     ]
+    if report.get("units_before_leftovers"):
+        lines.append("- Units before an earlier run's leftovers were stopped: "
+                     + ", ".join(f"{u} {s}" for u, s in report["units_before_leftovers"].items()))
     e = report.get("edgewatch") or {}
     if e:
         lines += [f"- Source: {e.get('source')}; detector {e.get('detector')}; classifier {e.get('classifier')}; "
@@ -428,10 +508,14 @@ def _readme(report: dict) -> str:
               f"- Units stopped by this run: "
               + (", ".join(f"{u} ({'confirmed' if s['confirmed'] else 'NOT CONFIRMED'})"
                            for u, s in (report.get("stops") or {}).items()) or "none"),
-              f"- Backstop timer: {(report.get('backstop') or {}).get('note', 'not used')}",
-              f"- Leftover backstop timers from earlier runs, stopped first: "
-              f"{', '.join(report.get('leftover_backstops_stopped') or []) or 'none'}",
-              f"- Decider (Laya) ready: {report.get('laya_ready')}"]
+              f"- Backstop timer: {(report.get('backstop') or {}).get('note', 'not used')}"]
+    left = report.get("leftover_backstops") or []
+    lines.append("- Backstop timers left by earlier runs, dealt with before the start: " + ("" if left else "none"))
+    for x in left:
+        done = ", ".join(f"{u} ({'confirmed' if s['confirmed'] else 'NOT CONFIRMED'})"
+                         for u, s in (x.get("stops") or {}).items())
+        lines.append(f"  - {x['timer']} ({x.get('state')}): {x.get('note')}" + (f"; stopped {done}" if done else ""))
+    lines += [f"- Decider (Laya) ready: {report.get('laya_ready')}"]
     lines += ["", "Criteria (per criterion; the result above also needs a normal end)", ""]
     names = {"fps": ("delivered fps", f"{_f(m.get('fps'))} (target +-10%)", m.get("fps")),
              "frame_age_p95": ("frame age p95", f"{_f(m.get('frame_age_p95'), '.3f')} s (under {FRAME_AGE_P95_MAX})",
@@ -447,6 +531,7 @@ def _readme(report: dict) -> str:
         lines.append(f"- {state}: {label} {text}")
     lines += ["", "Other numbers", "",
               f"- Frame age p50 {_f(m.get('frame_age_p50'), '.3f')} s, max {_f(m.get('frame_age_max'), '.3f')} s",
+              f"- Frame age means: {FRAME_AGE_MEANS}",
               f"- Person age p95 {_f(m.get('person_age_p95'))} s, polls that saw an error {m.get('person_error_polls')}, "
               f"calls {_f(m.get('person_calls'), '.0f')}",
               f"- Capped frames {_f(m.get('capped'), '.0f')}; dropped {_f(m.get('dropped'), '.0f')}; late {_f(m.get('late'), '.0f')}",
@@ -497,7 +582,7 @@ def validate(args) -> list[str]:
         bad.append("--poll-hz must be at least 1 (the guard runs every second)")
     if not 30 <= args.max_temp <= 90:
         bad.append("--max-temp must be between 30 and 90 C")
-    if not args.units or not all(re.fullmatch(r"[A-Za-z0-9_.@:-]+", u) for u in args.units):
+    if not args.units or not all(_UNIT_NAME.fullmatch(u) for u in args.units):
         bad.append("--units needs at least one plain unit name")
     return bad
 
@@ -545,7 +630,8 @@ class _Run:
         self.idents: dict[str, dict] = {}
         self.scope: dict[str, str] = {}  # per unit: "cgroup" or "main", fixed by the first good reading
         self.cg_fail: dict[str, int] = {}
-        self.leftovers: list[str] = []
+        self.leftovers: list[dict] = []  # backstops left by earlier runs, and what was done with each
+        self.before_leftovers: dict[str, str] | None = None  # the units' state before those were dealt with
         self.laya_ready_s: float | None = None
         self.laya_note: str | None = None
         self.polls = self.missed = 0
@@ -640,13 +726,25 @@ class _Run:
         return procs
 
     # -- phases
-    def preflight(self) -> bool:
-        """False when nothing may start."""
+    def read_before(self) -> None:
         for u in self.watch:
             self.before[u] = _word(self._safe(lambda u=u: self.io.systemctl("is-active", u), (1, "unknown"))[1])
+
+    def preflight(self) -> bool:
+        """False when nothing may start: another run is alive, or it is too hot or the temperature can't be
+        read. Nothing is started, armed or stopped here."""
+        self.read_before()
         self.pre = self.take()
+        others = self._safe(lambda: self.io.acceptance_runs())  # {pid: command line}; None: it can't tell
         temp = self.pre.get("temp_c")
-        if temp is None:
+        if others is None:
+            self.stopped, self.error = "refused", ("cannot tell whether another `iro acceptance` is running "
+                                                   "(/proc unreadable): nothing started")
+        elif others:
+            pid, cmd = sorted(others.items())[0]
+            self.stopped, self.error = "refused", (f"another `iro acceptance` is running (pid {pid}: {cmd}): "
+                                                   "let it end, then run this again; nothing started")
+        elif temp is None:
             self.stopped, self.error = "refused", "the temperature cannot be read: the guard would be blind, nothing started"
         elif temp >= self.args.max_temp:
             self.stopped, self.error = "refused", (f"already at {temp:.1f} C (limit {self.args.max_temp:g} C): "
@@ -656,24 +754,92 @@ class _Run:
         self.rc = RC_ERROR
         return False
 
-    def clear_leftovers(self) -> None:
-        """A backstop left by a run that was killed would fire during this one: stop it first."""
-        code, text = self._safe(lambda: self.io.systemctl(
-            "list-units", "--all", "--plain", "--no-legend", BACKSTOP_PREFIX + "*.timer"), (1, ""))
+    def _stop(self, u: str) -> dict:
+        """systemctl stop, once more if that fails, then is-active: confirmed when inactive or failed."""
+        io = self.io
+        code, text = self._safe(lambda: io.systemctl("stop", u), (1, "raised"))
         if code != 0:
-            return
+            code, text = self._safe(lambda: io.systemctl("stop", u), (1, "raised"))  # once more
+        word = _word(self._safe(lambda: io.systemctl("is-active", u), (1, "unknown"))[1])
+        return {"rc": code, "state_after": word, "confirmed": word in ("inactive", "failed"), "message": text}
+
+    def timer_units(self, timer: str) -> list[str] | None:
+        """The units a backstop timer stops: from its service's command line, else from its description."""
+        service = timer[:-len(".timer")] + ".service"
+        code, text = self._safe(lambda: self.io.systemctl("show", "-p", "ExecStart", "-p", "Description", service),
+                                (1, ""))
+        kv = parse_show(text) if code == 0 else {}
+        for key in ("ExecStart", "Description"):
+            units = stop_targets(kv.get(key))
+            if units is not None:
+                return units
+        return None
+
+    def settle_leftovers(self) -> bool:
+        """Backstop timers left by earlier runs. Their runs have ended, since preflight() refuses while another run
+        is alive. A timer still waiting would stop its units at its time, maybe during this run: that is done now,
+        then the timer is cancelled. A timer that fired already is only cleared. False when a unit can't be
+        confirmed stopped, a timer's units can't be read or a timer can't be cancelled: then nothing may start,
+        and a timer whose units may still run stays armed."""
+        code, text = self._safe(lambda: self.io.systemctl(
+            "list-units", "--all", "--plain", "--no-legend", "--full", BACKSTOP_PREFIX + "*.timer"), (1, "raised"))
+        if code != 0:
+            self.warnings.append(f"the backstop timers left by earlier runs could not be listed ({text}): one of "
+                                 "them may still fire during this run")
+            return True
+        ok = True
         for line in text.splitlines():
-            name = line.split()[0] if line.split() else ""
-            if name.startswith(BACKSTOP_PREFIX) and name.endswith(".timer"):
-                self.leftovers.append(name)
-                self._safe(lambda name=name: self.io.systemctl("stop", name))
+            words = line.split()
+            if words and not words[0][0].isalnum():  # a status mark, such as systemd's dot for a failed unit
+                words = words[1:]
+            if not words or not (words[0].startswith(BACKSTOP_PREFIX) and words[0].endswith(".timer")):
+                continue
+            name, state = words[0], (words[3] if len(words) > 3 else "unknown")
+            rec: dict = {"timer": name, "state": state, "units": None, "stops": {}, "cancelled": False}
+            self.leftovers.append(rec)
+            if state not in ("elapsed", "dead", "failed"):  # still waiting (or firing): do its job now
+                rec["units"] = units = self.timer_units(name)
+                if units is None:
+                    rec["note"] = "the units it stops could not be read, so it was left armed"
+                    self.warnings.append(f"the leftover backstop {name} was left armed: the units it stops could not "
+                                         "be read. Nothing was started; stop it and its units by hand")
+                    ok = False
+                    continue
+                for u in _stop_order(units):
+                    rec["stops"][u] = self._stop(u)
+                bad = [u for u, s in rec["stops"].items() if not s["confirmed"]]
+                if bad:
+                    rec["note"] = f"left armed: {', '.join(bad)} could not be confirmed stopped"
+                    self.warnings.append(f"{', '.join(bad)}, left by an earlier run, could not be confirmed stopped: "
+                                         f"its backstop {name} stays armed, and nothing was started. Stop "
+                                         f"{', '.join(bad)} by hand")
+                    ok = False
+                    continue
+            c, t = self._safe(lambda name=name: self.io.systemctl("stop", name), (1, "raised"))
+            rec["cancelled"] = c == 0
+            if rec["units"] is None:  # it fired already: clearing it is tidying, it can't stop anything later
+                rec["note"] = ("it had fired already, so only the timer was cleared" if c == 0
+                               else f"it had fired already; it could not be cleared ({t})")
+            elif c == 0:
+                rec["note"] = "its run had ended: its units were stopped, as it would have done, then it was cancelled"
+            else:
+                rec["note"] = f"its run had ended: its units were stopped, but it could not be cancelled ({t})"
+                self.warnings.append(f"the leftover backstop {name} could not be cancelled ({t}): it could stop the "
+                                     "units during this run, so nothing was started")
+                ok = False
+        if any(x["stops"] for x in self.leftovers):  # some units were stopped: read their state again
+            self.before_leftovers = dict(self.before)
+            self.read_before()
+        return ok
 
     def arm_backstop(self) -> None:
         will = [u for u in self.watch if not _running(self.before.get(u, "unknown"))]
         name = f"{BACKSTOP_PREFIX}{os.getpid()}"
         secs = int(STATE_WAIT_S + self.args.warmup + self.args.seconds + BACKSTOP_SLACK_S)
+        desc = f"iro acceptance backstop, pid {os.getpid()}: systemctl --user stop {' '.join(will)}"
         code, text = self._safe(lambda: self.io.systemd_run(
-            f"--unit={name}", f"--on-active={secs}s", "--collect", "systemctl", "--user", "stop", *will), (1, "raised"))
+            f"--unit={name}", f"--on-active={secs}s", f"--description={desc}", "--collect",
+            "systemctl", "--user", "stop", *will), (1, "raised"))
         self.backstop = {"armed": code == 0, "unit": name, "after_s": secs, "units": will,
                          "note": f"armed ({name}.timer, {secs} s)" if code == 0 else f"NOT armed: {text}"}
         if code != 0:
@@ -682,7 +848,6 @@ class _Run:
 
     def start(self) -> None:
         if not self.args.no_start:
-            self.clear_leftovers()
             self.arm_backstop()
             for u in self.units:
                 if _running(self.before.get(u, "unknown")):
@@ -746,9 +911,13 @@ class _Run:
 
     # -- the end: runs on every exit, signals ignored
     def finish(self) -> None:
+        if self.stopped != "refused":  # a refusal started nothing, so nothing is ours to stop
+            self._stop_ours()
+        for w in self.warnings:  # after the stops: a failing print (hung-up terminal) must not abort them
+            _say("WARNING: " + w)
+
+    def _stop_ours(self) -> None:
         io = self.io
-        if self.stopped == "refused":
-            return  # nothing was started and nothing is ours to stop
         r = self.take()  # the guard once more, on every exit
         self.sensors.append(r)
         if r.get("temp_c") is not None and r["temp_c"] >= self.args.max_temp and self.guard is None:
@@ -763,17 +932,11 @@ class _Run:
             new = _running(word) and not _running(self.before.get(u, "unknown"))
             if u not in cand and ((new and not self.args.no_start) or (guard_fired and _running(word))):
                 cand.append(u)
-        order = [x for x in ("iro-agent", "iro-body", "iro-perception") if x in cand]
-        order += [u for u in cand if u not in order]
-        for u in order:
-            code, text = self._safe(lambda u=u: io.systemctl("stop", u), (1, "raised"))
-            if code != 0:
-                code, text = self._safe(lambda u=u: io.systemctl("stop", u), (1, "raised"))  # once more
-            word = _word(self._safe(lambda u=u: io.systemctl("is-active", u), (1, "unknown"))[1])
-            confirmed = word in ("inactive", "failed")
-            self.stops[u] = {"rc": code, "state_after": word, "confirmed": confirmed, "message": text}
-            if not confirmed:
-                self.warnings.append(f"{u} could not be confirmed stopped (is-active says {word!r}): stop it by hand")
+        for u in _stop_order(cand):
+            self.stops[u] = st = self._stop(u)
+            if not st["confirmed"]:
+                self.warnings.append(f"{u} could not be confirmed stopped (is-active says {st['state_after']!r}): "
+                                     "stop it by hand")
                 self.rc = RC_ERROR
         if self.backstop.get("armed"):
             if all(st["confirmed"] for st in self.stops.values()):
@@ -788,8 +951,6 @@ class _Run:
                 self.backstop["note"] += "; left ARMED because a stop was not confirmed"
                 self.warnings.append(f"the backstop timer {self.backstop['unit']}.timer was left armed: it will try "
                                      "to stop the units again at its time")
-        for w in self.warnings:  # after the loop: a failing print (hung-up terminal) must not abort the stops
-            _say("WARNING: " + w)
 
     # -- the report
     def report(self, conditions: dict) -> dict:
@@ -823,7 +984,7 @@ class _Run:
             "conditions": conditions, "stopped": self.stopped, "error": self.error, "rc": self.rc,
             "passed": self.rc == RC_PASS, "scored_s": max(0.0, round(span, 1)), "guard": self.guard,
             "warnings": self.warnings, "started": self.started, "stops": self.stops, "backstop": self.backstop,
-            "units_before": self.before,
+            "units_before": self.before, "units_before_leftovers": self.before_leftovers,
             "before_start": {"temp_c": self.pre.get("temp_c"), "clock_khz": self.pre.get("clock_khz"),
                              "throttled_hex": None if flags0 is None else hex(flags0),
                              "throttled_decoded": decode_throttle(flags0), "ext5v": self.pre.get("ext5v")},
@@ -833,7 +994,7 @@ class _Run:
             if e else {},
             "clock_zero": ("the first /state answer (the start of the warm-up)" if self.t0 is not None
                            else "the start of the run (/state never answered)"),
-            "leftover_backstops_stopped": self.leftovers, "late_means": LATE_MEANS,
+            "leftover_backstops": self.leftovers, "late_means": LATE_MEANS, "frame_age_means": FRAME_AGE_MEANS,
             "laya_ready": ("not measured (iro-body is not among the units)" if "iro-body" not in self.units
                            else f"{self.laya_ready_s} s after the eyes answered" if self.laya_ready_s is not None
                            else (self.laya_note or "not ready")),
@@ -886,10 +1047,14 @@ def run(cfg: dict, args, io) -> int:
         try:
             if r.preflight():
                 r.pre["ext5v"] = r._safe(io.ext5v) if hasattr(io, "ext5v") else None
-                r.start()
-                first = r.wait_state()
-                if first is not None and r.stopped is None:
-                    r.measure(first)
+                if not args.no_start and not r.settle_leftovers():
+                    r.stopped, r.rc = "refused", RC_ERROR
+                    r.error = "an earlier run's leftover backstop could not be dealt with (see the warnings)"
+                else:
+                    r.start()
+                    first = r.wait_state()
+                    if first is not None and r.stopped is None:
+                        r.measure(first)
         except Terminated as e:
             r.stopped, r.error, r.rc = "signal", f"killed by {e}", RC_ERROR
         except KeyboardInterrupt:

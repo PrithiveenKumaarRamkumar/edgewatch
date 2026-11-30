@@ -15,6 +15,9 @@ before anything reaches IRO:
   ~ path ("~/pi_prithiveen/..."), and put MSYS_NO_PATHCONV=1 before a command with a /home/... path.
 - scp's HOST:PATH (iro:~/...), or any ":" in the first folder. Give the path alone, and the host with --host.
 
+A LOCAL file that is a Git LFS pointer is refused too: `git lfs pull` on the laptop brings the real file. --models
+checks every model first, so a pointer among them stops it before anything is sent.
+
 Runs on the laptop (Python 3.11+, standard library, OpenSSH's ssh and sftp). Nothing here uses sudo.
 """
 from __future__ import annotations
@@ -64,6 +67,7 @@ LASTING = ("Permission denied (", "Host key verification failed", "Too many auth
 # A REMOTE that Git Bash turned into a Windows path: C:/..., or /c/... when MSYS_NO_PATHCONV=1 meets an unquoted ~.
 _WINDOWS_PATH = re.compile(r"[A-Za-z]:|/[A-Za-z](/|$)")
 _SHA256 = re.compile(r"[0-9a-f]{64}")
+LFS_POINTER = b"version https://git-lfs"   # how a Git LFS pointer file starts
 
 
 class Stalled(RuntimeError):
@@ -123,6 +127,13 @@ def sftp_batch(verb: str, local, remote: str) -> str:
     return f"{verb} \"{str(local).replace(chr(92), '/')}\" {q(remote)}\n"
 
 
+def lfs_pointer(path: Path) -> bool:
+    """True when the file is a Git LFS pointer, the small text file git keeps until `git lfs pull` brings the real
+    one. Raises OSError for a missing file."""
+    with open(path, "rb") as f:
+        return f.read(len(LFS_POINTER)) == LFS_POINTER
+
+
 def sha256_file(path: Path) -> str:
     h = hashlib.sha256()
     with open(path, "rb") as f:
@@ -169,6 +180,9 @@ def send(local: Path, remote: str, run, retries=40, wait=5.0, sleep=time.sleep, 
     say = log or _say
     local = Path(local)
     path = remote_path(remote)                       # before anything reaches IRO
+    if lfs_pointer(local):
+        raise RuntimeError(f"{local} is a Git LFS pointer, not the file: run `git lfs pull` in the laptop's checkout, "
+                           "then run this again")
     part = path + ".part"
     size = local.stat().st_size
     tries = max(retries, 1)
@@ -265,9 +279,14 @@ def send(local: Path, remote: str, run, retries=40, wait=5.0, sleep=time.sleep, 
 
 
 def send_models(root: Path, remote_root: str, run, **kw) -> dict:
-    """Sends IRO_MODELS from root to the same relative paths under remote_root, in order. Stops at the first
+    """Sends IRO_MODELS from root to the same relative paths under remote_root, in order. Every file is checked
+    first: a missing one or a Git LFS pointer stops it before anything is sent. Then it stops at the first
     failure: its exception propagates, and the files before it stay in place."""
     root = Path(root)
+    pointers = [rel for rel in IRO_MODELS if lfs_pointer(root / rel)]
+    if pointers:
+        raise RuntimeError(f"Git LFS pointers, not the models: {', '.join(pointers)}. Run `git lfs pull` in {root}, "
+                           "then run this again; nothing was sent")
     out = {}
     for rel in IRO_MODELS:
         out[rel] = send(root / rel, posixpath.join(remote_root, rel), run, **kw)

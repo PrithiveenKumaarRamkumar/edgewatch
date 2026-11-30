@@ -582,6 +582,33 @@ def test_send_models_uses_same_relative_paths(tmp_path):
     assert set(results.values()) == {"sent"}
 
 
+POINTER = b"version https://git-lfs.github.com/spec/v1\noid sha256:" + b"0" * 64 + b"\nsize 780000000\n"
+
+
+def test_a_git_lfs_pointer_is_not_sent(tmp_path):
+    p = tmp_path / "model_int8.onnx"
+    p.write_bytes(POINTER)
+    fake = FakeRemote()
+    with pytest.raises(RuntimeError, match=r"model_int8\.onnx is a Git LFS pointer, not the file: run `git lfs pull`"):
+        send(p, "~/pi_prithiveen/edgewatch/models/laya/en/model_int8.onnx", fake)
+    assert fake.calls == []
+
+
+def test_send_models_checks_for_git_lfs_pointers_before_sending_anything(tmp_path, capsys):
+    root = model_tree(tmp_path)
+    for rel in ("models/laya/en/model_int8.onnx", "models/laya/en/tokenizer_config.json"):   # after five good files
+        (root / rel).write_bytes(POINTER)
+    fake = FakeRemote()
+    with pytest.raises(RuntimeError, match="nothing was sent$"):
+        iro_send.send_models(root, "~/pi_prithiveen/edgewatch", fake.run, sleep=lambda s: None, log=lambda line: None)
+    assert fake.calls == []
+    assert iro_send.main(["--models", str(root), "~/pi_prithiveen/edgewatch"], run=fake.run) == 1
+    assert capsys.readouterr().err.startswith(
+        "iro_send: Git LFS pointers, not the models: models/laya/en/model_int8.onnx, "
+        "models/laya/en/tokenizer_config.json. Run `git lfs pull` in ")
+    assert fake.calls == []
+
+
 def test_send_models_stops_at_the_first_failure(tmp_path):
     fake = FakeRemote(corrupt={"pi_prithiveen/edgewatch/" + iro_send.IRO_MODELS[2] + ".part"})
     with pytest.raises(RuntimeError, match="sha256 mismatch"):

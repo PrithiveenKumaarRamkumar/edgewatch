@@ -59,7 +59,8 @@ def test_an_unknown_constructor_argument_says_where_to_adapt(fake_pi):
 def test_a_missing_pi_folder_is_a_clear_error(tmp_path):
     from iro.backend.pi import PiBackend
 
-    with pytest.raises(BackendError, match="scenes.py not found"):
+    with pytest.raises(BackendError, match="scenes.py not found: set backend.pi_dir to the folder with the robot "
+                                           "code, ~/pi_prithiveen on IRO$"):
         PiBackend(make_cfg(**{"backend.kind": "pi", "backend.pi_dir": str(tmp_path / "nowhere")}))
 
 
@@ -70,5 +71,23 @@ def test_doctor_reports_the_pi_signatures(fake_pi, capsys):
     doctor.check_pi(make_cfg(**{"backend.kind": "pi", "backend.pi_dir": str(fake_pi)}), report)
     out = capsys.readouterr().out
     assert report.fails == 0, out
+    assert f"ok    the robot code in backend.pi_dir: {fake_pi}" in out and "~/pi code" not in out
     assert "Director(parts, sound)" in out and "play(self, name, level=2, hold=False)" in out
     assert "not on the class (fine if set in __init__): busy" in out
+
+
+@pytest.mark.parametrize("kind,advice", [
+    ("pi", "copy Laya's files from the laptop (iro-autonomy/scripts/iro_send.py --models, "
+           "handoff/iro-bringup-runbook.md step 5)"),
+    ("sim", "python -m edgewatch --config configs/local.yaml laya install"),
+])
+def test_doctor_without_laya_says_how_to_get_it(tmp_path, capsys, kind, advice):
+    # on the robot (pi backend) Laya is copied from the laptop: converting it there means minutes of full load
+    from iro import doctor
+
+    report = doctor.Report()
+    doctor.check_decider(make_cfg(**{"backend.kind": kind, "decider.enabled": True, "decider.python": sys.executable,
+                                     "decider.model_dir": str(tmp_path / "no-laya")}), report)
+    out = capsys.readouterr().out
+    assert report.fails == 1 and f"no Laya model at {tmp_path / 'no-laya'}: {advice}\n" in out
+    assert kind == "sim" or "laya install" not in out
