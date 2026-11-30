@@ -8,7 +8,7 @@ printed in `handoff/iro-bringup-rulings.md`.
 - Claude runs every step from the laptop's repo root, in Git Bash, except step 0, which is the user's.
 - Commands for IRO run through `ssh iro '...'`.
 
-**One stop, before step 9:** Claude tells the user before edgewatch runs on IRO's camera, and waits for their word.
+**One stop, at step 9:** Claude tells the user before edgewatch runs on IRO's camera, and waits for their word.
 
 **Never, at any step:**
 - touch `~/pi`, `~/pi2`, `~/robot-venv`, `~/esptool-venv`, the firmware or an existing service;
@@ -16,7 +16,8 @@ printed in `handoff/iro-bringup-rulings.md`.
 - flash the ESP32s;
 - run anything long;
 - run anything from `~/pi_prithiveen` while `~/pi`'s teleop or companion runs;
-- run `git checkout`, `git stash` or `git reset` in `~/pi_prithiveen/edgewatch` (step 4 says why).
+- run `git checkout`, `git stash` or `git reset` in `~/pi_prithiveen/edgewatch` once step 5 has copied the models in.
+  Step 4's own first checkout comes before that. Step 4 says why.
 
 **The shell is Git Bash.** In it, always quote remote paths (`"~/..."`), and put `MSYS_NO_PATHCONV=1` before any
 command that passes one. Otherwise Git Bash rewrites `~/x` and `/home/...` into `C:/...` paths before Python sees
@@ -279,7 +280,8 @@ The acceptance tool:
 
 **If the session drops,** the run doesn't notice. sshd sends no signal to a session without a terminal, and the tool
 runs over `ssh` with no `-t`. So it runs on to its planned end, with the guard on, then stops the units and writes
-its report. Start nothing new until this prints no process line, then `inactive` twice:
+its report. Start nothing new until this prints no process line, then `inactive` or `failed` for each unit.
+`failed` means a unit missed its stop timeout and was killed, which the tool also counts as stopped:
 
 ```bash
 ssh iro "pgrep -af '[i]ro acceptance'; systemctl --user is-active iro-perception iro-body"

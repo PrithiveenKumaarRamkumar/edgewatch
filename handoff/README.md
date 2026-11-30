@@ -74,7 +74,8 @@ choice with its alternatives (`requests/2026-11-29-iro-bringup.md`).
 - every agent runs on Opus 5.5;
 - Codex's adversarial review is used wherever necessary, and the user types it.
 
-**Done on the laptop (commits `16148e0`..`bf47c1b`, then the final review's fixes):**
+**Done on the laptop (commits `16148e0`..`bf47c1b`, then the final review's fixes `256626a`, `2f3eba4` and the
+last runbook edits):**
 - **`iro-robot/pi/`:** an untouched backup of IRO's `~/pi`, a tree copy of `pi_prithiveen/` at `5d296f5`. It is
   checked against IRO with sha256 before anything changes there.
 - **`install_pi.sh` follows the IRO rules:**
@@ -732,12 +733,14 @@ python -m venv .venv-torch && .venv-torch/bin/python -m pip install torch torchv
 - C and D run on IRO by `iro-bringup-runbook.md`.
 
 A. **On a new machine:** the setup above, then both test suites, `laya check` and `iro doctor`. Record the speed next
-   to the laptops'. As of 2026-11-29 the suites give 319 passed and 3 skipped, and 347 passed and 2 skipped.
-B. **Make `install_pi.sh` follow the user's IRO rules before anything is installed on IRO.**
-   - Today it installs `iro` into `~/robot-venv`, drives `~/pi` (`PI_DIR`), uses the edgewatch checkout it sits in
-     (falling back to `~/edgewatch`; `iro.toml`'s `decider.edgewatch_dir` still defaults to `~/edgewatch` for
-     hand-run commands), and adds systemd user units.
-   - When it has to create edgewatch's venv, it runs `sudo apt install -y python3-venv` (`install_pi.sh:57`), its only
+   to the laptops'. As of 2026-11-29 the suites give 319 passed and 3 skipped, and 362 passed and 2 skipped.
+B. **Make `install_pi.sh` follow the user's IRO rules before anything is installed on IRO.** Done on the laptop on
+   2026-11-29 (see "Where things stand (2026-11-29)"); it runs on IRO by the runbook. Kept below as it stood on
+   2026-11-27:
+   - On 2026-11-27 it installed `iro` into `~/robot-venv`, drove `~/pi` (`PI_DIR`), used the edgewatch checkout it sat in
+     (falling back to `~/edgewatch`; `iro.toml`'s `decider.edgewatch_dir` then defaulted to `~/edgewatch` for
+     hand-run commands), and added systemd user units.
+   - When it had to create edgewatch's venv, it ran `sudo apt install -y python3-venv` (`install_pi.sh:57`), its only
      `sudo` command and a system-wide change.
    - It also writes outside the checkout:
      - `~/.config/iro/`: the webhook secret, `iro.env` and ZeroClaw's config;

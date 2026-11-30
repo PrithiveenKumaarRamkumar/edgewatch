@@ -142,6 +142,19 @@ Format: `Ruling: what was decided — why — cost if wrong`.
 
     **Why:** each choice keeps a refusal or a stop on the safe side, or makes a check that can actually pass. **Cost if
     wrong:** a run refused that could have gone ahead; the message says why.
+19. **Ruling** (after the fix wave's re-review, on Opus): every finding was addressed, with no new Critical or Important
+    issue, but five new Minors came up.
+    - **Two of the Minors matter for tomorrow, so Claude fixed them in its own runbook:**
+      - "never run `git checkout` in the checkout" now applies only once step 5 has copied the models in, since step 4
+        does its own first checkout;
+      - the drop check accepts `failed` as well as `inactive`, because a unit that misses its stop timeout reads
+        `failed`, and the tool counts that as stopped too.
+    - **Two stale lines were fixed in the same pass:**
+      - "One stop, before step 9" now says "at step 9";
+      - next step B in `handoff/README.md` is marked done.
+    - **The other three were parked**, and are listed below.
+
+    **Why:** tomorrow the runbook is carried out as written. **Cost if wrong:** none.
 
 ## Minors still open
 
@@ -175,6 +188,15 @@ failed being reported as "stopped" (each leftover's record now says what was don
   - `iro-robot/README.md`'s tar recipe would still pull in an `edgewatch.bundle` that step 4 left behind after a
     failure (step 4 removes it when it succeeds);
   - the I2 recipes are untested here: this laptop has no rsync, and Git Bash's `tar` is blocked.
+- **Parked after the fix wave's re-review** (ruling 19):
+  - the runbook's "it runs on to its end" holds for `iro acceptance`, but a talkative command, such as step 6's
+    installer, can die at its next write once sshd notices a drop. Step 6 has its own check and is safe to repeat;
+  - D19's gate names only "fix `backend/pi.py`" as the remedy, but a FAIL in the decider section needs a different fix.
+    Claude raises any step-7 FAIL at the step-9 stop;
+  - when old backstop timers can't be settled, `iro acceptance`'s headline says both "could not be dealt with" and
+    "was dealt with first". A test pins this wording;
+  - `python -m iro --help` still says "doctor check ~/pi";
+  - the tar recipe would also pull in an `edgewatch.bundle.part` left behind by an interrupted step 4.
 
 Not review findings, but limits the Task 5 implementer noted: the protected-folder check compares names and doesn't
 follow links on IRO; a REMOTE that is an existing folder is refused only at the rename; `sync -- FILE` is untested on
