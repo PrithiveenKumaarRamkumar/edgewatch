@@ -126,15 +126,15 @@ def test_face_tracks_follow_faces_and_report_entering_and_leaving():
 class FakeCamera:
     name, dropped = "fake-camera", 0
 
-    def __init__(self, n=60):
-        self.n, self.i = n, 0
+    def __init__(self, n=60, walls=None):
+        self.n, self.i, self.walls = n, 0, walls
 
     def read(self):
         from edgewatch.camera import Frame
 
         if self.i >= self.n:
             return None
-        f = Frame(np.full((360, 640, 3), 40, np.uint8), self.i / 15, 0.0, self.i)
+        f = Frame(np.full((360, 640, 3), 40, np.uint8), self.i / 15, self.walls[self.i] if self.walls else 0.0, self.i)
         self.i += 1
         return f
 
@@ -179,6 +179,13 @@ def test_pipeline_streams_events_and_check_ins(fake_pipeline):
     lines = (fake_pipeline.run_dir / "events.jsonl").read_text(encoding="utf-8").splitlines()
     assert [json.loads(x)["type"] for x in lines].count("checkin") == 1
     assert fake_pipeline.wait_frame(-1, timeout=0)[0][:2] == b"\xff\xd8"  # the annotated stream frame is a JPEG
+
+
+def test_state_frame_wall(fake_pipeline):
+    assert fake_pipeline.state()["frame_wall"] is None
+    fake_pipeline.camera = FakeCamera(3, walls=[1000.0, 1000.1, 1000.2])
+    fake_pipeline.run()
+    assert fake_pipeline.state()["frame_wall"] == 1000.2
 
 
 def test_dashboard_serves_the_emotion_page_and_state(fake_pipeline):
