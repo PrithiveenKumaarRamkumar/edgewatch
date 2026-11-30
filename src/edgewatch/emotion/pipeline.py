@@ -118,8 +118,8 @@ class EmotionPipeline:
                 frame = self.camera.read()
                 if frame is None:
                     break
-                self._frame_wall = frame.wall
                 self.step(frame.image, frame.t)
+                self._frame_wall = frame.wall  # after step(): the state now describes this frame
         finally:
             self.finished = True
             self.camera.close()
@@ -268,8 +268,10 @@ class EmotionPipeline:
         t = self.now_t
         vis = sorted(self.tracker.visible(t), key=lambda tr: -tr.area)
         primary = vis[0] if vis else None
+        fw = self._frame_wall
         return {"now_wall": time.time(),
-                "frame_wall": None if self._frame_wall is None else round(self._frame_wall, 3), "t": round(t, 2), "source": self.source_name, "finished": self.finished,
+                "frame_wall": None if fw is None else round(fw, 3),
+                "t": round(t, 2), "source": self.source_name, "finished": self.finished,
                 "frames": self.frames_seen, "dropped": getattr(self.camera, "dropped", 0), "fps": round(self.fps.rate(), 1),
                 "detector": self.detector.name, "classifier": self.model.name,
                 "vlm": self.describer.name if self.describer else None,

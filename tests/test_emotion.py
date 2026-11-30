@@ -183,8 +183,17 @@ def test_pipeline_streams_events_and_check_ins(fake_pipeline):
 
 def test_state_frame_wall(fake_pipeline):
     assert fake_pipeline.state()["frame_wall"] is None
+    seen = []
+    detect = fake_pipeline.detector.detect
+
+    def spy(img):  # runs inside step(): the state still describes the previous frame
+        seen.append(fake_pipeline.state()["frame_wall"])
+        return detect(img)
+
+    fake_pipeline.detector.detect = spy
     fake_pipeline.camera = FakeCamera(3, walls=[1000.0, 1000.1, 1000.2])
     fake_pipeline.run()
+    assert seen == [None, 1000.0, 1000.1]
     assert fake_pipeline.state()["frame_wall"] == 1000.2
 
 
