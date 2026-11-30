@@ -345,3 +345,11 @@ in after them. Both units are inactive, and no timers are left. See `bench/iro-b
     checked that port 8765 was free. **Why:** a tunnel left over can't harm IRO, but it holds the port and a
     connection open. **Cost if wrong:** none. Next time, stop a tunnel by its `ssh` process, not by its task.
 
+**Session end (2026-11-30, 17:19 IRO time):** the user unplugged from IRO. IRO was left quiet:
+- both units inactive and disabled;
+- no timers and no iro or edgewatch process;
+- the serial ports and the camera free;
+- the head tucked in;
+- the checkout clean, at 60.4 °C.
+
+The laptop's `~/.ssh/config` went back to `HostName iro.local`, the runbook's default. The IP fallback is in step 0.

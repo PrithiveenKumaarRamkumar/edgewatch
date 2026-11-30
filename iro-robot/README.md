@@ -107,6 +107,33 @@ would remove them from IRO.
       IdentitiesOnly yes
   ```
 
+## What the bring-up added on IRO (2026-11-30)
+
+Everything new lives in `~/pi_prithiveen`, except the user config and the two units. `~/pi`, `~/pi2`, `~/robot-venv`,
+`~/esptool-venv`, the firmware and the existing services are untouched. Before any of this, `pi/` was checked against
+`~/pi`: 228 of 228 files were sha256-identical.
+
+| On IRO | What it is |
+|---|---|
+| `~/pi_prithiveen/edgewatch/` | A git checkout of `iro-companion` (sparse: no `models/`), with the 9 model files copied in and sha256-checked. It is fed from the laptop by `GIT_LFS_SKIP_PUSH=1 git push iro iro-companion`. Never commit, checkout, stash or reset there |
+| `~/pi_prithiveen/edgewatch/.venv/` | edgewatch's venv: OpenCV 5.0.0.93, onnxruntime 1.31.1, numpy 2.5.4 |
+| `~/pi_prithiveen/.venv/` | The body service's venv: system site packages, plus `~/robot-venv`'s own packages, plus `iro` |
+| `~/pi_prithiveen/runs/` | The acceptance reports (also in the repo, `handoff/bench/iro-bringup-2026-11-30/`) |
+| `~/.config/iro/` | The webhook secret and `iro.env` (the Arducam's by-id path, `configs/iro_fer.yaml`) |
+| `~/.local/share/iro/decisions.jsonl` | The body's decision log |
+| `~/.config/systemd/user/iro-perception.service`, `iro-body.service` | The two units: installed, **disabled at boot**, stopped |
+| `~/.ssh/authorized_keys` | Gained the third laptop's key (`third-laptop-iro`) |
+
+- **How to run it:** `handoff/iro-bringup-runbook.md`. To undo it, see that runbook's last section, or the list
+  `install_pi.sh` prints at its end.
+- **The camera is on the head, and the head rests tucked inside the shell,** where the camera sees only the inside of
+  the shell. Before a camera-only run, lift the head to 90 %, `teleop.py`'s rest height, with
+  `~/pi_prithiveen`'s `head.head.Head().lift_to(90)`. Keep the link open for about 15 s, because opening it resets the
+  board and the actuator is slow. Tuck it back in afterwards with `lift_home()`. `iro-body`'s Director lifts the head
+  by itself when it starts.
+- **The camera gives 640x480 only as MJPG.** The IRO profiles set `camera.fourcc: MJPG`, and the frame cap takes its
+  30 fps to 15.
+
 ## IRO's Pi (2026-11-13)
 
 - Raspberry Pi 5 Model B Rev 1.0, 4 GB, running Debian 13 (trixie) with kernel 6.18.50+rpt-rpi-2712. Its 29 GB SD

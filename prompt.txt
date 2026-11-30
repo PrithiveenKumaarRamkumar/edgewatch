@@ -31,7 +31,12 @@ Where we left off (2026-11-30):
   - the camera needs MJPG for 640x480 (camera.fourcc in the IRO profiles), and it reads back its real mode;
   - the head power is sent as a change;
   - the head is lifted to 90 % before camera-only runs, since the camera on the head rests tucked in the shell.
-  The decisions are in handoff/iro-bringup-rulings.md, rulings 20-26.
+  The decisions are in handoff/iro-bringup-rulings.md, rulings 20-27.
+- I asked for the demo and step D a second time, and both PASSED again. Step D peaked at 83.2 C, 2 C from the guard,
+  and IRO played comfort for an angry face.
+- IRO as left on 2026-11-30: both units stopped and disabled, no timers, the head tucked into the shell, the checkout
+  clean. Everything the bring-up put on IRO, and how to undo it, is in iro-robot/README.md ("What the bring-up added
+  on IRO"). Before a camera-only run, lift the head: the camera is on it, tucked into the shell by default.
 Before that (2026-11-29):
 - IRO's bring-up (next steps A-D) is designed, built and reviewed on the laptop, and ready to run on IRO:
   - the design is docs/superpowers/specs/2026-11-29-iro-bringup-design.md, decisions D1-D21 with the options;

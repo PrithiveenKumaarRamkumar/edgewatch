@@ -37,6 +37,13 @@ metadata:
 - **Decisions:** `handoff/iro-companion-rulings.md`.
 - **Nothing on IRO yet.** Next: make install_pi.sh follow the IRO rules (it uses ~/robot-venv and ~/pi, uses the edgewatch checkout it sits in, falling back to ~/edgewatch, adds units, and runs `sudo apt install -y python3-venv` when it creates edgewatch's venv); read the camera's modes (ask first); then the IRO acceptance run (design section 5).
 
+**2026-11-30: the bring-up RAN ON IRO** (`handoff/bench/iro-bringup-2026-11-30/`; rulings 20-27).
+- **Results:** the demo (edgewatch alone, dashboard on the laptop through `ssh -N -L 8765:127.0.0.1:8765 iro`) and step D (with the body on the pi backend and Laya) each PASSED twice: 15.00 fps, frame-age p95 0.08-0.10 s, no frames lost. Step D peaked at 80-83 °C with no cooler, which touched the soft limit. Laya was mostly unsure, so the reflex table chose.
+- **Fixed on IRO:** the camera needs `camera.fourcc: MJPG` for 640x480, and reads back its real mode; `pi.py` sends head power as a change.
+- **The camera is on the head, tucked into the shell by default:** lift it to 90 % before camera-only runs.
+- **IRO as left:** both units stopped and disabled, the head tucked in. Git on IRO is fed from the laptop.
+- **Next, on the user's word:** the 30-minute run after the cooler; calibrate the tracking signs; E.
+
 **2026-11-29, third laptop: IRO's bring-up prepared** (the user approved steps A-D, with no approval stops).
 - **What changed:**
   - the design D1-D21 (`docs/superpowers/specs/2026-11-29-iro-bringup-design.md`), the plan, the runbook (`handoff/iro-bringup-runbook.md`) and the decisions (`handoff/iro-bringup-rulings.md`);

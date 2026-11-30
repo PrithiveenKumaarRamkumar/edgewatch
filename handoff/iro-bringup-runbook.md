@@ -385,6 +385,11 @@ ssh iro 'cd ~/pi_prithiveen && .venv/bin/python -c "import sys; sys.path.insert(
 `$D` exists before the copy, and the copy names the contents of `runs/`, not the folder. So each run's folder lands
 in `$D` under the name it had on IRO, such as `$D/acceptance-1`.
 
+Close the dashboard tunnel by its `ssh` process. Stopping the background task leaves `ssh` running, and it holds port
+8765 (2026-11-30, ruling 27). In PowerShell:
+`Get-NetTCPConnection -LocalPort 8765 -State Listen | ForEach-Object { Stop-Process -Id $_.OwningProcess }`.
+Then tuck the head back in (above), and check that both units read `inactive` and no `iro-acceptance-*` timer is left.
+
 Then:
 - write up the results, with their conditions (power supply, no cooler, temperature);
 - commit, and push to GitHub and to IRO;

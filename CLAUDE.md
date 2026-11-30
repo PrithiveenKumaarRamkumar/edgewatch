@@ -24,6 +24,9 @@ made). The numbers are in `docs/LOCAL.md`.
       - the decisions, `handoff/iro-bringup-rulings.md`.
 
       Stop and tell the user before edgewatch runs on IRO's camera, and keep runs short until IRO has a cooler.
+      It ran on IRO on 2026-11-30, and the demo and step D passed twice (`handoff/bench/iro-bringup-2026-11-30/`).
+    - **IRO's camera is on its head, which rests tucked inside the shell:** lift the head before a camera-only run
+      (`iro-robot/README.md`). The camera gives 640x480 only as MJPG, which the IRO profiles ask for.
   - `iro-vision-bench` is `iro-autonomy-handoff` plus two things:
     - **The vision benchmark:**
       - its design (`docs/superpowers/specs/2026-11-10-iro-vision-benchmark-design.md`, approved

@@ -99,6 +99,15 @@ user's key paste to the results, with the one stop at step 9 ("6.a": all of it).
 
 **Tests:** edgewatch 328 passed, 3 skipped; iro-autonomy 365 passed, 2 skipped.
 
+**IRO as left, at the end of 2026-11-30**, when the user unplugged:
+- both units stopped and disabled at boot, with no timers left;
+- no iro or edgewatch process running, and the serial ports and the camera free;
+- the head tucked back into the shell;
+- the checkout clean at the last pushed commit, and 17 GB of disk free.
+
+Everything on IRO is listed in `../iro-robot/README.md`, "What the bring-up added on IRO". The throttle flag
+`0x80000` (the soft limit has occurred) clears at IRO's next boot.
+
 ## Where things stood (2026-11-29)
 
 **IRO's bring-up is ready on the laptop; it runs on IRO next** (`iro-bringup-runbook.md`). On 2026-11-29 the user
