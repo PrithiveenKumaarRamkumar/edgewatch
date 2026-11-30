@@ -59,7 +59,8 @@ Read in this order:
     - the plan, [`../docs/superpowers/plans/2026-11-29-iro-bringup.md`](../docs/superpowers/plans/2026-11-29-iro-bringup.md);
     - the decisions taken while building and running it, and the minors still open,
       [`iro-bringup-rulings.md`](iro-bringup-rulings.md);
-    - the exact steps on IRO, with the one stop, [`iro-bringup-runbook.md`](iro-bringup-runbook.md).
+    - the exact steps on IRO, with the one stop, [`iro-bringup-runbook.md`](iro-bringup-runbook.md);
+    - the results on IRO (2026-11-30), [`bench/iro-bringup-2026-11-30/README.md`](bench/iro-bringup-2026-11-30/README.md).
 
 ## Where things stand (2026-11-30)
 
@@ -703,6 +704,24 @@ python -m venv .venv-torch && .venv-torch/bin/python -m pip install torch torchv
     user's OK (it was answer 7a on the third laptop).
   - **The LFS pull of `models/`** took 4.5 minutes.
 
+### Reaching IRO from a new machine
+
+Do this only when the user says IRO is connected. Follow `iro-bringup-runbook.md`:
+1. **Make this machine's own SSH key** (`ssh-keygen -t ed25519 -f ~/.ssh/iro_ed25519`). The third laptop's key
+   stays on that laptop.
+2. **Give the user the step-0 line,** rebuilt with the new `.pub` line and the start of its fingerprint, to paste
+   through Raspberry Pi Connect.
+3. **Check IRO's host key** against `SHA256:ieA0kFTCUndVWpd7vtVVvtBsGz1b/xvBs/nSaVTQwNc` before trusting it (step 1).
+4. **Bring IRO's checkout up to date.** It was left at `02c54fe`, a few docs-only commits behind GitHub:
+   ```bash
+   git remote add iro iro:pi_prithiveen/edgewatch
+   GIT_LFS_SKIP_PUSH=1 git push iro iro-companion
+   ```
+5. **Run the read-only survey** (step 2) before anything else.
+
+If `iro.local` doesn't resolve (the hotspot drops mDNS now and then), use the address the user reads from
+`hostname -I` on IRO. It was 10.129.155.80 on 2026-11-13 and 2026-11-30.
+
 ## What was on the laptops, and where it is now
 
 **The first laptop (until 2026-11-09):**
@@ -789,7 +808,7 @@ python -m venv .venv-torch && .venv-torch/bin/python -m pip install torch torchv
   - then E: the person check in behaviour.
 
 A. **On a new machine:** the setup above, then both test suites, `laya check` and `iro doctor`. Record the speed next
-   to the laptops'. As of 2026-11-29 the suites give 319 passed and 3 skipped, and 362 passed and 2 skipped.
+   to the laptops'. As of 2026-11-30 the suites give 328 passed and 3 skipped, and 365 passed and 2 skipped.
 B. **Make `install_pi.sh` follow the user's IRO rules before anything is installed on IRO.** Done on the laptop on
    2026-11-29 (see "Where things stand (2026-11-29)"); it runs on IRO by the runbook. Kept below as it stood on
    2026-11-27:
@@ -912,7 +931,11 @@ hold.
 - Wait for a go-ahead before long benchmarks or big changes.
 - On IRO, develop only in `~/pi_prithiveen`, and leave `~/pi`, `~/pi2`, `~/robot-venv`, the firmware
   and the services alone (asked on 2026-11-13).
-- No git on IRO: commit and push only from the laptop's checkout of this repo (asked on 2026-11-13).
+- Git on IRO is allowed since 2026-11-29 (it was "no git on IRO" from 2026-11-13). The laptop feeds it with
+  `git push`, commits are made only on the laptop, and nobody runs checkout, stash or reset in IRO's checkout.
+- Stop and tell the user before edgewatch runs on IRO's camera. IRO's mics stay off unless the user agrees.
+- Only short runs on IRO until the user fits a cooler. Lift IRO's head before a camera-only run: the camera is on
+  the head, which rests tucked inside the shell.
 - When a session ends, hand off through the repo, as this file does (asked on 2026-11-11). The next
   session may be on another machine, with no memory of this one.
 - **Use the superpowers skills where they apply** (asked on 2026-11-27):
@@ -924,3 +947,8 @@ hold.
   Use Codex's reviews where they help. The user asked for `/codex:adversarial-review` (they typed "/codex:a"); Claude
   ran it on designs and plans, and also ran `/codex:review` on code.
 - **On a temporary Windows profile, push before every sign-out** (answer 1b, 2026-11-27).
+- **Every agent runs on Opus 5.5** (2026-11-29). Use Codex's adversarial review wherever necessary. Claude can't
+  start it, so give the user the exact `/codex:adversarial-review --background --base <commit> <focus>` line to
+  type.
+- **For the bring-up, the user asked for no approval stops** (2026-11-29). Claude decided by recommendation and
+  wrote every choice down with its options. For new work, ask the user how they want it run.

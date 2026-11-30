@@ -57,3 +57,14 @@ The IRO profiles' real-time runs are in `handoff/bench/iro-companion-2026-11-27/
 
 **Why:** the profile and policy limits cost detours and can lose work.
 **How to apply:** check the profile type first on a managed Windows machine; run everything as `python -m`; for Codex, check its sandbox selection. Related: [[user-work-rules]], [[edgewatch-project]], [[second-laptop]].
+
+**2026-11-29 and 30 (IRO's bring-up from this laptop):**
+- **The SSH key is this laptop's own:** `~/.ssh/iro_ed25519`, labelled `third-laptop-iro`, fingerprint
+  `SHA256:EckT4//+LqvOH7r9v4MAcUDZqcEnyH7ye1ko7/XRITc`. The user authorized it through Pi Connect, and a new machine
+  needs its own.
+- **mDNS:** `iro.local` failed to resolve once over the hotspot, so `HostName 10.129.155.80` served for the session.
+- **Tunnels:** stopping a background `ssh -N -L` task leaves `ssh.exe` holding the port. Stop it by its pid.
+- **Blocked:** Git Bash's `timeout` is blocked here as well as `sort`.
+- **Copy speed:** `iro_send.py` copied the 805 MB of models at about 1.5 MB/s over the hotspot (9 min), and the
+  installer's pip downloads took 23.5 min, with pip retrying the drops.
+
