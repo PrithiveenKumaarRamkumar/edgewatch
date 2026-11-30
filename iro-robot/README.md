@@ -7,7 +7,7 @@ companion. `pi_prithiveen/` and `pi2/` were fetched over SSH from the second lap
 | Folder here | On IRO | What it is |
 |---|---|---|
 | `pi_prithiveen/` | `~/pi_prithiveen` | **The development copy.** At the user's request, `~/pi` (Vaidehi's version: `teleop.py`, `companion.py`, 25 scenes; see [`../handoff/assets/IRO_Architecture_pi.pdf`](../handoff/assets/IRO_Architecture_pi.pdf)) was copied with `cp -a ~/pi ~/pi_prithiveen` on 2026-11-13, and all development happens in the copy. It was identical to `~/pi` then. |
-| `pi/` | `~/pi` | **An untouched backup** of the working teleop (Vaidehi's version), copied from `pi_prithiveen/` at `5d296f5`, which was byte-identical to `~/pi` on 2026-11-13. Checked against IRO's `~/pi` with sha256 before any change on IRO; never edited. |
+| `pi/` | `~/pi` | **An untouched backup** of the working teleop (Vaidehi's version), copied from `pi_prithiveen/` at `5d296f5`, which was byte-identical to `~/pi` on 2026-11-13. Checked by tree hash against `pi_prithiveen/`; to be checked against IRO's `~/pi` with sha256 before any change on IRO (not done yet). Never edited. |
 | `pi2/` | `~/pi2` | **Jay's version**, for reference. It is not developed here. |
 
 ## Untouched, and what was left out
