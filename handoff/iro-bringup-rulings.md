@@ -99,7 +99,13 @@ Format: `Ruling: what was decided — why — cost if wrong`.
     - `sync` runs before the rename;
     - each file prints its progress.
 
-    **Why:** the helper runs over a flaky link tomorrow. **Cost if wrong:** a larger fix diff.
+    A second round (`bf47c1b`), after the re-review on Opus:
+    - a stalled ssh call is retried like a dropped one, within the same bounded tries;
+    - `SSH_TIMEOUT` is 120 s, above ssh's own 95 s limit;
+    - an scp-style remote path (`iro:~/...`) is refused.
+
+    **Why:** the helper runs over a flaky link tomorrow. A single hotspot stall would otherwise have ended the 0.8 GB
+    copy, and an scp-style path made junk folders on IRO. **Cost if wrong:** a larger fix diff.
 15. **Ruling** (the user's instruction, 2026-11-29): from then on, every agent runs on Opus 5.5.
     - The Sonnet reviewer running on Task 5 was stopped, and its review rerun on Opus.
     - Fix rounds now go to a fresh Opus implementer that carries the brief, the report file and the findings, instead
