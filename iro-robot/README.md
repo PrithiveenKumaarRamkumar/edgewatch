@@ -1,7 +1,8 @@
 # IRO's own software
 
-The programs on IRO's Raspberry Pi 5, copied into this repo on 2026-11-13 for the branch `iro-companion`, the
-user's branch for developing IRO as a companion. They were fetched over SSH from the second laptop.
+The programs on IRO's Raspberry Pi 5, for the branch `iro-companion`, the user's branch for developing IRO as a
+companion. `pi_prithiveen/` and `pi2/` were fetched over SSH from the second laptop and copied into this repo on
+2026-11-13. `pi/` was added on 2026-11-29, as a copy of `pi_prithiveen/`.
 
 | Folder here | On IRO | What it is |
 |---|---|---|
@@ -11,10 +12,16 @@ user's branch for developing IRO as a companion. They were fetched over SSH from
 
 ## Untouched, and what was left out
 
-The commit that added this folder holds every file exactly as it was on IRO: 228 in `pi_prithiveen/`, 228 in
-`pi/` and 171 in `pi2/`. Each one was checked against a SHA-256 list made on IRO, and the 7 executable files keep their exec bit.
-Find that commit with `git log --diff-filter=A --format='%h %s' -- iro-robot/README.md`, and diff against it to see
-every change made since.
+The commit that added `pi_prithiveen/` and `pi2/` holds every file exactly as it was on IRO: 228 in
+`pi_prithiveen/` and 171 in `pi2/`. Each one was checked against a SHA-256 list made on IRO. Find that commit with
+`git log --diff-filter=A --format='%h %s' -- iro-robot/README.md`, and diff against it to see every change made
+since.
+
+`pi/` is different. A later commit made it as a copy of `pi_prithiveen/` at `5d296f5`, and it is proven only by tree
+hash against that copy (228 files, the same tree as `pi_prithiveen/`). It has not been checked against IRO's `~/pi`
+yet; that sha256 check comes before any change on IRO.
+
+The exec bit is kept: 9 executable files in all, 2 in `pi_prithiveen/`, 2 in `pi/` and 5 in `pi2/`.
 
 Left out:
 - **Python's caches** (`__pycache__/`), which the repo ignores everywhere.
@@ -102,7 +109,8 @@ laptop Git Bash's `tar` is blocked by application control, so Python unpacks.
   card has 20 GB free. Hostname `iro`.
 - Python 3.13.5. `~/robot-venv` sees the system's packages (numpy 2.2.4, pyserial 3.5, picamera2, PyYAML, psutil)
   and adds vosk 0.3.45, srt, websockets and cffi. `~/esptool-venv` has esptool 5.6.0.
-- Installed: git 2.47 (not to be used), rsync and gcc 14.2. Not installed: tmux and screen.
+- Installed (as of 2026-11-13): git 2.47 (since 2026-11-29 the user allows git on IRO, with commits made on the
+  laptop), rsync and gcc 14.2. Not installed: tmux and screen.
 - **Power:** a phone charger. The firmware sees no 5 A supply (`usb_max_current_enable=0`, so USB devices share
   600 mA), and the input read 5.03 V while idle. On 2026-11-13 IRO stopped answering near the end of a 100 MB
   transfer from it, and came back from a fresh boot about five minutes later. The journal isn't persistent, so the
